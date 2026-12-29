@@ -49,6 +49,7 @@ func run():
  for k in 42:a._physics_process(1./60)
  assert(a.state=="upgrade")
  assert(a.gear.credits==80)
+ touch.position=a.tile(0).get_center()
  a._input(touch)
  assert(a.wave==2)
  a.screen("pause")
@@ -314,12 +315,12 @@ func run():
   a.ordnance.tick(a,1./60)
   if j>35 and a.ordnance.velocity.y>0.:bounced=true
  assert(bounced and a.ordnance.fuse>0.)
- a.ordnance.grenade.position=Vector3(9,.22,6)
+ a.ordnance.grenade.position=Vector3(7.5,.22,6)
  a.ordnance.velocity=Vector3.ZERO
  for j in [1,2,3]:a.actors[j].hp=40
- a.actors[1].p=Vector2(8,6)
- a.actors[2].p=Vector2(5,6)
- a.actors[3].p=Vector2(13,6)
+ a.actors[1].p=Vector2(7,6)
+ a.actors[2].p=Vector2(4,6)
+ a.actors[3].p=Vector2(12.5,6)
  a.ordnance.tick(a,1./60)
  assert(a.actors[1].hp<a.actors[2].hp and a.actors[2].hp<40)
  assert(a.actors[3].hp==40 and !a.ordnance.grenade.visible)
@@ -328,7 +329,7 @@ func run():
  touch.position=a.center(5)
  a._input(touch)
  assert(a.ordnance.fuse>0)
- a.ordnance.grenade.position=Vector3(9.72,1.,6)
+ a.ordnance.grenade.position=Vector3(8.24,1.,6)
  a.ordnance.velocity=Vector3(10,0,0)
  a.ordnance.tick(a,1./60)
  assert(a.ordnance.velocity.x<0.)
@@ -376,6 +377,52 @@ func run():
  var projected=a.cam.unproject_position(a.xyz(a.focus+a.to_world(Vector2.RIGHT)))-a.cam.unproject_position(a.xyz(a.focus))
  assert(projected.x>0 and absf(projected.y)<.1)
  a.dungeon.switch(a,-1)
+ for zone in 2:
+  a.dungeon.switch(a,zone)
+  for side in [-1,1]:
+   for lane in [-9.7,0.,9.7]:
+    a.actors[0].p=Vector2(8*side,lane)
+    for step in 60:a.slide(a.actors[0],Vector2(.1*side,0))
+    assert(a.actors[0].n.position.y==2.)
+   for step in 97:a.slide(a.actors[0],Vector2(0,-.1))
+   for step in 70:a.slide(a.actors[0],Vector2(.1*side,0))
+   assert(absf(a.actors[0].p.x)>20.9)
+  a.dungeon.elapsed=4.3
+  a.levels.tick(a,a.levels.SITES[0])
+  var hurt=a.hp
+  a.levels.tick(a,a.levels.SITES[0])
+  assert(hurt<100 and a.hp==hurt)
+  a.dungeon.switch(a,-1)
+ a.dungeon.switch(a,0)
+ a.wave=5
+ a.spawn()
+ a.actors[0].p=Vector2(14,0)
+ a.hp=54
+ a.actors[15].hp=17
+ a.loot.opened=true
+ a.city.stage=[1,2,0]
+ var money=g.credits
+ a.screen("pause")
+ touch.position=a.tile(5).get_center()
+ a._input(touch)
+ assert(FileAccess.file_exists(a.slot.path(a)))
+ touch.position=a.tile(3).get_center()
+ a._input(touch)
+ a._input(touch)
+ assert(a.gear.credits==0 and a.dungeon.index<0)
+ a.screen("menu")
+ touch.position=a.tile(4).get_center()
+ a._input(touch)
+ assert(a.state=="play" and a.wave==5 and a.actors[15].hp==17)
+ assert(a.gear.credits==money and a.loot.opened and a.hp==54)
+ assert(a.actors[0].n.position.y==2. and a.city.stage==[1,2,0])
+ assert(a.levels.current==2)
+ touch.position=a.map_center
+ a._input(touch)
+ assert(a.state=="map" and a.map_scale()>15.)
+ a._input(touch)
+ assert(a.state=="play")
+ DirAccess.remove_absolute(ProjectSettings.globalize_path(a.slot.path(a)))
  DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
  a.screen("pause")
  a.mixer.music.stop()

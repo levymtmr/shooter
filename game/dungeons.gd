@@ -2,7 +2,7 @@ extends RefCounted
 const GATES=[Vector2(-7,0),Vector2(7,0)]
 const NAMES=["FUNDIÇÃO","NÚCLEO"]
 const COLORS=[Color("ffae42"),Color("56faff")]
-const BOUNDS=Vector2(16,11)
+const BOUNDS=Vector2(25,11)
 var index=-1
 var city_nodes=[]
 var city_walls=[]
@@ -35,9 +35,9 @@ func setup(w,kit,start):
  for j in range(start,w.get_child_count()):city_nodes.append(w.get_child(j))
  city_walls=w.walls
  city_grid=w.streets
- for i in 2:
+ for i in 4:
   w.walls=[]
-  var color=kit.GOLD if i==0 else kit.ICE
+  var color=[kit.GOLD,kit.ICE,kit.PINK,kit.ICE][i]
   for side in [-1,1]:
    kit.part(side*17,.7,0,1,1.4,24,kit.STEEL)
    kit.part(side*16.55,1.45,0,.16,.11,24,color)
@@ -46,29 +46,22 @@ func setup(w,kit,start):
    for j in range(-8,9):
     kit.part(j*2,.02,side*10.6,1.33,.02,.13,color)
     kit.part(j*2,.88,side*12,1.85,.66,1.1,kit.STEEL)
-   for t in [-1,1]:
-    var p=Vector2(side*(6 if !i else 9),t*(4 if !i else 5))
-    var dims=Vector2(5,1) if !i else Vector2(1,5)
-    cover(w,kit,p,dims,false,color)
-    cover(w,kit,Vector2(11*side,6*t) if !i else Vector2(4*side,3*t),Vector2(2,2),true,color)
-  if i:
-   for side in [-1,1]:cover(w,kit,Vector2(0,side*7),Vector2(5,1),false,color)
-  else:
-   for side in [-1,1]:cover(w,kit,Vector2(side*11,0),Vector2(1,4),false,color)
+  w.levels.build(w,kit,i,color)
   industrial(kit,color)
   var node=kit.finish(w,"room"+str(i))
   node.hide()
   var grid=AStarGrid2D.new()
-  grid.region=Rect2i(-16,-11,33,23)
+  grid.region=Rect2i(-25,-11,51,23)
   grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
   grid.update()
-  for x in range(-16,17):
+  for x in range(-25,26):
    for y in range(-11,12):
     for wall in w.walls:
      if wall[3].has_point(Vector2(x,y)):grid.set_point_solid(Vector2i(x,y))
   rooms.append({node=node,walls=w.walls,grid=grid})
  w.walls=city_walls
  atmosphere(w,kit)
+ w.levels.setup(w,kit)
 
 func cover(w,k,p,d,tall,c):
  w.obstacle(p,d,tall)
@@ -96,7 +89,7 @@ func switch(w,id):
  scenery(w)
  w.lighting.floor_mat.set_shader_parameter("room",id)
  for n in city_nodes:n.visible=id<0
- for i in 2:rooms[i].node.visible=i==id
+
  w.walls=city_walls if id<0 else rooms[id].walls
  w.streets=city_grid if id<0 else rooms[id].grid
  w.limit=w.LIMIT if id<0 else BOUNDS
@@ -144,23 +137,34 @@ func paint(w):
  var mid=w.size*.5
  if index<0:
   for i in 2:
-   var center=Vector2(175,163)+GATES[i]*2.2
+   var center=w.map_center+GATES[i]*w.map_scale()
    w.hud.draw_rect(Rect2(center-Vector2(5,5),Vector2(10,10)),COLORS[i])
+  if w.state=="map":return
   var id=gate(w.actors[0].p)
   if id>=0:
    var rect=w.gear.shop(w)
    w.hud.draw_rect(rect,COLORS[id])
    w.label(rect.get_center(),"ENTRAR  /  "+NAMES[id],18,w.D)
   return
- var center=Vector2(175,166)
- var scale=6.6
- w.hud.draw_rect(Rect2(60,87,230,158),Color("091226ed"))
+ var center=w.map_center
+ var scale=w.map_scale()
+ w.map_frame()
+ for side in [-1,1]:
+  w.hud.draw_rect(Rect2(center+Vector2(14.25*side-1.75,-11)*scale,Vector2(3.5,22)*scale),Color("245274"))
+  for z in [-9.7,0.,9.7]:
+   for t in 5:
+    w.hud.draw_line(center+Vector2(side*(9+t*.75),z-1.2)*scale,center+Vector2(side*(9+t*.75),z+1.2)*scale,COLORS[index],1.)
+  w.hud.draw_rect(Rect2(center+Vector2(20.85*side-4.15,-6)*scale,Vector2(8.3,12)*scale),Color("245274"))
  for wall in w.walls:
+  if wall[0].size.x==9.:continue
   w.hud.draw_rect(Rect2(center+wall[0].position*scale,wall[0].size*scale),Color("526984") if wall[1] else COLORS[index])
+ for n in w.levels.hazards:
+  if n.visible:w.hud.draw_arc(center+Vector2(n.position.x,n.position.z)*scale,1.15*scale,0,TAU,16,w.R,2.)
  for a in w.actors:
-  if a.hp<=0:continue
-  w.hud.draw_circle(center+a.p*scale,6 if a.role=="boss" else 3.6,Color.WHITE if a.role=="player" else w.R)
- w.label(Vector2(175,262),NAMES[index],17,COLORS[index])
+  if a.hp<=0 or a.role=="player":continue
+  w.hud.draw_circle(center+a.p*scale,6 if a.role=="boss" else 3.6,w.R)
+ if w.state=="map":return
+ w.label(center+Vector2(0,90),w.levels.TITLES[w.levels.current],17,COLORS[index])
  var boss=w.actors[15]
  if boss.hp>0:
   w.hud.draw_rect(Rect2(mid.x-170,w.size.y-65,340,39),w.D)

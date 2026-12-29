@@ -1,0 +1,107 @@
+extends RefCounted
+var note=""
+var confirm=""
+const PLAYER=["hp","wave","power","speed","kills","ammo","cd","aim","dash","high","fire"]
+const BAG=["credits","equipped","owned","counts"]
+const ROOM=["arrival","base_speed","base_power","elapsed"]
+const LOOT=["opened","kills","total","last","legendary"]
+
+func capture(obj,keys):
+ var values={}
+ for key in keys:values[key]=obj.get(key)
+ return values
+
+func apply(obj,values,keys):
+ for key in keys:obj.set(key,values[key])
+
+func path(w):
+ return w.gear.path+".run"
+
+func save_run(w):
+ var d=w.dungeon
+ var data={schema=1,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
+  room=capture(d,ROOM),loot=capture(w.loot,LOOT),stage=w.city.stage,progress=w.city.progress,
+  bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
+ for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
+ for t in w.arsenal.tanks:data.tanks.append(t.hp)
+ for drop in w.loot.drops:data.drops.append([drop.id,drop.p])
+ var cfg=ConfigFile.new()
+ cfg.set_value("run","snapshot",data)
+ var file=ProjectSettings.globalize_path(path(w))
+ if cfg.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
+  note="Erro ao salvar a partida"
+  return
+ note="Partida salva   /   %s   •   %d CR"%[d.NAMES[d.index] if d.index>=0 else "Distrito 07",w.gear.credits]
+
+func load_run(w):
+ var cfg=ConfigFile.new()
+ if cfg.load(path(w))!=OK:
+  note="Nenhuma partida salva"
+  return
+ var data=cfg.get_value("run","snapshot",{})
+ if data.get("schema",0)!=1 or data.actors.size()!=16 or data.zone not in [-1,0,1]:
+  note="Save incompatível"
+  return
+ var d=w.dungeon
+ var g=w.gear
+ d.switch(w,data.zone)
+ apply(d,data.room,ROOM)
+ apply(g,data.bag,BAG)
+ g.apply(w)
+ g.dirty=true
+ w.city.reset()
+ w.city.stage=data.stage
+ w.city.progress=data.progress
+ for i in 3:
+  var vendor=w.city.vendors[i]
+  vendor.visible=data.stage[i]==0 or (data.stage[i]==1 and i!=2)
+  if data.stage[i]==1:vendor.position=w.xyz(w.city.ROUTES[i][1])
+ w.wave=data.player.wave
+ w.spawn()
+ apply(w,data.player,PLAYER)
+ apply(d,data.room,ROOM)
+ apply(w.loot,data.loot,LOOT)
+ w.levels.fired=data.fired
+ w.skyline.active=data.bridge
+ for i in w.actors.size():
+  var a=w.actors[i]
+  var entry=data.actors[i]
+  a.p=entry[0]
+  a.goal=a.p
+  a.hp=entry[1]
+  a.wait=entry[2]
+  a.stun=entry[3]
+  a.n.rotation.y=entry[4]
+  a.n.position=w.at(a.p)
+  a.n.visible=a.hp>0
+ for i in data.tanks.size():
+  var tank=w.arsenal.tanks[i]
+  tank.hp=data.tanks[i]
+  tank.n.visible=tank.hp>0
+ for i in data.drops.size():
+  var drop=w.loot.drops[i]
+  drop.id=data.drops[i][0]
+  drop.p=data.drops[i][1]
+  drop.n.position=w.at(drop.p)
+  drop.n.visible=drop.id>=0
+ w.focus=w.actors[0].p
+ w.follow(w.focus,1.)
+ w.screen("play")
+
+func new_game(w):
+ var old_path=w.gear.path
+ w.gear=preload("res://gear.gd").new()
+ w.gear.path=old_path
+ w.gear.dirty=true
+ w.gear.apply(w)
+ w.dungeon.switch(w,-1)
+ w.city.reset()
+ w.dungeon.arrival=Vector2.ZERO
+ w.kills=0
+ w.power=1
+ w.speed=6.
+ w.fire=0.
+ w.high=false
+ w.aim=Vector2.RIGHT
+ w.spawn()
+ w.screen("play")

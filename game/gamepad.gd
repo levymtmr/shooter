@@ -43,8 +43,12 @@ func handle(w,e):
  var button=e.button_index
  var mid=w.size*.5
  var g=w.gear
+ if w.state=="map":
+  if button in [JOY_BUTTON_B,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_START]:w.screen("play")
+  return true
  if w.state=="play":
   match button:
+   JOY_BUTTON_DPAD_RIGHT:w.screen("map")
    JOY_BUTTON_START:w.screen("pause")
    JOY_BUTTON_BACK,JOY_BUTTON_DPAD_UP:tap(w,g.bag(w).get_center())
    JOY_BUTTON_A:
@@ -73,8 +77,10 @@ func handle(w,e):
    JOY_BUTTON_X:g.sell(w,g.item_at(cursor))
   return true
  match button:
-  JOY_BUTTON_DPAD_LEFT:cursor=posmod(cursor-1,3)
-  JOY_BUTTON_DPAD_RIGHT:cursor=(cursor+1)%3
+  JOY_BUTTON_DPAD_LEFT:cursor=posmod(cursor-1,w.options().size())
+  JOY_BUTTON_DPAD_RIGHT:cursor=(cursor+1)%w.options().size()
+  JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_UP:
+   if w.options().size()>3:cursor=cursor-3 if cursor>=3 else mini(cursor+3,w.options().size()-1)
   JOY_BUTTON_A:tap(w,w.tile(cursor).get_center())
   JOY_BUTTON_B,JOY_BUTTON_START:
    if w.state=="pause":w.screen("play")
@@ -87,7 +93,7 @@ func paint(w):
  if !active:return
  var mid=w.size*.5
  if w.state=="play":
-  w.label(Vector2(mid.x,w.size.y-119),"A interagir   B dash   X recarga   Y alta   LB/RB poderes   ↓ granada   ↑ mochila",16)
+  w.label(Vector2(mid.x,w.size.y-119),"A interagir   B dash   X recarga   Y alta   LB/RB poderes   ↓ granada   ↑ mochila   → mapa",16)
  elif w.state not in ["bag","shop"]:
   w.hud.draw_rect(w.tile(cursor).grow(4),w.Y,false,3.)
   var hint="← → escolher    A confirmar    Y áudio"

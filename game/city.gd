@@ -118,17 +118,18 @@ func tick(world,p,dt):
 func paint(world):
  var hud=world.hud
  var player=world.actors[0].p
- var center=Vector2(175,163)
- var scale=2.2
- var panel=Rect2(52,84,246,158)
- hud.draw_rect(panel,INK)
- hud.draw_rect(panel,Color("446988"),false,1.5)
+ var center=world.map_center
+ var scale=world.map_scale()
+ var panel=Rect2(52,94,300,200)
+ world.map_frame()
+ for wall in world.walls:
+  hud.draw_rect(Rect2(center+wall[0].position*scale,wall[0].size*scale),Color("48617a") if wall[1] else Color("768eaa"))
  for span in world.skyline.SPANS:
   var mid=center+span*scale
   hud.draw_line(mid-Vector2(0,22),mid+Vector2(0,22),Color("468ca9"),3.)
   for end in [-1,1]:hud.draw_circle(mid+Vector2(0,22*end),2.6,MINT)
  for block in world.blocks:
-  hud.draw_rect(Rect2(center+block[1]*scale-Vector2(12,11),Vector2(24,22)),Color("344762"))
+  hud.draw_circle(center+(block[1]+Vector2(0,5))*scale,2.,block[0].get_child(0).modulate)
  for i in range(1,world.actors.size()):
   var enemy=world.actors[i]
   if enemy.hp>0:hud.draw_circle(center+enemy.p*scale,3.,world.R)
@@ -146,18 +147,17 @@ func paint(world):
   if score<nearest:
    nearest=score
    hint=TASKS[i][stage[i]]+"  %dm"%ceili(dist)
+  if world.state=="map":continue
   if dist<19.:
    var pos=world.cam.unproject_position(world.xyz(spot,2.2))
    if panel.grow(16).has_point(pos):continue
    hud.draw_circle(pos,13.,INK)
    hud.draw_arc(pos,13.,0,TAU,20,tint,2.)
    world.label(pos,"!" if !stage[i] else "◆",17,tint)
- var dot=center+player*scale
- hud.draw_circle(dot,5.,Color.WHITE)
- hud.draw_line(dot,dot+world.aim*11.,Color.WHITE,2.)
- hud.draw_rect(Rect2(52,242,246,53),INK)
- world.label(Vector2(175,254),"MISSÕES   %d / 3"%stage.count(2),14,GOLD)
- world.label(Vector2(175,278),hint,16,Color.WHITE)
+ if world.state=="map":return
+ hud.draw_rect(Rect2(52,294,300,47),INK)
+ world.label(Vector2(202,306),"MISSÕES   %d / 3"%stage.count(2),14,GOLD)
+ world.label(Vector2(202,327),hint,16,Color.WHITE)
  if progress>0 and stage[2]==1 or message_time>0:
   var pos=Vector2(world.size.x*.5,96)
   hud.draw_rect(Rect2(pos-Vector2(222,18),Vector2(444,36)),INK)

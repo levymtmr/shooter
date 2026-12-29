@@ -43,10 +43,10 @@ func clear():
 func launch(w):
  var a=w.actors[0]
  var dir=w.axis[1].normalized() if w.axis[1].length()>.1 else Vector2.RIGHT.rotated(-a.n.rotation.y)
- grenade.position=w.xyz(a.p,1.32)
+ grenade.position=w.at(a.p,1.32)
  velocity=w.xyz(dir*10.,5.8)
  fuse=1.04
- shadow.position=w.xyz(a.p,.04)
+ shadow.position=w.at(a.p,.04)
  grenade.show()
  shadow.show()
  w.mixer.cue("reload",-17.,1.6)
@@ -92,8 +92,9 @@ func tick(w,dt):
  velocity.y-=19.*dt
  var pos=grenade.position
  pos.y+=velocity.y*dt
- if pos.y<.21:
-  pos.y=.21
+ var floor_h=w.floor_y(Vector2(pos.x,pos.z))
+ if pos.y<.21+floor_h:
+  pos.y=.21+floor_h
   if velocity.y< -2.:w.mixer.cue("reload",-22.,2.)
   velocity*=Vector3(.55,-.34,.55)
  for axis in [0,2]:
@@ -109,12 +110,12 @@ func tick(w,dt):
   else:pos=q
  grenade.position=pos
  grenade.rotate_z(dt*11.)
- shadow.position=Vector3(pos.x,.04,pos.z)
+ shadow.position=Vector3(pos.x,.04+floor_h,pos.z)
  if fuse<=0.:
   grenade.hide()
   shadow.hide()
   var origin=Vector2(pos.x,pos.z)
-  explosion(w,w.xyz(origin))
+  explosion(w,w.at(origin))
   for tank in w.arsenal.tanks:
    if tank.p.distance_to(origin)<4. and !w.blocked(origin,tank.p,true):w.arsenal.damage_tank(w,tank,8)
   for a in w.actors:

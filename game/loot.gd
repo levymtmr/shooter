@@ -48,7 +48,8 @@ func reset(w):
  last=""
  time=0.
  pos=Vector2(0,5 if w.wave%2 else -5) if w.dungeon.index==0 else Vector2(6 if w.wave%2 else -6,0)
- chest.position=w.xyz(pos)
+ if w.dungeon.index>=0 and w.wave%5!=0:pos=Vector2(21 if (w.wave+w.dungeon.index)%2 else -21,0)
+ chest.position=w.at(pos)
  chest.visible=w.dungeon.index>=0
  lid.rotation.x=0.
  for d in drops:
@@ -85,7 +86,7 @@ func death(w,a):
    if d.id>=0:continue
    d.id=roll(w,false)
    d.p=a.p
-   d.n.position=w.xyz(a.p)
+   d.n.position=w.at(a.p)
    d.n.show()
    break
 
@@ -108,7 +109,7 @@ func tick(w,p,dt):
  elif kills>=3 and p.distance_to(pos)<1.85 and !w.blocked(p,pos,true):
   opened=true
   grant(w,roll(w,true))
-  w.impacts.burst(w.xyz(pos,.8),Vector3.UP,14,w.impacts.HOT)
+  w.impacts.burst(w.at(pos,.8),Vector3.UP,14,w.impacts.HOT)
  for d in drops:
   if d.id<0:continue
   d.n.rotation.y+=dt*2.
@@ -118,14 +119,16 @@ func paint(w):
  if w.dungeon.index<0:return
  var hud=w.hud
  if !opened:
-  var marker=Vector2(175,166)+pos*6.6
+  var marker=w.map_center+pos*w.map_scale()
   hud.draw_rect(Rect2(marker-Vector2(5,5),Vector2(10,10)),w.Y)
-  var pt=w.cam.unproject_position(w.xyz(pos,1.7))
+  if w.state=="map":return
+  var pt=w.cam.unproject_position(w.at(pos,1.7))
   hud.draw_rect(Rect2(pt-Vector2(63,15),Vector2(126,30)),w.D)
   w.label(pt,"BAÚ   %d / 3"%kills if kills<3 else "COLETAR",16,w.Y)
+ if w.state=="map":return
  for d in drops:
   if d.id>=0:
-   var pt=w.cam.unproject_position(w.xyz(d.p,.73))
+   var pt=w.cam.unproject_position(w.at(d.p,.73))
    hud.draw_line(pt,pt-Vector2(0,26),COLORS[tier_of(d.id)],4.)
  if time>0:
   var center=Vector2(w.size.x*.5,95)

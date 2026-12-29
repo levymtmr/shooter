@@ -116,7 +116,7 @@ func fire(w,me,dir):
    if along<=0 or along>=distance or absf(delta.cross(aim))>.74*a.n.scale.x:continue
    if i==2:
     w.hit(a,w.gear.damage+w.power-1)
-    w.impacts.burst(w.xyz(a.p,1.),w.xyz(aim),11,w.impacts.BLUE)
+    w.impacts.burst(w.at(a.p,1.),w.xyz(aim),11,w.impacts.BLUE)
    else:
     target=a
     distance=along
@@ -130,7 +130,7 @@ func fire(w,me,dir):
    var bonus=w.power-1
    if i==0:bonus=int(bonus/3.)
    w.hit(target,w.gear.damage+bonus)
-  var end=w.xyz(p+aim*distance,1.34 if w.high else .82)
+  var end=w.at(p+aim*distance,1.34 if w.high else .82)
   if target!=null or stop<=distance:
    w.impacts.burst(end,w.xyz(-aim),[3,6,14][i],w.impacts.BLUE if i==2 else w.impacts.HOT)
   if distance>2.6:
@@ -149,7 +149,7 @@ func tick(w,dt):
   var next=r.p+r.v*dt
   var contact=w.blocked(r.p,next,r.high) or next!=next.clamp(-w.limit,w.limit)
   if !contact:r.p=next
-  r.n.position=w.xyz(r.p,1.32 if r.high else .83)
+  r.n.position=w.at(r.p,1.32 if r.high else .83)
   for a in w.actors:
    if a.hp>0 and a.role!="player" and a.p.distance_squared_to(r.p)<.84:contact=true
   for tank in tanks:
@@ -159,7 +159,7 @@ func tick(w,dt):
    continue
   r.life=0.
   r.n.hide()
-  w.ordnance.explosion(w,w.xyz(r.p))
+  w.ordnance.explosion(w,w.at(r.p))
   for tank in tanks:
    if tank.p.distance_to(r.p)<3. and !w.blocked(r.p,tank.p,true):damage_tank(w,tank,8)
   for a in w.actors:

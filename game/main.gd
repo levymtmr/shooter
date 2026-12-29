@@ -8,6 +8,19 @@ var cam=Camera3D.new()
 var walls=[]
 var blocks=[]
 var skyline=preload("res://skyline.gd").new()
+var levels=preload("res://levels.gd").new()
+var map_center=Vector2(202,194)
+func map_scale():
+ if state=="map":return minf((size.x*.5-88.)/limit.x,(size.y*.5-85.)/limit.y)
+ return minf(144./limit.x,94./limit.y)
+func map_frame():
+ var extent=limit*map_scale()
+ hud.draw_rect(Rect2(map_center-extent,extent*2).grow(6),Color("071123ed"))
+ hud.draw_rect(Rect2(map_center-extent,extent*2),Color("65abc4"),false,1.5)
+func floor_y(p):
+ return levels.height(p) if dungeon.index>=0 else 0.
+func at(p,h=0.):
+ return xyz(p,h+floor_y(p))
 var city=preload("res://city.gd").new()
 var streets=AStarGrid2D.new()
 const LIMIT=Vector2(51,33)
@@ -32,6 +45,7 @@ var loot=preload("res://loot.gd").new()
 var pad=preload("res://gamepad.gd").new()
 var gear=preload("res://gear.gd").new()
 var record=ConfigFile.new()
+var slot=preload("res://slot.gd").new()
 var state="menu"
 var hp=100
 var ammo=30
@@ -167,7 +181,8 @@ func follow(p,dt):
    if abs(local.x)<4. and local.y> -1.5 and local.y<5.4:
     actors[0].n.position.y=.24*clampf((5.4-local.y)*2.,0.,1.)
     break
- var target=xyz(focus+lead,.65+skyline.lift)
+ levels.rise=lerpf(levels.rise,floor_y(p),blend)
+ var target=xyz(focus+lead,.65+skyline.lift+levels.rise)
  cam.position=offset+target
  cam.look_at(target)
  if ordnance.shake>0.:cam.position+=xyz(Vector2.from_angle(clock*183.)*ordnance.shake)
@@ -199,6 +214,7 @@ func street_cell(p):
 func spawn():
  skyline.active=-1
  skyline.lift=0.
+ levels.select_room(self)
  loot.reset(self)
  ending=""
  impacts.clear()
@@ -223,7 +239,7 @@ func spawn():
   a.goal=a.p
   dungeon.configure(self,a,i)
   a.n.visible=a.hp>0
-  a.n.position=xyz(a.p)
+  a.n.position=at(a.p)
   a.n.rotation.y=PI if a.p.x>0 else 0.
   a.motion.pose(a,Vector2.ZERO,1./60)
  ammo=gear.capacity()
@@ -239,7 +255,8 @@ func fx(k,p,v,life,dims,h):
  if k=="shot" and !v.is_zero_approx():
   var width=dims.x*3.25
   e.n.basis=Basis.looking_at(xyz(v))*Basis.from_scale(Vector3(width,width,.87+v.length()*.025))
- e.n.position=xyz(p,h)
+ e.height=h
+ e.n.position=at(p,h)
  e.n.show()
  return e.n
 func obstruction(p,q,raised):
@@ -261,7 +278,7 @@ func slide(a,v):
    if skyline.active>=0 and !w[1]:continue
    if w[3].has_point(q):ok=false
   if ok and (dungeon.index>=0 or skyline.allows(a.p,q)):a.p=q
- a.n.position=xyz(a.p)
+ a.n.position=at(a.p)
 func move(a,v,dt):
  var old=a.p
  slide(a,v+a.motion.push*dt)
@@ -271,7 +288,7 @@ func hit(a,damage,source_point=null):
  var dir=(actors[0].p if source_point==null else source_point).direction_to(a.p)
  a.hp-=damage
  a.motion.push=dir*minf(7.,2.+damage)
- impacts.burst(xyz(a.p,1.),xyz(-dir),10 if a.hp>0 else 18)
+ impacts.burst(at(a.p,1.),xyz(-dir),10 if a.hp>0 else 18)
  if a.hp<=0:
   a.motion.fall=0.
   a.motion.tilt=randf_range(-.4,.4)
@@ -280,7 +297,7 @@ func hit(a,damage,source_point=null):
   loot.death(self,a)
   gear.earn(150 if a.role=="boss" else 10)
   if a.role=="boss":
-   ordnance.explosion(self,xyz(a.p))
+   ordnance.explosion(self,at(a.p))
   fx("mark",a.p,Vector2.ZERO,8.,Vector3(.87,.012,.52),.022).rotation.y=randf()*PI
 func action(i):
  if cd[i]>0:return
@@ -294,8 +311,8 @@ func action(i):
   1:dash=axis[0].normalized() if axis[0].length()>.1 else aim
   5:ordnance.launch(self)
   2,3:
-   if i==2:impacts.blast(xyz(actors[0].p),true)
-   else:ordnance.explosion(self,xyz(actors[0].p),true)
+   if i==2:impacts.blast(at(actors[0].p),true)
+   else:ordnance.explosion(self,at(actors[0].p),true)
    if i==3:
     for tank in arsenal.tanks:
      if tank.p.distance_to(actors[0].p)<6.:arsenal.damage_tank(self,tank,8)
@@ -379,7 +396,7 @@ func _physics_process(dt):
    impacts.muzzle(muzzle,xyz(aim),true)
    if stop<=dist:impacts.burst(xyz(p+aim*stop,.83 if !high else 1.4),xyz(-aim),7)
    if target!=null:hit(target,power+gear.damage-1)
-   var end=xyz(p+aim*dist,1.35 if high else .8)
+   var end=at(p+aim*dist,1.35 if high else .8)
    if dist>2.:ordnance.trace(self,muzzle,end)
  if dungeon.index<0:
   city.tick(self,p,dt)
@@ -395,6 +412,7 @@ func _physics_process(dt):
   return
  loot.tick(self,p,dt)
  dungeon.elapsed+=dt
+ levels.tick(self,p)
  dungeon.scenery(self)
  var alive=false
  for j in range(1,16):
@@ -412,7 +430,7 @@ func _physics_process(dt):
    if k=="ray":ordnance.update_ray(e)
    if k=="shot":
     var q=e.p+e.v*dt
-    if blocked(e.p,q,e.n.position.y>1.):
+    if blocked(e.p,q,e.height>1.):
      impacts.burst(xyz(e.p,.8),xyz(-e.v.normalized()),5)
      e.life=0.
     elif q.distance_to(p)<.62 and cd[1]<times[1]-.19:
@@ -423,7 +441,7 @@ func _physics_process(dt):
      Input.vibrate_handheld(16,.4)
      e.life=0.
     e.p=q
-    e.n.position=xyz(q,e.n.position.y)
+    e.n.position=at(q,e.height)
    if e.life<=0:e.n.hide()
  if hp<=0:
   me.motion.fall=0.
@@ -441,6 +459,8 @@ func _physics_process(dt):
    shot.life=0.
    shot.n.hide()
 func screen(s):
+ slot.note=""
+ slot.confirm=""
  pad.cursor=0
  pad.sticks.fill(Vector2.ZERO)
  gear.flush()
@@ -448,15 +468,21 @@ func screen(s):
   record.set_value("stats","best",kills)
   record.save("user://stats.cfg")
  state=s
+ map_center=size*.5 if s=="map" else Vector2(202,194)
  sticks.fill(-1)
  axis.fill(Vector2.ZERO)
 func center(i):
  return Vector2(size.x-[152,292,396,438,328,308][i],size.y-[360,322,240,127,70,198][i])
 func options():
  if state=="upgrade":return ["+1  DANO","+20%  VELOCIDADE","REPARO TOTAL"]
- return ["CONTINUAR" if state=="pause" else "INICIAR","ATUALIZAR","ECO  "+("ON" if eco else "OFF")]
+ var actions=["CONTINUAR" if state=="pause" else "JOGAR","ATUALIZAR","ECO  "+("ON" if eco else "OFF"),"NOVO JOGO","CARREGAR"]
+ if state=="pause":actions.append("SALVAR")
+ return actions
 func tile(i):
- return Rect2(size*.5+Vector2(-410+i*280,68),Vector2(260,68))
+ if state=="upgrade":return Rect2(size*.5+Vector2(-410+i*280,68),Vector2(260,68))
+ var x=-410+i%3*280
+ if i>=3 and state!="pause":x+=140
+ return Rect2(size*.5+Vector2(x,80 if i>=3 else 6),Vector2(260,61))
 func _joy_connection(id,connected):
  pad.connection_changed(self,id,connected)
 func _input(e):
@@ -465,6 +491,12 @@ func _input(e):
  if !(e is InputEventScreenTouch or e is InputEventScreenDrag):return
  var p=e.position
  if e is InputEventScreenTouch and e.pressed:
+  if state=="map":
+   screen("play")
+   return
+  if state=="play" and Rect2(52,94,300,200).has_point(p):
+   screen("map")
+   return
   if state=="play" and dungeon.index<0 and gear.shop(self).has_point(p):
    var gate=dungeon.gate(actors[0].p)
    if gate>=0:
@@ -481,8 +513,21 @@ func _input(e):
     record.save("user://stats.cfg")
     mixer.cue("cash",-18.)
     return
-   for i in 3:
+   for i in options().size():
     if !tile(i).has_point(p):continue
+    if i==3:
+     if slot.confirm=="new":slot.new_game(self)
+     else:
+      slot.confirm="new"
+      slot.note="Toque novamente para zerar progresso e mochila. O save manual será mantido."
+     return
+    slot.confirm=""
+    if i==4:
+     slot.load_run(self)
+     return
+    if i==5:
+     slot.save_run(self)
+     return
     if state=="upgrade":
      if i==0:power+=1
      if i==1:speed*=1.2
@@ -533,6 +578,12 @@ func label(p,t,n=20,c=Color.WHITE):
  hud.draw_string(ThemeDB.fallback_font,p+Vector2(-300,n*.34),t,HORIZONTAL_ALIGNMENT_CENTER,600,n,c)
 func paint():
  var mid=size*.5
+ if state=="map":
+  hud.draw_rect(Rect2(Vector2.ZERO,size),Color("030a16f5"))
+  draw_map()
+  label(Vector2(mid.x,39),"DISTRITO  07" if dungeon.index<0 else levels.TITLES[levels.current],28,C)
+  label(Vector2(mid.x,size.y-40),"NORTE ↑     /     Você • branco     /     Toque ou B para fechar",19)
+  return
  if state in ["bag","shop"]:
   gear.paint(self)
   return
@@ -548,9 +599,12 @@ func paint():
    hud.draw_rect(dungeon.back(mid),Y)
    label(dungeon.back(mid).get_center(),"VOLTAR À CIDADE",19,D)
   label(mid-Vector2(0,125),"DISTRITO  07    /    RECORDE  %03d"%record.get_value("stats","best",0)+"     •     V "+ProjectSettings.get_setting("application/config/version"),17,C)
-  label(mid-Vector2(0,60),{"menu":"NEON  RIFT","pause":"PAUSA","dead":"SINAL PERDIDO","upgrade":"ESCOLHA UM MOD"}[state],64)
-  label(mid+Vector2(0,18),"Entre nos portais à esquerda e à direita para enfrentar as ondas." if dungeon.index<0 else "ONDA  %02d     /     %d ABATES"%[wave,kills],19,Y)
-  for i in 3:
+  if state=="menu":hud.draw_texture_rect(preload("res://icon.png"),Rect2(mid+Vector2(-394,-145),Vector2(104,104)),false)
+  label(mid-Vector2(0,60 if state=="upgrade" else 78),{"menu":"NEON  RIFT","pause":"PAUSA","dead":"SINAL PERDIDO","upgrade":"ESCOLHA UM MOD"}[state],64)
+  var hint="Jogar mantém a mochila atual. Salve pelo menu de pausa." if dungeon.index<0 else "ONDA  %02d     /     %d ABATES"%[wave,kills]
+  if state=="pause" and dungeon.index<0:hint="Distrito 07   /   %d créditos"%gear.credits
+  label(mid+Vector2(0,18 if state=="upgrade" else -26),hint if slot.note=="" else slot.note,17,Y)
+  for i in options().size():
    hud.draw_rect(tile(i),C if !i else Color("243553"))
    label(tile(i).get_center(),options()[i],19,D if !i else C)
   hud.draw_rect(Rect2(mid+Vector2(-152,178),Vector2(304,58)),Color("142339"))
@@ -561,7 +615,7 @@ func paint():
   return
  for enemy in actors:
   if enemy.hp<=0 or enemy==actors[0]:continue
-  var point=cam.unproject_position(xyz(enemy.p,.8))
+  var point=cam.unproject_position(at(enemy.p,.8))
   var safe=mid-Vector2(54,88)
   var gap=point-mid
   var ratio=maxf(abs(gap.x)/safe.x,abs(gap.y)/safe.y)
@@ -578,9 +632,7 @@ func paint():
  label(Vector2(175,38),"HP  %03d      /      %02d  CAR"%[maxi(hp,0),ammo],22,C)
  hud.draw_rect(Rect2(72,62,hp*2.1,6),C)
  label(Vector2(mid.x,42),"DISTRITO  07" if dungeon.index<0 else "ONDA  %02d    •    %03d"%[wave,kills],22)
- if dungeon.index<0:city.paint(self)
- dungeon.paint(self)
- loot.paint(self)
+ draw_map()
  gear.overlay(self)
  label(Vector2(size.x-106,42),"II   PAUSA")
  pad.paint(self)
@@ -599,3 +651,12 @@ func _exit_tree():
 func _notification(what):
  if what==NOTIFICATION_APPLICATION_PAUSED:gear.flush()
  if what==NOTIFICATION_APPLICATION_PAUSED and state=="play":screen("pause")
+
+func draw_map():
+ if dungeon.index<0:city.paint(self)
+ dungeon.paint(self)
+ loot.paint(self)
+ var dot=map_center+actors[0].p*map_scale()
+ hud.draw_circle(dot,6.,D)
+ hud.draw_circle(dot,4.5,Color.WHITE)
+ hud.draw_line(dot,dot+aim*12.,Color.WHITE,2.)
