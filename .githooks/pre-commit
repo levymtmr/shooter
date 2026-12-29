@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eo pipefail
+[[ $(git branch --show-current) == main ]] || exit 0
+git diff --quiet -- game android tests build.sh env.sh || { echo 'Inclua todas as mudanças antes de gerar o APK'; exit 1; }
+code=$(git show HEAD:game/export_presets.cfg 2>/dev/null | sed -n 's/^version\/code=//p' || true)
+code=$((${code:-1}+1))
+sed -i "s/^version\/code=.*/version\/code=$code/;s/1\.0\.[0-9]*/1.0.$code/g" game/export_presets.cfg
+sed -i "s/^config\/version=.*/config\/version=\"1.0.$code\"/" game/project.godot
+bash build.sh
+source env.sh
+timeout 30 "$engine" --headless --path game -s ../tests/play.gd >.local/test.log 2>&1
+grep '^OK$' .local/test.log
+if grep 'SCRIPT ERROR' .local/test.log; then exit 1; fi
+cp "apk/shooter-1.0.$code.apk" shooter.apk
+git add game/project.godot game/export_presets.cfg shooter.apk

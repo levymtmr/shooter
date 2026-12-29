@@ -1,0 +1,9 @@
+# Neon Rift
+Godot 4.5.1 Mobile, Android ARM64. Arraste à esquerda para andar e à direita para mirar e disparar. ALTA alterna a altura do tiro. EMP atordoa, NOVA causa dano próximo e REC recarrega. A pausa dá acesso a ECO e ATUALIZAR.
+
+[Baixar APK ARM64](https://github.com/levymtmr/shooter/releases/latest/download/shooter.apk)
+
+## Publicação
+Nesta máquina o hook .githooks/pre-commit incrementa a versão em main, assina o APK localmente, testa e inclui shooter.apk no commit. Use git add, git commit e git push na main. Não edite pelo site nem ignore o hook. O GitHub Actions publica o APK, seu SHA-256 e update.json no Releases. No Android toque em ATUALIZAR e autorize a instalação quando solicitado.
+
+Em outra máquina restaure o backup privado de .local/game.jks e .local/pass, configure os caminhos de Godot 4.5.1, JDK 17 e Android SDK 35 em env.sh e ANDROID_JAR e rode git config core.hooksPath .githooks. Nunca publique a chave ou a senha.

@@ -1,0 +1,41 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Neon Rift"
+config/version="1.0.2"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+run/max_fps=60
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[dotnet]
+
+project/assembly_name="Neon Rift"
+
+[layer_names]
+
+3d_physics/layer_1="World_Ground"
+3d_physics/layer_2="Cover_Low"
+3d_physics/layer_3="Cover_High"
+3d_physics/layer_4="Hurtbox_Low"
+3d_physics/layer_5="Hurtbox_High"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
