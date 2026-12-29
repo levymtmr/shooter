@@ -54,6 +54,7 @@ func handle(w,e):
    JOY_BUTTON_Y:w.action(0)
    JOY_BUTTON_LEFT_SHOULDER:w.action(2)
    JOY_BUTTON_RIGHT_SHOULDER:w.action(3)
+   JOY_BUTTON_DPAD_DOWN:w.action(5)
   return true
  if w.state in ["bag","shop"]:
   match button:
@@ -86,7 +87,7 @@ func paint(w):
  if !active:return
  var mid=w.size*.5
  if w.state=="play":
-  w.label(Vector2(mid.x,w.size.y-119),"A interagir   B dash   X recarga   Y alta   LB/RB poderes   ↑ mochila",16)
+  w.label(Vector2(mid.x,w.size.y-119),"A interagir   B dash   X recarga   Y alta   LB/RB poderes   ↓ granada   ↑ mochila",16)
  elif w.state not in ["bag","shop"]:
   w.hud.draw_rect(w.tile(cursor).grow(4),w.Y,false,3.)
   var hint="← → escolher    A confirmar    Y áudio"

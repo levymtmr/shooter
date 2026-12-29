@@ -31,3 +31,6 @@ Use um controle reconhecido pelo Android e pelo Godot. Os comandos seguem o padr
 - A interage, B esquiva, X recarrega, Y alterna a mira alta. LB ativa EMP e RB ativa NOVA.
 - Direcional para cima ou View abre a mochila. Start pausa. Na pausa ou entre ondas, X volta à cidade.
 - Nos menus use o direcional e A. Y alterna o áudio. Na mochila e na loja, LB/RB mudam a categoria, esquerda/direita mudam a página, cima/baixo escolhem o item, A equipa ou compra, X vende com confirmação e B fecha.
+
+## Granada
+Use GRAN na tela ou ↓ no direcional do controle. A granada segue a mira atual ou a direção do personagem, quica e detona após cerca de um segundo. O dano cai com a distância até 5 metros e obstáculos altos protegem os inimigos. A recarga é de 4 segundos. NOVA (RB) continua sendo uma explosão imediata ao redor do jogador. EMP (LB) mantém o pulso elétrico.

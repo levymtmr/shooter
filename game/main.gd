@@ -16,6 +16,7 @@ var limit=LIMIT
 var focus=Vector2.ZERO
 var actors=[]
 var pools={}
+var ordnance=preload("res://ordnance.gd").new()
 var impacts=preload("res://impacts.gd").new()
 const Motion=preload("res://motion.gd")
 var ending=""
@@ -38,9 +39,9 @@ var eco=false
 var lighting=preload("res://lighting.gd").new()
 var clock=0.
 var check=0.
-var cd=[0.,0.,0.,0.,0.]
-var buttons=["ALTA","DASH","EMP","NOVA","REC"]
-var times=[0.,2.,8.,5.,1.2]
+var cd=[0.,0.,0.,0.,0.,0.]
+var buttons=["ALTA","DASH","EMP","NOVA","REC","GRAN"]
+var times=[0.,2.,8.,5.,1.2,4.]
 var sticks=[-1,-1]
 var origin=[Vector2.ZERO,Vector2.ZERO]
 var axis=[Vector2.ZERO,Vector2.ZERO]
@@ -95,6 +96,7 @@ func _ready():
     streets.set_point_solid(Vector2i(x,z))
  dungeon.setup(self,kit,start)
  loot.setup(self,kit)
+ ordnance.setup(self,kit)
  for i in 16:
   var n=Node3D.new()
   add_child(n)
@@ -114,11 +116,12 @@ func _ready():
  scorch.rings=0
  scorch.material=StandardMaterial3D.new()
  scorch.material.albedo_color=Color("090d1a")
+ var projectiles={"shot":ordnance.bullet(true),"ray":ordnance.bullet(false),"mark":scorch}
  for k in ["shot","ray","mark"]:
   pools[k]=[]
   for i in {"shot":64,"ray":32,"mark":80}[k]:
    var n=box(self,Vector3.ZERO,Vector3.ONE,{"shot":R,"ray":C,"mark":D}[k],true)
-   if k=="mark":n.mesh=scorch
+   n.mesh=projectiles[k]
    n.visible=false
    pools[k].append({n=n,p=Vector2.ZERO,v=Vector2.ZERO,life=0.})
  add_child(hud)
@@ -138,6 +141,7 @@ func follow(p,dt):
  else:lighting.update(self,p)
  focus=focus.lerp(p,1.-exp(-10.*dt))
  cam.position=OFFSET+xyz(focus,.65)
+ if ordnance.shake>0.:cam.position+=xyz(Vector2.from_angle(clock*183.)*ordnance.shake)
  if dungeon.index>=0:return
  for b in blocks:
   var rel=b[1]-p
@@ -159,6 +163,7 @@ func spawn():
  loot.reset(self)
  ending=""
  impacts.clear()
+ ordnance.clear()
  dungeon.elapsed=0.
  focus=dungeon.position(0)
  follow(focus,1.)
@@ -190,6 +195,9 @@ func fx(k,p,v,life,dims,h):
  e.v=v
  e.life=life
  e.n.scale=dims
+ if k=="shot" and !v.is_zero_approx():
+  var width=dims.x*3.25
+  e.n.basis=Basis.looking_at(xyz(v))*Basis.from_scale(Vector3(width,width,.87+v.length()*.025))
  e.n.position=xyz(p,h)
  e.n.show()
  return e.n
@@ -216,9 +224,9 @@ func move(a,v,dt):
  var old=a.p
  slide(a,v+a.motion.push*dt)
  a.motion.pose(a,a.p-old,dt)
-func hit(a,damage):
+func hit(a,damage,source_point=null):
  if a.hp<=0:return
- var dir=actors[0].p.direction_to(a.p)
+ var dir=(actors[0].p if source_point==null else source_point).direction_to(a.p)
  a.hp-=damage
  a.motion.push=dir*minf(7.,2.+damage)
  impacts.burst(xyz(a.p,1.),xyz(-dir),10 if a.hp>0 else 18)
@@ -230,21 +238,22 @@ func hit(a,damage):
   loot.death(self,a)
   gear.earn(150 if a.role=="boss" else 10)
   if a.role=="boss":
-   impacts.blast(xyz(a.p),false)
-   mixer.cue("blast",-8.,.72)
+   ordnance.explosion(self,xyz(a.p))
   fx("mark",a.p,Vector2.ZERO,8.,Vector3(.87,.012,.52),.022).rotation.y=randf()*PI
 func action(i):
  if cd[i]>0:return
  cd[i]=times[i]
  if i==1:mixer.cue("dash",-10.)
- if i==2 or i==3:mixer.cue("blast",-9.,1.35 if i==2 else .87)
+ if i==2:mixer.cue("blast",-9.,1.35)
  if i==4:mixer.cue("reload",-12.)
  Input.vibrate_handheld(14,.35)
  match i:
   0:high=!high
   1:dash=axis[0].normalized() if axis[0].length()>.1 else aim
+  5:ordnance.launch(self)
   2,3:
-   impacts.blast(xyz(actors[0].p),i==2)
+   if i==2:impacts.blast(xyz(actors[0].p),true)
+   else:ordnance.explosion(self,xyz(actors[0].p),true)
    for j in range(1,16):
     var a=actors[j]
     if a.hp>0 and a.p.distance_to(actors[0].p)<(10 if i==2 else 6):
@@ -256,6 +265,7 @@ func _physics_process(dt):
  hud.queue_redraw()
  if state!="play":return
  impacts.tick(dt)
+ ordnance.tick(self,dt)
  for body in actors:
   if body.motion.fall>=0. and body.n.visible:
    slide(body,body.motion.push*dt)
@@ -274,7 +284,7 @@ func _physics_process(dt):
   var vp=get_viewport()
   var fps=Engine.get_frames_per_second()
   vp.scaling_3d_scale=.6 if eco else clampf(vp.scaling_3d_scale+(-.05 if fps<58 else (.025 if fps>=60 else 0.)),.6,.8)
- for i in 5:
+ for i in cd.size():
   if i==4 and cd[i]>0 and cd[i]<=dt:ammo=gear.capacity()
   cd[i]=maxf(0.,cd[i]-dt)
  var me=actors[0]
@@ -317,15 +327,17 @@ func _physics_process(dt):
   if stop<INF:impacts.burst(xyz(p+aim*stop,.83 if !high else 1.4),xyz(-aim),7)
   if target!=null:hit(target,power+gear.damage-1)
   var end=xyz(p+aim*dist,1.35 if high else .8)
-  var length=muzzle.distance_to(end)
-  if dist>2.:
-   var tracer=fx("ray",p,Vector2.ZERO,.045,Vector3.ONE,0.)
-   tracer.transform=Transform3D(Basis.looking_at(end-muzzle)*Basis.from_scale(Vector3(.052,.052,length)),(end+muzzle)*.5)
+  if dist>2.:ordnance.trace(self,muzzle,end)
  if dungeon.index<0:
   city.tick(self,p,dt)
+  for mark in pools["mark"]:
+   if mark.life>0.:
+    mark.life-=dt
+    if mark.life<=0.:mark.n.hide()
   for ray in pools["ray"]:
    if ray.life>0.:
     ray.life-=dt
+    ordnance.update_ray(ray)
     if ray.life<=0.:ray.n.hide()
   return
  loot.tick(self,p,dt)
@@ -343,6 +355,7 @@ func _physics_process(dt):
   for e in pools[k]:
    if e.life<=0:continue
    e.life-=dt
+   if k=="ray":ordnance.update_ray(e)
    if k=="shot":
     var q=e.p+e.v*dt
     if blocked(e.p,q,e.n.position.y>1.):
@@ -384,7 +397,7 @@ func screen(s):
  sticks.fill(-1)
  axis.fill(Vector2.ZERO)
 func center(i):
- return Vector2(size.x-[152,292,396,438,328][i],size.y-[360,322,240,127,70][i])
+ return Vector2(size.x-[152,292,396,438,328,308][i],size.y-[360,322,240,127,70,198][i])
 func options():
  if state=="upgrade":return ["+1  DANO","+20%  VELOCIDADE","REPARO TOTAL"]
  return ["CONTINUAR" if state=="pause" else "INICIAR","ATUALIZAR","ECO  "+("ON" if eco else "OFF")]
@@ -447,7 +460,7 @@ func _input(e):
   if p.y<95 and p.x>size.x-185:
    screen("pause")
    return
-  for i in 5:
+  for i in cd.size():
    if p.distance_to(center(i))<49:
     action(i)
     return
@@ -519,7 +532,7 @@ func paint():
   var p=origin[i] if sticks[i]>=0 else Vector2(176 if !i else size.x-165,size.y-150)
   hud.draw_arc(p,80,0,TAU,48,Color(.7,.9,1,.6),3)
   hud.draw_circle(p+axis[i]*70,29,Color(.4,.9,1,.42))
- for i in 5:
+ for i in cd.size():
   var p=center(i)
   hud.draw_circle(p,42,Color("0a1428b5"))
   hud.draw_arc(p,42,0,TAU*(1.-cd[i]/maxf(.1,times[i])),40,Y if !i and high else C,3)

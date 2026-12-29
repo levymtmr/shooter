@@ -280,6 +280,40 @@ func run():
  restored.path=g.path
  restored.restore()
  assert(restored.equipped==[15,16] and restored.counts[15]==1 and restored.credits==prior+300)
+ # Fuse, bounce, damage falloff and blast occlusion in the foundry.
+ a.dungeon.switch(a,0)
+ a.actors[0].n.rotation.y=0.
+ press(a,JOY_BUTTON_DPAD_DOWN)
+ assert(a.ordnance.fuse>0 and a.ordnance.grenade.visible)
+ var fuse=a.ordnance.fuse
+ a.action(5)
+ assert(a.ordnance.fuse==fuse and a.cd[5]==4.)
+ var bounced=false
+ for j in 62:
+  a.ordnance.tick(a,1./60)
+  if j>35 and a.ordnance.velocity.y>0.:bounced=true
+ assert(bounced and a.ordnance.fuse>0.)
+ a.ordnance.grenade.position=Vector3(9,.22,6)
+ a.ordnance.velocity=Vector3.ZERO
+ for j in [1,2,3]:a.actors[j].hp=40
+ a.actors[1].p=Vector2(8,6)
+ a.actors[2].p=Vector2(5,6)
+ a.actors[3].p=Vector2(13,6)
+ a.ordnance.tick(a,1./60)
+ assert(a.actors[1].hp<a.actors[2].hp and a.actors[2].hp<40)
+ assert(a.actors[3].hp==40 and !a.ordnance.grenade.visible)
+ a.spawn()
+ assert(a.ordnance.fuse==0 and !a.ordnance.puffs[0].node.visible)
+ touch.position=a.center(5)
+ a._input(touch)
+ assert(a.ordnance.fuse>0)
+ a.ordnance.grenade.position=Vector3(9.72,1.,6)
+ a.ordnance.velocity=Vector3(10,0,0)
+ a.ordnance.tick(a,1./60)
+ assert(a.ordnance.velocity.x<0.)
+ a.action(3)
+ assert(a.ordnance.puffs[0].node.visible)
+ a.dungeon.switch(a,-1)
  DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
  a.screen("pause")
  a.mixer.music.stop()

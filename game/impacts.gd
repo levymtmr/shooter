@@ -79,17 +79,20 @@ func burst(p,dir,count,color=HOT):
   emit(p,v,randf_range(.17,.56),color,randf_range(.028,.071))
 
 func muzzle(p,dir,player):
- var col=BLUE if player else HOT
+ var col=Color(4.,3.1,1.3) if player else HOT
  emit(p,dir*3.,.065,col,.21)
  burst(p,dir,4 if player else 2,col)
- if player:flash(p,Color("52eaff"),2.8)
+ if player:
+  flash(p,Color("ffb763"),3.2)
+  var side=dir.cross(Vector3.UP)
+  emit(p-dir*1.18,side*2.5+Vector3.UP*2.7,.69,Color(.8,.45,.09),.065)
 
 func blast(p,emp):
  age=0.
  radius=10. if emp else 6.
  ring.position=p+Vector3.UP*.15
  ring.material_override.albedo_color=Color("34ebff") if emp else Color("ff9734")
- ring.show()
+ ring.visible=emp
  var col=BLUE if emp else HOT
  flash(p+Vector3.UP*1.7,ring.material_override.albedo_color,14.)
  for i in (24 if eco else 48):
@@ -108,7 +111,7 @@ func tick(dt):
   age+=dt
   var r=maxf(.05,radius*(1.-pow(1.-minf(age/.42,1.),2.)))
   ring.scale=Vector3(r,2.,r)
-  ring.visible=age<.42
+  ring.visible=radius>6. and age<.42
  var active=0
  for b in particles:
   if b.t<=0.:continue
