@@ -108,6 +108,15 @@ func tower(parent,x,z,style):
    part(side*3,3.1,5.22,2.95,.16,.52,neon)
   part(0,1.5,5.03,2.5,3,.16,STEEL)
   part(0,1.4,5.14,2.2,2.8,.1,BLACK)
+  # Illuminated display cases, canopies and a projecting shop sign.
+  for side in [-1,1]:
+   for row in 3:
+    for column in 4:
+     part(side*(2.06+column*.62),.8+row*.65,5.21,.43,.29,.08,neon if (column+row+style)%3 else STEEL)
+   part(side*3,2.88,5.45,2.9,.12,.92,BLACK)
+   part(side*3,2.92,5.91,2.94,.09,.07,neon)
+  part(0,3.64,5.22,4.6,.91,.19,BLACK)
+  part(0,3.18,5.34,4.54,.055,.07,neon)
   for k in 11:part(k-5,h-.85,5.03,.74,.49,.08,neon if (k+style)%4 else STEEL)
   part(0,h,0,11.2,.25,10.2,STEEL)
   part(0,h+.14,0,10.6,.15,9.6,BLACK)
@@ -120,11 +129,11 @@ func tower(parent,x,z,style):
  var node=finish(parent,key)
  node.position=Vector3(x,0,z)
  var signboard=Label3D.new()
- signboard.text=["KAI  //  07","RIFT   +","ION   24"][style]
+ signboard.text=["KAI  RAMEN","RIFT  MED +","ION  TECH"][style]
  signboard.font_size=60
- signboard.pixel_size=.012
+ signboard.pixel_size=.01
  signboard.modulate=neon
- signboard.position=Vector3(0,3.63,5.26)
+ signboard.position=Vector3(0,3.66,5.38)
  node.add_child(signboard)
  parent.blocks.append([node,Vector2(x,z),5.+style*1.2])
  parent.obstacle(Vector2(x,z),Vector2(11,10),true)
@@ -160,3 +169,34 @@ func district(parent):
    for j in range(-4,5):
     part(s*x,.012,j*.7,3,.02,.33,EDGE)
  finish(parent,"world")
+
+func vehicle(parent,style):
+ var key="car"+str(style)
+ if !models.has(key):
+  var paint=[Color("286480"),Color("923867"),Color("bf772d")][style]
+  part(0,.04,0,3.72,.04,1.49,BLACK)
+  part(0,.39,0,3.65,.42,1.45,paint)
+  part(-.23,.69,0,2.23,.38,1.31,BLACK)
+  part(-.32,.91,0,1.45,.1,1.23,paint)
+  for s in [-1,1]:
+   part(1.84,.52,.45*s,.1,.15,.43,Color.WHITE)
+   part(-1.84,.48,.42*s,.1,.13,.49,PINK)
+   part(0,.31,.74*s,3.12,.07,.04,ICE)
+   for u in [-1,1]:part(u*1.18,.28,.71*s,.56,.56,.18,BLACK,1,2)
+  for i in 3:part(-1.29-i*.16,.62,0,.08,.05,1.,BLACK)
+ return finish(parent,key)
+
+func citizen(parent,style):
+ var key="walker"+str(style)
+ if !models.has(key):
+  var coat=[Color("9358d6"),Color("24ba9b"),Color("e3b741")][style]
+  part(0,.04,0,.7,.05,.66,BLACK,1)
+  for s in [-1,1]:
+   part(.09*s,.36,.14*s,.21,.69,.2,BLACK,1)
+   part(0,.89,.33*s,.19,.53,.18,coat,1)
+  part(0,.85,0,.49,.78,.55,coat,1)
+  part(0,1.32,0,.48,.54,.49,BLACK,2)
+  part(.03,1.49,0,.52,.31,.56,coat,2)
+  part(-.25,.92,0,.19,.43,.39,STEEL)
+  part(-.35,.97,0,.04,.06,.32,ICE)
+ return finish(parent,key)

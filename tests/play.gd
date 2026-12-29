@@ -42,5 +42,26 @@ func run():
  a.follow(Vector2(11,-17),1.)
  for b in a.blocks:
   if b[1]==Vector2(11,-11):assert(b[0].scale.y<.1)
+ var city=a.city
+ city.reset()
+ var damage=a.power
+ var pace=a.speed
+ a.hp=40
+ for i in 3:
+  city.tick(a,city.ROUTES[i][0],.016)
+  assert(city.stage[i]==1)
+  city.tick(a,city.ROUTES[i][1],.016)
+  if i==2:
+   assert(city.stage[i]==1)
+   city.tick(a,Vector2.ZERO,.016)
+   assert(city.progress==0.)
+   for j in 130:city.tick(a,city.ROUTES[i][1],.016)
+  assert(city.stage[i]==2)
+ assert(a.power==damage+1 and a.hp==100 and a.speed>pace)
+ a.spawn()
+ assert(city.stage.count(2)==3)
+ a.screen("dead")
+ a._input(touch)
+ assert(city.stage.count(0)==3 and a.power==1)
  print("OK")
  quit()

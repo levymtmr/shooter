@@ -7,6 +7,7 @@ var hud=Node2D.new()
 var cam=Camera3D.new()
 var walls=[]
 var blocks=[]
+var city=preload("res://city.gd").new()
 var streets=AStarGrid2D.new()
 const LIMIT=Vector2(51,33)
 const OFFSET=Vector3(0,32,20)
@@ -84,6 +85,7 @@ func _ready():
  add_child(floor_mesh)
  var kit=preload("res://kit.gd").new()
  kit.district(self)
+ city.setup(self,kit)
  streets.region=Rect2i(-51,-33,103,67)
  streets.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
  streets.update()
@@ -250,6 +252,7 @@ func _physics_process(dt):
    target=null
   if target!=null:hit(target,power)
   fx("ray",p+aim*dist*.5,Vector2.ZERO,.055,Vector3(dist,.06,.06),1.35 if high else .76).rotation.y=-aim.angle()
+ city.tick(self,p,dt)
  var alive=false
  for j in range(1,16):
   var a=actors[j]
@@ -318,6 +321,7 @@ func _input(e):
     elif i==0:
      if state!="pause":
       hp=100
+      city.reset()
       wave=1
       kills=0
       speed=6.
@@ -359,7 +363,7 @@ func paint():
    hud.draw_line(p,p+Vector2(3,17),Color(.6,.85,1,.25),1.4)
  if state!="play":
   hud.draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.025,.07,.7))
-  hud.draw_rect(Rect2(mid-Vector2(450,163),Vector2(900,326)),Color("ee091226"))
+  hud.draw_rect(Rect2(mid-Vector2(450,163),Vector2(900,326)),Color("091226ee"))
   hud.draw_line(mid+Vector2(-450,-163),mid+Vector2(450,-163),C,3)
   label(mid-Vector2(0,125),"DISTRITO  07    /    RECORDE  %03d"%record.get_value("stats","best",0)+"     •     V "+ProjectSettings.get_setting("application/config/version"),17,C)
   label(mid-Vector2(0,60),{"menu":"NEON  RIFT","pause":"PAUSA","dead":"SINAL PERDIDO","upgrade":"ESCOLHA UM MOD"}[state],64)
@@ -379,11 +383,12 @@ func paint():
    var unit=gap.normalized()
    hud.draw_colored_polygon(PackedVector2Array([tip,tip-unit*13+unit.orthogonal()*6,tip-unit*13-unit.orthogonal()*6]),R)
  for panel in [Rect2(52,10,246,65),Rect2(mid.x-124,10,248,54),Rect2(size.x-187,10,162,54)]:
-  hud.draw_rect(panel,Color("e6091226"))
+  hud.draw_rect(panel,Color("091226eb"))
   hud.draw_line(panel.position,panel.position+Vector2(panel.size.x,0),C,2.)
  label(Vector2(175,38),"HP  %03d      /      %02d  CAR"%[maxi(hp,0),ammo],22,C)
  hud.draw_rect(Rect2(72,62,hp*2.1,6),C)
  label(Vector2(mid.x,42),"ONDA  %02d    •    %03d"%[wave,kills],22)
+ city.paint(self)
  label(Vector2(size.x-106,42),"II   PAUSA")
  for i in 2:
   var p=origin[i] if sticks[i]>=0 else Vector2(176 if !i else size.x-165,size.y-150)
@@ -391,7 +396,7 @@ func paint():
   hud.draw_circle(p+axis[i]*70,29,Color(.4,.9,1,.42))
  for i in 5:
   var p=center(i)
-  hud.draw_circle(p,42,Color("be0a1428"))
+  hud.draw_circle(p,42,Color("0a1428b5"))
   hud.draw_arc(p,42,0,TAU*(1.-cd[i]/maxf(.1,times[i])),40,Y if !i and high else C,3)
   label(p,buttons[i] if !cd[i] else "%.1f"%cd[i],17)
  for i in [2,3]:
