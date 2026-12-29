@@ -71,30 +71,23 @@ func _ready():
  floor_mesh.mesh.size=Vector2(42,25)
  floor_mesh.material_override=ShaderMaterial.new()
  floor_mesh.material_override.shader=preload("res://wet.gdshader")
+ var noise=FastNoiseLite.new()
+ noise.frequency=.055
+ noise.fractal_octaves=4
+ var grain=ImageTexture.create_from_image(noise.get_seamless_image(512,512))
+ floor_mesh.material_override.set_shader_parameter("grain",grain)
  add_child(floor_mesh)
+ var kit=preload("res://kit.gd").new()
+ kit.district(self)
  for s in [-1,1]:
-  var col=C if s<0 else R
-  box(self,Vector3(s*20.5,.5,0),Vector3(1,1,25),D)
-  box(self,Vector3(s*20,1,0),Vector3(.1,.1,25),col,true)
-  for i in range(-9,10):
-   if s<0:
-    var h=1.5+abs(sin(i*7))*2
-    box(self,Vector3(i*2,h/2,-12),Vector3(1.95,h,1),Color("263557"))
-    box(self,Vector3(i*2,h-.2,-11.45),Vector3(1.6,.11,.1),C if i<0 else R,true)
-   box(self,Vector3(i*2,.02,s*10),Vector3(1,.02,.08),Y,true)
   for t in [-1,1]:
    obstacle(Vector2(s*6,t*4),Vector2(5,1),false)
    obstacle(Vector2(s*12,t*6),Vector2(2,2),true)
  for i in 16:
   var n=Node3D.new()
   add_child(n)
-  var color=C if i==0 else (Y if i%3==0 else R)
-  box(n,Vector3(0,.04,0),Vector3(1.15,.05,.9),D,true)
-  box(n,Vector3(0,.65,0),Vector3(.72,.95,.9),Color("50567a"))
-  box(n,Vector3(0,1.25,0),Vector3(.59,.46,.58),color,true)
-  box(n,Vector3(.28,1.28,0),Vector3(.09,.2,.5),D,true)
-  box(n,Vector3(.65,.81,.34),Vector3(1.22,.26,.24),color,true)
-  actors.append({n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
+  var pieces=kit.actor(n,0 if !i else (2 if i%3==0 else 1))
+  actors.append({parts=pieces,n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
   n.visible=false
  for k in ["shot","ray","mark","spark"]:
   pools[k]=[]
@@ -107,12 +100,7 @@ func _ready():
  get_viewport().scaling_3d_scale=.75
  spawn()
 func obstacle(p,d,tall):
- var h=2.6 if tall else .95
  walls.append([Rect2(p-d/2,d),tall])
- box(self,xyz(p,h/2),xyz(d,h),Color("344264"))
- box(self,xyz(p,h),xyz(d*.92,.08),D)
- for s in [-1,1]:
-  box(self,xyz(p+Vector2(0,s*d.y*.47),h),Vector3(d.x,.06,.08),R if tall else C,true)
 func spawn():
  for group in pools.values():
   for e in group:
@@ -155,6 +143,10 @@ func move(a,v):
    if w[0].grow(.53).has_point(q):ok=false
   if ok:a.p=q
  a.n.position=xyz(a.p)
+ var stride=sin(clock*14.)*minf(1.,v.length()*29.)
+ a.parts[1].position.x=.31*stride
+ a.parts[2].position.x=-.31*stride
+ a.parts[0].position.y=.07*abs(stride)
 func hit(a,damage):
  a.hp-=damage
  fx("spark",a.p,Vector2.ZERO,.1,Vector3.ONE*.7,1.)
@@ -333,6 +325,9 @@ func paint():
    hud.draw_rect(tile(i),C if !i else Color("243553"))
    label(tile(i).get_center(),options()[i],19,D if !i else C)
   return
+ for panel in [Rect2(52,10,246,65),Rect2(mid.x-124,10,248,54),Rect2(size.x-187,10,162,54)]:
+  hud.draw_rect(panel,Color("e6091226"))
+  hud.draw_line(panel.position,panel.position+Vector2(panel.size.x,0),C,2.)
  label(Vector2(175,38),"HP  %03d      /      %02d  CAR"%[maxi(hp,0),ammo],22,C)
  hud.draw_rect(Rect2(72,62,hp*2.1,6),C)
  label(Vector2(mid.x,42),"ONDA  %02d    •    %03d"%[wave,kills],22)
