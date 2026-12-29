@@ -197,11 +197,89 @@ func run():
     if a.actors[j].hp>0:a.hit(a.actors[j],1000)
    for frame in 42:a._physics_process(1./60)
    assert(a.state=="upgrade")
+   assert(a.loot.opened and a.loot.total>=1)
+   if level%5==0:assert(a.loot.last.begins_with("LENDÁRIO"))
    touch.position=a.tile(0).get_center() if level<10 else a.dungeon.back(mid).get_center()
    a._input(touch)
   assert(a.dungeon.index==-1 and a.state=="play")
   assert(a.power==1 and a.actors[0].p==a.dungeon.GATES[room])
   for j in range(1,16):assert(!a.actors[j].n.visible)
+ # Physical controller input, chest, exclusive drops, trade and reload.
+ var fresh=load("res://gear.gd").new()
+ fresh.path=g.path
+ a.gear=fresh
+ g=fresh
+ g.apply(a)
+ a.actors[0].p=a.dungeon.GATES[0]
+ press(a,JOY_BUTTON_A)
+ assert(a.dungeon.index==0 and a.pad.active)
+ var stick=InputEventJoypadMotion.new()
+ stick.axis=JOY_AXIS_LEFT_X
+ stick.axis_value=.1
+ a._input(stick)
+ assert(a.axis[0]==Vector2.ZERO)
+ stick.axis_value=1.
+ a._input(stick)
+ stick.axis=JOY_AXIS_RIGHT_X
+ a._input(stick)
+ a.fire=0.
+ a._physics_process(1./60)
+ assert(a.actors[0].p.x>0 and a.ammo==29)
+ a._joy_connection(stick.device,false)
+ assert(a.state=="pause" and !a.pad.active)
+ press(a,JOY_BUTTON_START)
+ var loot=a.loot
+ loot.tick(a,loot.pos,.1)
+ assert(!loot.opened)
+ for i in range(1,4):a.hit(a.actors[i],1000)
+ loot.tick(a,loot.pos,.1)
+ assert(loot.opened and loot.total>=1)
+ var count=loot.total
+ loot.tick(a,loot.pos,.1)
+ assert(loot.total==count)
+ for n in 100:
+  assert(loot.roll(a,true)<15 and loot.roll(a,false)<15)
+ for wave in [5,10]:
+  a.wave=wave
+  a.spawn()
+  a.hit(a.actors[15],1000)
+  assert(loot.total==1 and loot.last.begins_with("LENDÁRIO"))
+  assert(g.owned.has(15) or g.owned.has(16))
+ assert(g.owned.has(17) or g.owned.has(18))
+ press(a,JOY_BUTTON_START)
+ press(a,JOY_BUTTON_X)
+ assert(a.dungeon.index==-1 and !loot.chest.visible)
+ if !g.owned.has(15):g.collect(15)
+ if !g.owned.has(16):g.collect(16)
+ g.collect(15)
+ press(a,JOY_BUTTON_DPAD_UP)
+ press(a,JOY_BUTTON_DPAD_LEFT)
+ press(a,JOY_BUTTON_A)
+ assert(g.equipped[0]==15 and g.damage==8)
+ press(a,JOY_BUTTON_RIGHT_SHOULDER)
+ press(a,JOY_BUTTON_DPAD_LEFT)
+ press(a,JOY_BUTTON_A)
+ assert(g.equipped[1]==16 and g.incoming==1)
+ press(a,JOY_BUTTON_X)
+ assert(g.counts[16]==1)
+ press(a,JOY_BUTTON_B)
+ a.actors[0].p=Vector2(-11,-5)
+ g.tick(a,.016)
+ press(a,JOY_BUTTON_A)
+ assert(a.state=="shop")
+ press(a,JOY_BUTTON_DPAD_LEFT)
+ var prior=g.credits
+ press(a,JOY_BUTTON_X)
+ assert(g.credits==prior)
+ press(a,JOY_BUTTON_X)
+ assert(g.credits==prior+300 and g.counts[15]==1)
+ press(a,JOY_BUTTON_X)
+ press(a,JOY_BUTTON_X)
+ assert(g.credits==prior+300)
+ var restored=load("res://gear.gd").new()
+ restored.path=g.path
+ restored.restore()
+ assert(restored.equipped==[15,16] and restored.counts[15]==1 and restored.credits==prior+300)
  DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
  a.screen("pause")
  a.mixer.music.stop()
@@ -211,3 +289,9 @@ func run():
  await create_timer(.2).timeout
  print("OK")
  quit()
+
+func press(a,button):
+ var e=InputEventJoypadButton.new()
+ e.button_index=button
+ e.pressed=true
+ a._input(e)

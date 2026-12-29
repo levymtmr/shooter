@@ -21,6 +21,8 @@ const Motion=preload("res://motion.gd")
 var ending=""
 var finish_time=0.
 var attachments=[]
+var loot=preload("res://loot.gd").new()
+var pad=preload("res://gamepad.gd").new()
 var gear=preload("res://gear.gd").new()
 var record=ConfigFile.new()
 var state="menu"
@@ -64,6 +66,7 @@ func box(parent,pos,dims,color,lit=false):
  n.position=pos
  return n
 func _ready():
+ Input.joy_connection_changed.connect(_joy_connection)
  gear.restore()
  record.load("user://stats.cfg")
  add_child(mixer)
@@ -91,6 +94,7 @@ func _ready():
    for z in range(ceili(r.position.y),floori(r.end.y)+1):
     streets.set_point_solid(Vector2i(x,z))
  dungeon.setup(self,kit,start)
+ loot.setup(self,kit)
  for i in 16:
   var n=Node3D.new()
   add_child(n)
@@ -152,6 +156,7 @@ func street_cell(p):
   if streets.is_in_boundsv(cell+step) and !streets.is_point_solid(cell+step):return cell+step
  return cell
 func spawn():
+ loot.reset(self)
  ending=""
  impacts.clear()
  dungeon.elapsed=0.
@@ -222,6 +227,7 @@ func hit(a,damage):
   a.motion.tilt=randf_range(-.4,.4)
   a.n.rotation.y=-dir.angle()+PI
   kills+=1
+  loot.death(self,a)
   gear.earn(150 if a.role=="boss" else 10)
   if a.role=="boss":
    impacts.blast(xyz(a.p),false)
@@ -289,8 +295,8 @@ func _physics_process(dt):
   me.n.rotation.y=lerp_angle(me.n.rotation.y,-axis[0].angle(),1.-exp(-18.*dt))
  if axis[1].length()<=.35 or cd[4]>0:fire=maxf(fire,0.)
  if axis[1].length()>.35 and fire<=0 and cd[4]<=0:
-  fire=maxf(-dt,fire)+gear.PERIOD[gear.equipped[0]]
-  mixer.cue("shot",-14.,[1.,1.24,.76][gear.equipped[0]])
+  fire=maxf(-dt,fire)+gear.interval
+  mixer.cue("shot",-14.,[1.,1.24,.76][gear.model])
   ammo-=1
   if !ammo:action(4)
   var dist=36.
@@ -305,11 +311,11 @@ func _physics_process(dt):
   if stop<dist:
    dist=stop
    target=null
-  me.motion.kick=1.35 if gear.equipped[0]==2 else 1.
-  var muzzle=me.parts[3].to_global(Vector3(2.25 if gear.equipped[0]==2 else 1.96,1.19,.35))
+  me.motion.kick=1.35 if gear.model==2 else 1.
+  var muzzle=me.parts[3].to_global(Vector3(2.25 if gear.model==2 else 1.96,1.19,.35))
   impacts.muzzle(muzzle,xyz(aim),true)
   if stop<INF:impacts.burst(xyz(p+aim*stop,.83 if !high else 1.4),xyz(-aim),7)
-  if target!=null:hit(target,power+(3 if gear.equipped[0]==2 else 0))
+  if target!=null:hit(target,power+gear.damage-1)
   var end=xyz(p+aim*dist,1.35 if high else .8)
   var length=muzzle.distance_to(end)
   if dist>2.:
@@ -322,6 +328,7 @@ func _physics_process(dt):
     ray.life-=dt
     if ray.life<=0.:ray.n.hide()
   return
+ loot.tick(self,p,dt)
  dungeon.elapsed+=dt
  var alive=false
  for j in range(1,16):
@@ -345,7 +352,7 @@ func _physics_process(dt):
      mixer.cue("blast",-18.,1.75)
      me.motion.push=e.v.normalized()*2.6
      impacts.burst(xyz(p,1.),xyz(-e.v.normalized()),9,impacts.BLUE)
-     hp-=[7,5,3][gear.equipped[1]-3]
+     hp-=gear.incoming
      Input.vibrate_handheld(16,.4)
      e.life=0.
     e.p=q
@@ -359,6 +366,7 @@ func _physics_process(dt):
   ending="dead"
   finish_time=.94
  elif !alive:
+  loot.sweep(self)
   ending="upgrade"
   finish_time=.64
  if ending!="":
@@ -366,6 +374,8 @@ func _physics_process(dt):
    shot.life=0.
    shot.n.hide()
 func screen(s):
+ pad.cursor=0
+ pad.sticks.fill(Vector2.ZERO)
  gear.flush()
  if s in ["dead","upgrade","pause"] and kills>record.get_value("stats","best",0):
   record.set_value("stats","best",kills)
@@ -380,8 +390,11 @@ func options():
  return ["CONTINUAR" if state=="pause" else "INICIAR","ATUALIZAR","ECO  "+("ON" if eco else "OFF")]
 func tile(i):
  return Rect2(size*.5+Vector2(-410+i*280,68),Vector2(260,68))
+func _joy_connection(id,connected):
+ pad.connection_changed(self,id,connected)
 func _input(e):
  if ending!="":return
+ if pad.handle(self,e):return
  if !(e is InputEventScreenTouch or e is InputEventScreenDrag):return
  var p=e.position
  if e is InputEventScreenTouch and e.pressed:
@@ -475,6 +488,9 @@ func paint():
    label(tile(i).get_center(),options()[i],19,D if !i else C)
   hud.draw_rect(Rect2(mid+Vector2(-152,178),Vector2(304,58)),Color("142339"))
   label(mid+Vector2(0,207),["MÚSICA + EFEITOS","SÓ EFEITOS","SEM SOM"][mixer.mode],18,C)
+  if state=="upgrade" and loot.total>0:
+   label(mid+Vector2(0,-22),"SAQUE  ×%d  •  %s"%[loot.total,loot.last],16,Y)
+  pad.paint(self)
   return
  for enemy in actors:
   if enemy.hp<=0 or enemy==actors[0]:continue
@@ -494,8 +510,11 @@ func paint():
  label(Vector2(mid.x,42),"DISTRITO  07" if dungeon.index<0 else "ONDA  %02d    •    %03d"%[wave,kills],22)
  if dungeon.index<0:city.paint(self)
  dungeon.paint(self)
+ loot.paint(self)
  gear.overlay(self)
  label(Vector2(size.x-106,42),"II   PAUSA")
+ pad.paint(self)
+ if pad.active:return
  for i in 2:
   var p=origin[i] if sticks[i]>=0 else Vector2(176 if !i else size.x-165,size.y-150)
   hud.draw_arc(p,80,0,TAU,48,Color(.7,.9,1,.6),3)

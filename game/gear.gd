@@ -29,22 +29,85 @@ var delay=0.
 var reward=0
 var flash=0.
 var path=FILE
+const Loot=preload("res://loot.gd")
+var counts={}
+var page=0
+var pending=-1
+var model=0
+var interval=.105
+var damage=1
+var incoming=7
+
+func slot_of(id):
+ return int(id/3) if id<9 else (id-9)%2
+
+func collect(id):
+ if !owned.has(id):owned.append(id)
+ counts[id]=counts.get(id,0)+1
+ if !dirty:delay=.8
+ dirty=true
+
+func item_at(i):
+ if page==0:return tab*3+i
+ var id=9+tab+((page-1)*3+i)*2
+ return id if id<19 else -1
+
+func price(id):
+ return Loot.DATA[id-9][1] if id>=9 else int(ITEMS[id][2]/2)
+
+func sell(w,id):
+ if w.state!="shop" or nearby.is_empty() or !owned.has(id) or id in [0,3,6,7,8]:return
+ var amount=counts.get(id,1)
+ if equipped.has(id) and amount==1:
+  notice="Equipe outra peça antes de vender."
+  return
+ if pending!=id:
+  pending=id
+  notice="Confirme a venda de %s por %d CR."%[title(id),price(id)]
+  return
+ pending=-1
+ if amount==1:
+  owned.erase(id)
+  counts.erase(id)
+ else:counts[id]=amount-1
+ credits+=price(id)
+ dirty=true
+ notice="Venda concluída  •  +%d CR"%price(id)
+ w.mixer.cue("cash",-12.)
+ flush()
+
+func title(id):
+ return ITEMS[id][0] if id<9 else Loot.DATA[id-9][0]
+
+func change_page(direction):
+ if tab==2:return
+ pending=-1
+ notice=""
+ page=posmod(page+direction,3)
+
+func arrow(mid,side):
+ return Rect2(mid+Vector2(348*side-78,213),Vector2(156,55))
+
 
 func restore():
  var cfg=ConfigFile.new()
  if cfg.load(path)!=OK:return
  credits=maxi(0,cfg.get_value("gear","credits",0))
  for id in cfg.get_value("gear","owned",[]):
-  if id in range(9) and !owned.has(id):owned.append(id)
+  if id in range(19) and !owned.has(id):owned.append(id)
+ var saved=cfg.get_value("gear","counts",{})
+ for id in owned:
+  if id>=9:counts[id]=maxi(1,saved.get(id,1))
  for slot in 2:
   var id=cfg.get_value("gear",str(slot),slot*3)
-  if owned.has(id) and int(id/3)==slot:equipped[slot]=id
+  if owned.has(id) and slot_of(id)==slot:equipped[slot]=id
 
 func flush():
  if !dirty:return
  var cfg=ConfigFile.new()
  cfg.set_value("gear","credits",credits)
  cfg.set_value("gear","owned",owned)
+ cfg.set_value("gear","counts",counts)
  for slot in 2:cfg.set_value("gear",str(slot),equipped[slot])
  dirty=cfg.save(path)!=OK
  delay=1.
@@ -74,7 +137,14 @@ func capacity():
  return 45 if owned.has(6) else 30
 
 func apply(w):
- for i in 4:w.attachments[i].visible=equipped.has([1,2,4,5][i])
+ var gun=equipped[0]
+ var armor=equipped[1]
+ interval=PERIOD[gun] if gun<9 else Loot.DATA[gun-9][3]
+ damage=[1,1,4][gun] if gun<9 else Loot.DATA[gun-9][2]
+ incoming=[7,5,3][armor-3] if armor<9 else Loot.DATA[armor-9][2]
+ model=gun if gun<9 else (2 if interval>=.14 else 1)
+ var suit=armor if armor<9 else (4 if incoming>3 else 5)
+ for i in 4:w.attachments[i].visible=[1,2,4,5][i] in [model,suit]
  w.times[4]=.75 if owned.has(7) else 1.2
  w.times[1]=1.4 if owned.has(8) else 2.
 
@@ -96,6 +166,8 @@ func touch(w,p):
   elif bag(w).has_point(p):
    w.screen("bag")
   else:return false
+  page=0
+  pending=-1
   tab=0
   notice=""
   return true
@@ -104,18 +176,32 @@ func touch(w,p):
  if close_rect(mid).has_point(p):
   w.screen("play")
   return true
+ for side in [-1,1]:
+  if tab!=2 and arrow(mid,side).has_point(p):
+   change_page(side)
+   return true
  for i in 3:
   if category(mid,i).has_point(p):
    tab=i
+   page=0
+   pending=-1
    notice=""
    break
   if row(mid,i).has_point(p):
-   select(w,tab*3+i)
+   var id=item_at(i)
+   if id<0:break
+   if w.state=="shop" and p.x>mid.x+244 and owned.has(id):sell(w,id)
+   else:select(w,id)
    break
  return true
 
 func select(w,id):
- var cost=ITEMS[id][2]
+ pending=-1
+ if id<0:return
+ if id>=9 and !owned.has(id):
+  notice="Item encontrado apenas nas dungeons."
+  return
+ var cost=ITEMS[id][2] if id<9 else 0
  if !owned.has(id):
   if w.state!="shop" or nearby.is_empty():
    notice="Visite uma loja para comprar este item."
@@ -127,9 +213,9 @@ func select(w,id):
   w.mixer.cue("cash",-12.)
   owned.append(id)
   notice="Compra concluída  •  "+ITEMS[id][0]
- elif id>=6 or equipped.has(id):return
- else:notice="Equipado  •  "+ITEMS[id][0]
- if id<6:equipped[int(id/3)]=id
+ elif id in [6,7,8] or equipped.has(id):return
+ else:notice="Equipado  •  "+title(id)
+ if slot_of(id)<2:equipped[slot_of(id)]=id
  apply(w)
  dirty=true
  flush()
@@ -159,19 +245,42 @@ func paint(w):
   var button=category(mid,i)
   hud.draw_rect(button,w.C if tab==i else TILE)
   w.label(button.get_center(),TABS[i],18,BG if tab==i else w.C)
-  var id=tab*3+i
-  var item=ITEMS[id]
+  var id=item_at(i)
+  if id<0:continue
   var line=row(mid,i)
   var y=line.get_center().y
-  var active=equipped.has(id) or (id>=6 and owned.has(id))
-  hud.draw_rect(line,TILE)
-  hud.draw_rect(Rect2(line.position,Vector2(5,92)),w.C if active else FAINT)
-  w.label(Vector2(mid.x-216,y-14),item[0],23)
-  w.label(Vector2(mid.x-216,y+16),item[1],17,FAINT)
-  var action="COMPRAR   %d CR"%item[2] if buying else "NA LOJA   •   %d CR"%item[2]
+  var active=equipped.has(id) or (id in [6,7,8] and owned.has(id))
+  var tint=w.C if active else FAINT
+  var name=title(id)
+  var stats=""
+  var action=""
+  if id>=9:
+   var info=Loot.DATA[id-9]
+   var tier=Loot.tier_of(id)
+   tint=Loot.COLORS[tier]
+   name+="  ×%d"%counts.get(id,0)
+   stats=Loot.TIERS[tier]+"  •  "
+   stats+=("%d dano  /  %.1f tiros/s"%[info[2],1./info[3]]) if tab==0 else ("%d dano recebido"%info[2])
+   action="DUNGEON" if tier<3 else ("TITÃ" if id<17 else "ESPECTRO")
+  else:
+   stats=ITEMS[id][1]
+   action="COMPRAR   %d CR"%ITEMS[id][2] if buying else "NA LOJA   •   %d CR"%ITEMS[id][2]
   if owned.has(id):action="EQUIPAR"
-  if active:action="ATIVO" if id>=6 else "EQUIPADO"
-  var color=w.C if owned.has(id) else (w.Y if buying else FAINT)
-  w.label(Vector2(mid.x+268,y),action,19,color)
- var hint="Toque no item para comprar e ativar." if buying else "Aproxime-se da entrada de uma loja para comprar."
- w.label(mid+Vector2(0,241),notice if notice else hint,18,w.Y if notice else FAINT)
+  if active:action="ATIVO" if tab==2 else "EQUIPADO"
+  hud.draw_rect(line,TILE)
+  hud.draw_rect(Rect2(line.position,Vector2(5,92)),tint)
+  w.label(Vector2(mid.x-216,y-14),name,22,tint)
+  w.label(Vector2(mid.x-216,y+16),stats,17,FAINT)
+  var can_sell=buying and owned.has(id) and id not in [0,3,6,7,8]
+  w.label(Vector2(mid.x+(148 if can_sell else 268),y),action,18,w.C if owned.has(id) else FAINT)
+  if can_sell:
+   hud.draw_rect(Rect2(mid.x+244,y-34,184,68),BG)
+   w.label(Vector2(mid.x+336,y),"CONFIRMAR" if pending==id else "VENDER %d CR"%price(id),16,w.Y)
+  if w.pad.active and w.pad.cursor==i:hud.draw_rect(line,w.Y,false,3.)
+ if tab!=2:
+  for side in [-1,1]:
+   hud.draw_rect(arrow(mid,side),TILE)
+   w.label(arrow(mid,side).get_center(),"‹ ANTERIOR" if side<0 else "PRÓXIMA ›",17,w.C)
+ var hint=["CATÁLOGO   1/3    •    Próxima para saque","DUNGEON   2/3","CHEFES   3/3"][page] if tab!=2 else "Melhorias permanentes"
+ w.label(mid+Vector2(0,241),notice if notice else hint,16,w.Y if notice else FAINT)
+ if w.pad.active:w.label(mid+Vector2(0,308),"LB/RB abas    ← → páginas    ↑ ↓ item    A selecionar    X vender    B voltar",17)

@@ -18,3 +18,16 @@ O botão abaixo do menu principal e da pausa alterna entre música com efeitos, 
 A cidade mantém missões, pedestres e lojas, sem ondas nem inimigos. A partir do centro, caminhe até o círculo âmbar à esquerda (Fundição) ou azul à direita (Núcleo) e toque em ENTRAR. Cada incursão começa na onda 1. Use ALTA para atingir guardas atrás das muretas. Os flanqueadores verdes convergem pelos lados, os atiradores roxos disparam de longe e os pesados usam tiros em leque.
 
 A cada quinta onda, Titã e Espectro se alternam. Titã usa uma salva larga e Espectro antecipa o movimento do jogador. Ambos aceleram os ataques abaixo de metade da vida. Cada chefe rende 150 CR. Volte à cidade pela pausa ou entre ondas. Bônus de onda duram só na incursão. Créditos e equipamentos permanecem na mochila.
+
+## Saque e venda
+Há um baú por onda. Depois de três abates, aproxime-se dele para abrir. Inimigos comuns têm 24% de chance de deixar um item no chão. Ao vencer a onda, você recebe automaticamente o conteúdo do baú e os itens que sobraram. O Titã concede o Martelo ou a Égide. O Espectro concede o Eco ou o Véu. As peças lendárias são exclusivas desses chefes.
+
+Na mochila, escolha Armas ou Armaduras. Use Próxima para ver o saque comum, raro e épico na página 2 e os lendários na página 3. Toque no item para equipá-lo. Nas lojas, toque em Vender e depois em Confirmar. O jogo protege a última cópia equipada, as peças iniciais e as melhorias permanentes.
+
+## Controle físico
+Use um controle reconhecido pelo Android e pelo Godot. Os comandos seguem o padrão Xbox.
+
+- Analógico esquerdo move. O direito mira e dispara além da zona morta.
+- A interage, B esquiva, X recarrega, Y alterna a mira alta. LB ativa EMP e RB ativa NOVA.
+- Direcional para cima ou View abre a mochila. Start pausa. Na pausa ou entre ondas, X volta à cidade.
+- Nos menus use o direcional e A. Y alterna o áudio. Na mochila e na loja, LB/RB mudam a categoria, esquerda/direita mudam a página, cima/baixo escolhem o item, A equipa ou compra, X vende com confirmação e B fecha.
