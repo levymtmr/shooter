@@ -24,6 +24,39 @@ const BG=Color("0b1428")
 const TILE=Color("192945")
 const INK=Color("091222ef")
 const FAINT=Color("a5bbd5")
+var growth=preload("res://growth.gd").new()
+var pack=preload("res://pack.gd").new()
+const ART=preload("res://items.svg")
+func sprite(h,id,r):
+ var gun=slot_of(id)==0
+ var crop=Rect2((id%5)*240,int(id/5)*192,240,192)
+ if gun:
+  crop.position.y+=24
+  crop.size.y=132
+ var ratio=crop.size.x/crop.size.y
+ var width=minf(r.size.x,r.size.y*ratio)
+ var size=Vector2(width,width/ratio)
+ h.draw_texture_rect_region(ART,Rect2(r.get_center()-size*.5,size),crop)
+func color(id):
+ return Loot.COLORS[Loot.tier_of(id)] if id>=9 and id<19 else (Color("ffbb53") if id>=19 else Color("60e4e3"))
+func rarity(id):
+ return Loot.TIERS[Loot.tier_of(id)] if id>=9 and id<19 else ("ESPECIAL" if id>=19 else "URBANO")
+func description(id):
+ if id>=19:return SPECIAL[id-19][1]
+ if id<9:return ITEMS[id][1]
+ var info=Loot.DATA[id-9]
+ return "%d dano  /  %.1f tiros/s"%[info[2],1./info[3]] if slot_of(id)==0 else "%d dano recebido"%info[2]
+func rating(id):
+ if id>=19:return SPECIAL[id-19][4]
+ if id>=9:return Loot.DATA[id-9][2]
+ return [1,1,4,7,5,3][id]
+func comparison(id):
+ if id in equipped:return "EQUIPADO"
+ if slot_of(id)==2:return "Melhoria permanente"
+ var delta=rating(id)-rating(equipped[slot_of(id)])
+ return "%+d dano por impacto"%delta if slot_of(id)==0 else "%+d defesa"%-delta
+var world_seed=randi()
+var found=[]
 var credits=0
 var owned=[0,3]
 var equipped=[0,3]
@@ -49,10 +82,12 @@ func slot_of(id):
  return int(id/3) if id<9 else (id-9)%2
 
 func collect(id):
+ if !pack.insert(id,pack.layout):return false
  if !owned.has(id):owned.append(id)
  counts[id]=counts.get(id,0)+1
  if !dirty:delay=.8
  dirty=true
+ return true
 
 func item_at(i):
  if page==0:return tab*3+i
@@ -75,16 +110,21 @@ func sell(w,id):
   notice="Confirme a venda de %s por %d CR."%[title(id),price(id)]
   return
  pending=-1
- if amount==1:
-  owned.erase(id)
-  counts.erase(id)
- else:counts[id]=amount-1
+ remove_one(id)
  credits+=price(id)
  dirty=true
  notice="Venda concluída  •  +%d CR"%price(id)
  w.mixer.cue("cash",-12.)
  flush()
 
+func remove_one(id):
+ var amount=counts.get(id,1)
+ if amount==1:
+  owned.erase(id)
+  counts.erase(id)
+ else:counts[id]=amount-1
+ pack.rebuild(self)
+ dirty=true
 func title(id):
  if id>=19:return SPECIAL[id-19][0]
  return ITEMS[id][0] if id<9 else Loot.DATA[id-9][0]
@@ -103,6 +143,9 @@ func arrow(mid,side):
 func restore():
  var cfg=ConfigFile.new()
  if cfg.load(path)!=OK:return
+ world_seed=cfg.get_value("gear","seed",world_seed)
+ found=cfg.get_value("gear","found",[])
+ growth.restore(cfg.get_value("gear","growth",[]))
  credits=maxi(0,cfg.get_value("gear","credits",0))
  for id in cfg.get_value("gear","owned",[]):
   if id in range(23) and !owned.has(id):owned.append(id)
@@ -113,9 +156,16 @@ func restore():
   var id=cfg.get_value("gear",str(slot),slot*3)
   if owned.has(id) and slot_of(id)==slot:equipped[slot]=id
 
+ pack.layout=cfg.get_value("gear","layout",{})
+ pack.rebuild(self)
+
 func flush():
  if !dirty:return
  var cfg=ConfigFile.new()
+ cfg.set_value("gear","seed",world_seed)
+ cfg.set_value("gear","found",found)
+ cfg.set_value("gear","growth",growth.snapshot())
+ cfg.set_value("gear","layout",pack.layout)
  cfg.set_value("gear","credits",credits)
  cfg.set_value("gear","owned",owned)
  cfg.set_value("gear","counts",counts)
@@ -164,11 +214,14 @@ func apply(w):
   interval=PERIOD[gun] if gun<9 else Loot.DATA[gun-9][3]
   damage=[1,1,4][gun] if gun<9 else Loot.DATA[gun-9][2]
   model=gun if gun<9 else (2 if interval>=.14 else 1)
+ damage+=int(0 in growth.skills)+2*int(6 in growth.skills)
+ if 3 in growth.skills:interval*=.9
  w.arsenal.equip(model)
  var suit=armor if armor<9 else (4 if incoming>3 else 5)
  for i in 4:w.attachments[i].visible=[1,2,4,5][i] in [model,suit]
  w.times[4]=(SPECIAL[gun-19][6] if gun>=19 else 1.2)*(.625 if owned.has(7) else 1.)
- w.times[1]=1.4 if owned.has(8) else 2.
+ w.times[4]*=1.-growth.stats[2]*.02
+ w.times[1]=(1.4 if owned.has(8) else 2.)*(.8 if 5 in growth.skills else 1.)
 
 func bag(w):
  return Rect2(w.size.x-435,10,234,55)
@@ -232,11 +285,17 @@ func select(w,id):
   if credits<cost:
    notice="Faltam %d CR para esta compra."%(cost-credits)
    return
+  if !pack.swap_in(self,id):
+   notice="Sem espaço na mochila"
+   return
   credits-=cost
   w.mixer.cue("cash",-12.)
   owned.append(id)
   notice="Comprado  •  "+title(id)
  elif id in [6,7,8] or equipped.has(id):return
+ elif !pack.swap_in(self,id):
+  notice="Sem espaço para a troca"
+  return
  else:notice="Equipado  •  "+title(id)
  if slot_of(id)<2:equipped[slot_of(id)]=id
  apply(w)
@@ -251,7 +310,9 @@ func overlay(w):
  var hud=w.hud
  var button=bag(w)
  hud.draw_rect(button,INK)
- w.label(button.get_center(),"MOCHILA   •   %d CR"%credits,18,w.Y)
+ w.label(button.get_center(),"NV %d  •  MOCHILA  %s"%[growth.level,"+" if growth.points+growth.tokens>0 else ""],18,w.Y)
+ hud.draw_rect(Rect2(button.position+Vector2(0,50),Vector2(234.*growth.xp/growth.threshold(),4)),w.C)
+ if growth.alert>0:w.label(Vector2(w.size.x*.5,128),"NÍVEL %d   •   Pontos disponíveis"%growth.level,20,w.Y)
  if flash>0:w.label(button.get_center()+Vector2(0,47),"+%d CR"%reward,19,w.Y)
  if !nearby.is_empty():
   hud.draw_rect(shop(w),w.Y)
@@ -300,8 +361,9 @@ func paint(w):
   if active:action="ATIVO" if tab==2 else "EQUIPADO"
   hud.draw_rect(line,TILE)
   hud.draw_rect(Rect2(line.position,Vector2(5,92)),tint)
-  w.label(Vector2(mid.x-216,y-14),name,22,tint)
-  w.label(Vector2(mid.x-216,y+16),stats,17,FAINT)
+  sprite(hud,id,Rect2(mid.x-430,y-41,106,82))
+  w.label(Vector2(mid.x-168,y-14),name,19,tint)
+  w.label(Vector2(mid.x-168,y+16),stats,17,FAINT)
   var can_sell=buying and owned.has(id) and id not in [0,3,6,7,8]
   w.label(Vector2(mid.x+(148 if can_sell else 268),y),action,18,w.C if owned.has(id) else FAINT)
   if can_sell:

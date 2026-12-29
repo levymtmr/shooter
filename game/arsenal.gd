@@ -33,6 +33,13 @@ func setup(w,k):
     k.part(1.18,1.28,.35,2.55,.67,.67,k.STEEL,1,1)
     for x in [.15,2.,2.42]:k.part(x,1.28,.35,.13,.72,.72,k.BLACK,1,1)
     k.part(1.01,1.64,.35,.57,.08,.19,c)
+  for side in [-1,1]:
+   for j in 6:
+    k.part(.74+j*.123,1.43,.35+side*.14,.066,.052,.072,k.EDGE)
+    k.part(.8+j*.12,1.23,.35+side*.217,.067,.15,.032,c if j==i else k.STEEL)
+   k.part(.81,1.02,.35+side*.19,.43,.08,.074,k.EDGE)
+   k.part(1.22,1.48,.35+side*.1,.35,.04,.045,c)
+  for j in 3:k.part(1.61+j*.134,1.2,.35,.038,.3,.32,k.BLACK,1,1)
   weapons.append(k.finish(gun,"special"+str(i)))
   match i:
    0:k.part(0,0,0,.56,.17,.45,c)

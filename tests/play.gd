@@ -2,10 +2,18 @@ extends SceneTree
 func _initialize():
  run.call_deferred()
 func run():
+ seed(1616)
  var a=load("res://main.tscn").instantiate()
  a.gear.path="user://test-gear-%d.cfg"%Time.get_ticks_usec()
  root.add_child(a)
  await process_frame
+ for route in a.frontier.routes:assert(route.size()>20)
+ for signum in [-1,1]:
+  var runner=a.actors[0]
+  runner.p=Vector2.ZERO
+  for step in 665:a.slide(runner,Vector2(.1*signum,0))
+  assert(a.dungeon.gate(runner.p)>=0 and runner.n.position.y< -1.)
+ a.spawn()
  assert(a.mixer.clips.size()==11)
  assert(a.mixer.music.stream.loop and a.mixer.rain.stream.loop)
  assert(a.mixer.music.stream.get_length()>47.9)
@@ -22,6 +30,11 @@ func run():
  a.lighting.quality(true)
  assert(!a.lighting.sun.shadow_enabled and !a.lighting.lamps[0].visible)
  a.lighting.quality(false)
+ var testpack=preload("res://pack.gd").new()
+ var trial={}
+ for item in [20,21,15,22]:assert(testpack.insert(item,trial))
+ assert(!testpack.fits(19,Vector2i(9,5),trial))
+ assert(!testpack.fits(1,Vector2i.ZERO,trial))
  var touch=InputEventScreenTouch.new()
  touch.pressed=true
  touch.position=a.tile(0).get_center()
@@ -47,13 +60,17 @@ func run():
   if a.actors[j].hp>0:a.hit(a.actors[j],100)
  a._physics_process(.016)
  for k in 42:a._physics_process(1./60)
+ assert(a.loot.cleared and a.gear.growth.level>=2)
+ touch.position=a.gear.shop(a).get_center()
+ a._input(touch)
+ if a.state=="play":a._input(touch)
  assert(a.state=="upgrade")
  assert(a.gear.credits==80)
  touch.position=a.tile(0).get_center()
  a._input(touch)
  assert(a.wave==2)
  a.screen("pause")
- touch.position=a.dungeon.back(a.size*.5).get_center()
+ touch.position=a.city_exit().get_center()
  a._input(touch)
  assert(a.dungeon.index==-1 and a.actors[0].p==a.dungeon.GATES[0])
  a.actors[0].p=Vector2.ZERO
@@ -158,6 +175,22 @@ func run():
  touch.position=g.bag(a).get_center()
  a._input(touch)
  assert(a.state=="bag")
+ var source=g.pack.item_rect(mid,0).get_center()
+ touch.position=source
+ a._input(touch)
+ var drag=InputEventScreenDrag.new()
+ drag.position=g.pack.origin(mid)+Vector2(8.5,5.5)*55.
+ a._input(drag)
+ touch.position=drag.position
+ touch.pressed=false
+ a._input(touch)
+ assert(g.pack.layout[0]==Vector2i(7,5))
+ touch.pressed=true
+ touch.position=g.pack.slot_rect(mid,0).get_center()
+ a._input(touch)
+ touch.position=g.pack.button(mid,2).get_center()
+ a._input(touch)
+ assert(g.equipped[0]==0 and 1 in g.pack.layout)
  g.select(a,2)
  assert(!g.owned.has(2))
  g.select(a,0)
@@ -206,6 +239,7 @@ func run():
    assert(modes.has("flank") and modes.has("hide") and modes.has("peek") and fire_count>0)
   a.dungeon.switch(a,-1)
   assert(a.actors[15].hp==0 and !a.actors[15].n.visible)
+ g.pack.organize(g)
  # Exercise the real wave transition and both exits, not just direct spawns.
  for room in 2:
   a.actors[0].p=a.dungeon.GATES[room]
@@ -218,6 +252,15 @@ func run():
    for j in range(1,16):
     if a.actors[j].hp>0:a.hit(a.actors[j],1000)
    for frame in 42:a._physics_process(1./60)
+   assert(a.loot.cleared)
+   a.loot.tick(a,a.loot.pos,.8)
+   for drop in a.loot.drops:
+    if drop.id>=0:a.loot.tick(a,drop.p,.8)
+   for d in a.loot.drops:
+    if d.id>=0:
+     g.pack.organize(g)
+     a.loot.tick(a,d.p,.8)
+   a.loot.advance(a)
    assert(a.state=="upgrade")
    assert(a.loot.opened and a.loot.total>=1)
    if level%5==0:assert(a.loot.last.begins_with("LENDÁRIO"))
@@ -229,6 +272,7 @@ func run():
  # Physical controller input, chest, exclusive drops, trade and reload.
  var fresh=load("res://gear.gd").new()
  fresh.path=g.path
+ fresh.world_seed=g.world_seed
  a.gear=fresh
  g=fresh
  g.apply(a)
@@ -255,7 +299,9 @@ func run():
  assert(!loot.opened)
  for i in range(1,4):a.hit(a.actors[i],1000)
  loot.tick(a,loot.pos,.1)
- assert(loot.opened and loot.total>=1)
+ assert(loot.opened and loot.total==0)
+ loot.tick(a,loot.pos,.8)
+ assert(loot.total>=1)
  var count=loot.total
  loot.tick(a,loot.pos,.1)
  assert(loot.total==count)
@@ -265,6 +311,8 @@ func run():
   a.wave=wave
   a.spawn()
   a.hit(a.actors[15],1000)
+  assert(loot.total==0 and loot.drops[0].id>=15)
+  loot.tick(a,a.actors[15].p,.8)
   assert(loot.total==1 and loot.last.begins_with("LENDÁRIO"))
   assert(g.owned.has(15) or g.owned.has(16))
  assert(g.owned.has(17) or g.owned.has(18))
@@ -275,12 +323,18 @@ func run():
  if !g.owned.has(16):g.collect(16)
  g.collect(15)
  press(a,JOY_BUTTON_DPAD_UP)
- press(a,JOY_BUTTON_DPAD_LEFT)
- press(a,JOY_BUTTON_A)
+ assert(a.state=="bag")
+ for id in [15,16]:
+  var target=g.pack.layout[id]
+  while g.pack.cursor.x<target.x:press(a,JOY_BUTTON_DPAD_RIGHT)
+  while g.pack.cursor.x>target.x:press(a,JOY_BUTTON_DPAD_LEFT)
+  while g.pack.cursor.y<target.y:press(a,JOY_BUTTON_DPAD_DOWN)
+  while g.pack.cursor.y>target.y:press(a,JOY_BUTTON_DPAD_UP)
+  if g.pack.selected!=id:
+   press(a,JOY_BUTTON_DPAD_LEFT)
+   press(a,JOY_BUTTON_DPAD_RIGHT)
+  press(a,JOY_BUTTON_A)
  assert(g.equipped[0]==15 and g.damage==8)
- press(a,JOY_BUTTON_RIGHT_SHOULDER)
- press(a,JOY_BUTTON_DPAD_LEFT)
- press(a,JOY_BUTTON_A)
  assert(g.equipped[1]==16 and g.incoming==1)
  press(a,JOY_BUTTON_X)
  assert(g.counts[16]==1)
@@ -352,6 +406,7 @@ func run():
  a.dungeon.switch(a,0)
  for id in range(19,23):
   g.select(a,id)
+  assert(g.equipped[0]==id)
   a.spawn()
   for j in range(1,16):
    a.actors[j].hp=100 if j<=2 else 0
@@ -401,7 +456,33 @@ func run():
  a.actors[15].hp=17
  a.loot.opened=true
  a.city.stage=[1,2,0]
+ var backup_grid=g.pack.layout
+ var full={}
+ for id in [15,20,21,22,19,0,1,2,9,11,13,17,4,5,6,7,8]:g.pack.insert(id,full)
+ g.pack.layout=full
+ var before=g.counts.get(16,0)
+ a.loot.drop(a,16,Vector2.ZERO)
+ a.loot.tick(a,Vector2.ZERO,.75)
+ assert(a.loot.drops[0].id==16 and g.counts.get(16,0)==before)
+ g.pack.layout=backup_grid
+ a.loot.tick(a,Vector2.ZERO,.4)
+ assert(a.loot.drops[0].id==-1 and g.counts.get(16,0)==before+1)
  var money=g.credits
+ g.growth.gain(a,600)
+ var tokens=g.growth.tokens
+ g.growth.spend(a,9)
+ assert(g.growth.tokens==tokens)
+ g.growth.spend(a,3)
+ g.growth.spend(a,6)
+ g.growth.spend(a,1)
+ assert(g.growth.stats[1]==1 and g.growth.tokens==tokens-2)
+ var profile=g.growth.snapshot().duplicate(true)
+ var grid=g.pack.layout.duplicate()
+ var terrain=a.frontier.clusters[0][0].position
+ var check=load("res://gear.gd").new()
+ check.path=g.path
+ check.restore()
+ assert(check.growth.snapshot()==profile and check.pack.layout==grid)
  a.screen("pause")
  touch.position=a.tile(5).get_center()
  a._input(touch)
@@ -417,6 +498,8 @@ func run():
  assert(a.gear.credits==money and a.loot.opened and a.hp==54)
  assert(a.actors[0].n.position.y==2. and a.city.stage==[1,2,0])
  assert(a.levels.current==2)
+ assert(a.gear.growth.snapshot()==profile and a.gear.pack.layout==grid)
+ assert(a.frontier.clusters[0][0].position.is_equal_approx(terrain))
  touch.position=a.map_center
  a._input(touch)
  assert(a.state=="map" and a.map_scale()>15.)

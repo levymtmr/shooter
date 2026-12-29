@@ -1,5 +1,5 @@
 extends RefCounted
-const GATES=[Vector2(-7,0),Vector2(7,0)]
+const GATES=[Vector2(-66.5,0),Vector2(66.5,0)]
 const NAMES=["FUNDIÇÃO","NÚCLEO"]
 const COLORS=[Color("ffae42"),Color("56faff")]
 const BOUNDS=Vector2(25,11)
@@ -17,21 +17,6 @@ var boss_name=""
 var specter
 
 func setup(w,kit,start):
- for i in 2:
-  var pos=GATES[i]
-  var c=kit.GOLD if i==0 else kit.ICE
-  for j in 16:
-   var d=Vector2.from_angle(j*TAU/16)*1.32
-   kit.part(pos.x+d.x,.04,d.y,.27,.06,.27,c)
-  kit.finish(w,"portal"+str(i))
-  var signpost=Label3D.new()
-  signpost.text="▼ "+NAMES[i]
-  signpost.modulate=COLORS[i]
-  signpost.font_size=52
-  signpost.pixel_size=.011
-  signpost.position=w.xyz(pos+Vector2(0,-1.85),.15)
-  signpost.rotation.x=-PI/2
-  w.add_child(signpost)
  for j in range(start,w.get_child_count()):city_nodes.append(w.get_child(j))
  city_walls=w.walls
  city_grid=w.streets
@@ -95,7 +80,7 @@ func switch(w,id):
  w.limit=w.LIMIT if id<0 else BOUNDS
  w.gear.nearby=""
  w.wave=1
- w.hp=100
+ w.hp=w.gear.growth.life()
  w.spawn()
  w.screen("play")
 
@@ -139,6 +124,7 @@ func paint(w):
   for i in 2:
    var center=w.map_center+GATES[i]*w.map_scale()
    w.hud.draw_rect(Rect2(center-Vector2(5,5),Vector2(10,10)),COLORS[i])
+   if w.state=="map":w.label(center+Vector2(0,-22),NAMES[i],18,COLORS[i])
   if w.state=="map":return
   var id=gate(w.actors[0].p)
   if id>=0:
@@ -166,7 +152,7 @@ func paint(w):
  if w.state=="map":return
  w.label(center+Vector2(0,90),w.levels.TITLES[w.levels.current],17,COLORS[index])
  var boss=w.actors[15]
- if boss.hp>0:
+ if boss.hp>0 and w.readout.bars:
   w.hud.draw_rect(Rect2(mid.x-170,w.size.y-65,340,39),w.D)
   w.hud.draw_rect(Rect2(mid.x-170,w.size.y-32,340.*boss.hp/boss_hp,6),w.R)
   w.label(Vector2(mid.x,w.size.y-49),boss_name+"   "+str(boss.hp),18)

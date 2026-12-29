@@ -56,7 +56,7 @@ func setup(world):
  world.cam.environment=env
  var ground=MeshInstance3D.new()
  ground.mesh=PlaneMesh.new()
- ground.mesh.size=Vector2(148,94)
+ ground.mesh.size=Vector2(204,94)
  ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  floor_mat.shader=preload("res://wet.gdshader")
  floor_mat.set_shader_parameter("grain",surface_map)

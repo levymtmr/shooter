@@ -62,7 +62,7 @@ func setup(w,k):
      k.part(l*1.48-3,j*1.5,4,1.18,.46,.12,k.GOLD if (j*7+l)%6==0 else k.STEEL)
      k.part(4.5,j*1.5,l*1.48-3,.12,.46,1.18,k.ICE if (j+l)%4==0 else k.STEEL)
   var spire=k.finish(root,key)
-  spire.position=Vector3(-50+i*11,-(i*7%10),-42) if i<10 else Vector3(-61,-(i*7%10),-28+(i-10)*11)
+  spire.position=Vector3(-50+i*11,-(i*7%10),-42) if i<10 else Vector3(-98,-(i*7%10),-28+(i-10)*11)
   spire.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func allows(p,q):

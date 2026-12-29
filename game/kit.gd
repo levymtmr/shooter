@@ -246,9 +246,6 @@ func district(parent):
   for i in range(-13,14):
    part(i*4,.64,s*34,3.94,1.28,1,STEEL)
    part(i*4,1.3,s*34,3.52,.08,.19,GOLD)
-  for i in range(-8,9):
-   part(s*52,.64,i*4,1,1.28,3.94,STEEL)
-   part(s*52,1.3,i*4,.19,.08,3.52,GOLD)
   for x in [19,35]:
    for j in range(-4,5):
     part(s*x,.012,j*.7,3,.02,.33,EDGE)

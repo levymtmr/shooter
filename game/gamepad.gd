@@ -52,7 +52,7 @@ func handle(w,e):
    JOY_BUTTON_START:w.screen("pause")
    JOY_BUTTON_BACK,JOY_BUTTON_DPAD_UP:tap(w,g.bag(w).get_center())
    JOY_BUTTON_A:
-    if !g.nearby.is_empty() or (w.dungeon.index<0 and w.dungeon.gate(w.actors[0].p)>=0):tap(w,g.shop(w).get_center())
+    if w.loot.cleared or !g.nearby.is_empty() or (w.dungeon.index<0 and w.dungeon.gate(w.actors[0].p)>=0):tap(w,g.shop(w).get_center())
    JOY_BUTTON_B:w.action(1)
    JOY_BUTTON_X:w.action(4)
    JOY_BUTTON_Y:w.action(0)
@@ -60,7 +60,10 @@ func handle(w,e):
    JOY_BUTTON_RIGHT_SHOULDER:w.action(3)
    JOY_BUTTON_DPAD_DOWN:w.action(5)
   return true
- if w.state in ["bag","shop"]:
+ if w.state=="bag":
+  g.pack.pad(w,button)
+  return true
+ if w.state=="shop":
   match button:
    JOY_BUTTON_B,JOY_BUTTON_BACK,JOY_BUTTON_START:w.screen("play")
    JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER:
@@ -80,13 +83,13 @@ func handle(w,e):
   JOY_BUTTON_DPAD_LEFT:cursor=posmod(cursor-1,w.options().size())
   JOY_BUTTON_DPAD_RIGHT:cursor=(cursor+1)%w.options().size()
   JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_UP:
-   if w.options().size()>3:cursor=cursor-3 if cursor>=3 else mini(cursor+3,w.options().size()-1)
+   if w.options().size()>3:cursor=posmod(cursor+(2 if button==JOY_BUTTON_DPAD_DOWN else -2),8)
   JOY_BUTTON_A:tap(w,w.tile(cursor).get_center())
   JOY_BUTTON_B,JOY_BUTTON_START:
    if w.state=="pause":w.screen("play")
-  JOY_BUTTON_Y:tap(w,mid+Vector2(0,207))
+  JOY_BUTTON_Y:tap(w,w.audio_rect().get_center())
   JOY_BUTTON_X:
-   if w.state in ["pause","upgrade"] and w.dungeon.index>=0:tap(w,w.dungeon.back(mid).get_center())
+   if w.state in ["pause","upgrade"] and w.dungeon.index>=0:tap(w,w.city_exit().get_center())
  return true
 
 func paint(w):

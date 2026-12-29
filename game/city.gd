@@ -103,14 +103,15 @@ func tick(world,p,dt):
      world.power+=1
      note="Carga entregue  /  +1 dano"
     1:
-     world.hp=100
+     world.hp=world.gear.growth.life()
      note="Resgate concluído  /  vida restaurada"
     2:
      world.speed*=1.15
      note="Rede invadida  /  +15% velocidade"
+   world.gear.growth.gain(world,75)
    world.gear.earn(100)
    world.mixer.cue("cash",-11.,1.15)
-   note+="  •  +100 CR"
+   note+="  •  +100 CR  +75 XP"
   message_time=3.
   break
  if p.distance_to(ROUTES[2][1])>1.65:progress=0.
@@ -122,12 +123,20 @@ func paint(world):
  var scale=world.map_scale()
  var panel=Rect2(52,94,300,200)
  world.map_frame()
+ if world.state=="map":
+  for path in world.frontier.routes:
+   var points=PackedVector2Array()
+   for point in path:points.append(center+point*scale)
+   if points.size()>1:hud.draw_polyline(points,Color("6088ac"),2.)
+  for i in 2:world.label(center+Vector2((i*2-1)*68*scale,-39*scale),world.frontier.NAMES[i],17,MINT)
  for wall in world.walls:
   hud.draw_rect(Rect2(center+wall[0].position*scale,wall[0].size*scale),Color("48617a") if wall[1] else Color("768eaa"))
+ for i in 4:
+  if i not in world.gear.found:hud.draw_circle(center+world.frontier.POINTS[i]*scale,4.,GOLD)
  for span in world.skyline.SPANS:
   var mid=center+span*scale
-  hud.draw_line(mid-Vector2(0,22),mid+Vector2(0,22),Color("468ca9"),3.)
-  for end in [-1,1]:hud.draw_circle(mid+Vector2(0,22*end),2.6,MINT)
+  hud.draw_line(mid-Vector2(0,10*scale),mid+Vector2(0,10*scale),Color("468ca9"),3.)
+  for end in [-1,1]:hud.draw_circle(mid+Vector2(0,10*scale*end),2.6,MINT)
  for block in world.blocks:
   hud.draw_circle(center+(block[1]+Vector2(0,5))*scale,2.,block[0].get_child(0).modulate)
  for i in range(1,world.actors.size()):

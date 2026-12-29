@@ -19,7 +19,7 @@ func path(w):
 
 func save_run(w):
  var d=w.dungeon
- var data={schema=1,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
+ var data={schema=1,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
   room=capture(d,ROOM),loot=capture(w.loot,LOOT),stage=w.city.stage,progress=w.city.progress,
   bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
  for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
@@ -47,6 +47,13 @@ func load_run(w):
  d.switch(w,data.zone)
  apply(d,data.room,ROOM)
  apply(g,data.bag,BAG)
+ g.world_seed=data.get("seed",g.world_seed)
+ g.found=data.get("found",[])
+ w.frontier.generate(w)
+ g.growth=preload("res://growth.gd").new()
+ g.growth.restore(data.get("growth",[]))
+ g.pack.layout=data.get("layout",{})
+ g.pack.rebuild(g)
  g.apply(w)
  g.dirty=true
  w.city.reset()
@@ -61,6 +68,7 @@ func load_run(w):
  apply(w,data.player,PLAYER)
  apply(d,data.room,ROOM)
  apply(w.loot,data.loot,LOOT)
+ w.loot.cleared=data.get("cleared",false)
  w.levels.fired=data.fired
  w.skyline.active=data.bridge
  for i in w.actors.size():
@@ -80,6 +88,8 @@ func load_run(w):
   tank.n.visible=tank.hp>0
  for i in data.drops.size():
   var drop=w.loot.drops[i]
+  drop.age=1.
+  drop.retry=0.
   drop.id=data.drops[i][0]
   drop.p=data.drops[i][1]
   drop.n.position=w.at(drop.p)
@@ -92,6 +102,7 @@ func new_game(w):
  var old_path=w.gear.path
  w.gear=preload("res://gear.gd").new()
  w.gear.path=old_path
+ w.frontier.generate(w)
  w.gear.dirty=true
  w.gear.apply(w)
  w.dungeon.switch(w,-1)

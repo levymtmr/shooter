@@ -122,7 +122,7 @@ func tick(w,dt):
    if a.role=="player" or a.hp<=0:continue
    var dist=origin.distance_to(a.p)
    if dist<=5. and !w.blocked(origin,a.p,true):
-    w.hit(a,roundi(14.-2.*dist),origin)
+    w.hit(a,roundi(14.-2.*dist)+(5 if 7 in w.gear.growth.skills else 0),origin)
 
 # The tip is at the collision point. The tail extends along local +Z.
 func bullet(enemy):

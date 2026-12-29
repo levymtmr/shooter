@@ -4,7 +4,7 @@ uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear;
 uniform int room = -1;
 void fragment(){
- vec2 p=(UV-.5)*vec2(148.,94.);
+ vec2 p=(UV-.5)*vec2(204.,94.);
  vec2 a=abs(p);
  vec2 f=abs(fract(p/vec2(3.,2.))-.5);
  float n=texture(grain,p*.026).r;
@@ -33,6 +33,7 @@ void fragment(){
   vec2 pillar=abs(a-(forge?vec2(11.,6.):vec2(4.,3.)))-1.;
   ao=.18+.82*smoothstep(0.,.95,min(length(max(cover,vec2(0.))),length(max(pillar,vec2(0.)))));
  }else{
+ if(a.x>61. && a.x<69. && a.y<2.2)discard;
  vec2 block=vec2(clamp(round((a.x-11.)/16.),0.,2.),step(18.,a.y));
  vec2 local=a-vec2(11.)-block*vec2(16.,14.);
  vec2 edge=max(abs(local)-vec2(5.5,5.),vec2(0.));
@@ -60,7 +61,12 @@ void fragment(){
  NORMAL_MAP=texture(relief,p*vec2(.23,.78)).rgb;
  NORMAL_MAP_DEPTH=.48-.31*wet;
  EMISSION=ao*lights*(.04+grit*(.09+wet*.26));
- if(a.x>52.||a.y>34.)ALBEDO*=.12;
+ if(room<0 && a.x>51.){
+  vec3 biome=p.x<0.?vec3(.24,.065,.018):vec3(.012,.14,.104);
+  ALBEDO=mix(ALBEDO,biome*(n+grit*.6),smoothstep(51.,55.,a.x)*.74);
+  EMISSION+=biome*.38*wet;
+ }
+ if(a.x>90.||a.y>34.)ALBEDO*=.12;
  vec2 border=SCREEN_UV*2.-1.;
  float vignette=1.-.26*smoothstep(.48,1.85,dot(border,border));
  ALBEDO*=vignette;
