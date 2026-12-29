@@ -7,6 +7,7 @@ var hud=Node2D.new()
 var cam=Camera3D.new()
 var walls=[]
 var blocks=[]
+var skyline=preload("res://skyline.gd").new()
 var city=preload("res://city.gd").new()
 var streets=AStarGrid2D.new()
 const LIMIT=Vector2(51,33)
@@ -91,6 +92,7 @@ func _ready():
  var start=get_child_count()
  kit.district(self)
  city.setup(self,kit)
+ skyline.setup(self,kit)
  streets.region=Rect2i(-51,-33,103,67)
  streets.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
  streets.update()
@@ -158,8 +160,16 @@ func follow(p,dt):
  var angle=deg_to_rad(elevation)
  offset=Vector3(sin(YAW)*cos(angle),sin(angle),cos(YAW)*cos(angle))*distance
  lead=lead.lerp(axis[1].normalized()*(2.2 if scoped else 1.1) if axis[1].length()>.1 else Vector2.ZERO,blend)
- cam.position=offset+xyz(focus+lead,.65)
- cam.look_at(xyz(focus+lead,.65))
+ if dungeon.index<0:
+  skyline.update(self,p,dt)
+  for b in blocks:
+   var local=p-b[1]
+   if abs(local.x)<4. and local.y> -1.5 and local.y<5.4:
+    actors[0].n.position.y=.24*clampf((5.4-local.y)*2.,0.,1.)
+    break
+ var target=xyz(focus+lead,.65+skyline.lift)
+ cam.position=offset+target
+ cam.look_at(target)
  if ordnance.shake>0.:cam.position+=xyz(Vector2.from_angle(clock*183.)*ordnance.shake)
  if dungeon.index>=0:return
  for b in blocks:
@@ -170,6 +180,14 @@ func follow(p,dt):
   var exit_dist=minf(rel.x+5.5,rel.y+5.)
   if exit_dist>0. and entry<exit_dist+1.3:
    height=clampf((entry-.75)*1.12/b[2],.035,1.)
+  var inside=abs(rel.x)<5.5 and abs(rel.y)<5.
+  var open=inside or (abs(rel.x)<2.7 and rel.y< -4. and rel.y> -7.6)
+  b[4].visible=open
+  b[0].visible=!open
+  b[5].visible=!eco and height>.85 and rel.length_squared()<324.
+  if b[5].visible:
+   b[5].rotation.y=clock*1.5+b[1].x
+   b[5].position.y=4.36+.22*sin(clock*2.+b[1].x)
   if abs(b[0].scale.y-height)>.001:
    b[0].scale.y=lerpf(b[0].scale.y,height,1.-exp(-22.*dt))
 func street_cell(p):
@@ -179,6 +197,8 @@ func street_cell(p):
   if streets.is_in_boundsv(cell+step) and !streets.is_point_solid(cell+step):return cell+step
  return cell
 func spawn():
+ skyline.active=-1
+ skyline.lift=0.
  loot.reset(self)
  ending=""
  impacts.clear()
@@ -238,8 +258,9 @@ func slide(a,v):
   var q=(a.p+step).clamp(-limit,limit)
   var ok=true
   for w in walls:
+   if skyline.active>=0 and !w[1]:continue
    if w[3].has_point(q):ok=false
-  if ok:a.p=q
+  if ok and (dungeon.index>=0 or skyline.allows(a.p,q)):a.p=q
  a.n.position=xyz(a.p)
 func move(a,v,dt):
  var old=a.p

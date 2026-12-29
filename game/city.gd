@@ -73,7 +73,12 @@ func animate(dt,player):
   person.get_child(0).rotation.z=.47*step
   person.get_child(1).rotation.z=-.47*step
   person.rotation.x=.04*step
-  person.position=Vector3(x,.032*abs(step),[-17.45,18.4,-5.32,5.32][i%4])
+  var lane=[-17.45,18.4,-5.32,5.32][i%4]
+  if i%4>=2:
+   var stairs=minf(abs(abs(x)-19.),abs(abs(x)-35.))
+   if lane<0:stairs=minf(stairs,abs(x))
+   lane-=signf(lane)*1.16*clampf(2.6-stairs,0.,1.)
+  person.position=Vector3(x,.032*abs(step),lane)
   person.rotation.y=0. if fposmod(t,192.)<96. else PI
 
 func tick(world,p,dt):
@@ -118,6 +123,10 @@ func paint(world):
  var panel=Rect2(52,84,246,158)
  hud.draw_rect(panel,INK)
  hud.draw_rect(panel,Color("446988"),false,1.5)
+ for span in world.skyline.SPANS:
+  var mid=center+span*scale
+  hud.draw_line(mid-Vector2(0,22),mid+Vector2(0,22),Color("468ca9"),3.)
+  for end in [-1,1]:hud.draw_circle(mid+Vector2(0,22*end),2.6,MINT)
  for block in world.blocks:
   hud.draw_rect(Rect2(center+block[1]*scale-Vector2(12,11),Vector2(24,22)),Color("344762"))
  for i in range(1,world.actors.size()):

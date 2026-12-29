@@ -192,8 +192,35 @@ func tower(parent,x,z,style):
  signboard.modulate=neon
  signboard.position=Vector3(0,3.66,5.38)
  node.add_child(signboard)
- parent.blocks.append([node,Vector2(x,z),5.+style*1.2,signboard.text])
- parent.obstacle(Vector2(x,z),Vector2(11,10),true)
+ var pos=Vector2(x,z)
+ var room=interior(parent,style,neon)
+ room.position=node.position
+ var holo_key="holo"+str(style)
+ if !models.has(holo_key):
+  if style==1:
+   part(0,0,0,1.65,.48,.48,ICE)
+   part(0,0,0,.48,1.65,.48,ICE)
+  elif style==0:
+   part(0,-.26,0,1.5,.74,1.5,ICE,1)
+   for j in 3:part(j*.38-.38,.52,0,.11,.65,.11,ICE)
+  else:
+   part(0,0,0,1.3,1.3,1.3,ICE)
+   for j in 4:part(j*.34-.51,0,0,.1,1.8,.2,ICE)
+  var shader_mat=ShaderMaterial.new()
+  shader_mat.shader=preload("res://holo.gdshader")
+  shader_mat.set_shader_parameter("tint",neon)
+  batch.set_material(shader_mat)
+  models[holo_key]=batch.commit()
+  batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var holo=finish(node,holo_key)
+ holo.position=Vector3(-3,4.36,5.92)
+ holo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ parent.blocks.append([node,pos,5.+style*1.2,signboard.text,room,holo])
+ parent.obstacle(pos+Vector2(0,-3.25),Vector2(11,3.5),true)
+ for side in [-1,1]:
+  parent.obstacle(pos+Vector2(side*4.75,0),Vector2(1.5,7),true)
+  parent.obstacle(pos+Vector2(side*3.48,4.75),Vector2(4.04,.5),true)
+  parent.obstacle(pos+Vector2(side*5.32,4),Vector2(.36,1.5),true)
 func district(parent):
  for x in [-43,-27,-11,11,27,43]:
   for z in [-25,-11,11,25]:
@@ -294,3 +321,46 @@ func upgrades(torso,weapon):
   part(0,1.59,s*.58,.51,.06,.15,GOLD)
  pieces.append(finish(torso,"titanio"))
  return pieces
+
+func interior(parent,style,neon):
+ var key="store"+str(style)
+ if !models.has(key):
+  part(0,1.9,-4.85,11,3.8,.3,BLACK)
+  part(0,3.58,-4.65,10.8,.12,.18,neon)
+  part(0,.22,1,4,.04,6,STEEL)
+  for s in [-1,1]:
+   part(s*5.34,1.,0,.32,2.,10,BLACK)
+   part(s*5.34,2.,0,.32,.06,10,neon)
+   part(s*3.48,.54,4.85,4.04,1.08,.32,STEEL)
+   part(s*3.48,1.1,4.85,4.04,.06,.32,neon)
+   part(s*1.42,.23,1.8,.05,.04,6.5,neon)
+   for j in 3:
+    part(s*4.57,.8,j*2-2,1.1,1.42,1.87,STEEL)
+    part(s*4.57,1.53,j*2-2,1.,.08,1.69,BLACK)
+    for l in 3:
+     part(s*4.57,1.61,j*2-2+l*.41-.42,.77,.08,.23,neon if l==j else EDGE)
+  part(0,.65,-2,7,1.3,1,STEEL)
+  part(0,1.34,-2,7.24,.12,1.18,BLACK)
+  part(0,1.21,-1.48,6.9,.08,.08,neon)
+  for j in 9:
+   var x=j-4
+   for row in 3:
+    var y=.78+row*.92
+    part(x,y,-4.25,.99,.08,.78,EDGE)
+    if style==0:
+     part(x,y+.23,-4.25,.62,.36,.62,Color("b64926"),1)
+     part(x,y+.41,-4.25,.58,.05,.58,GOLD,1)
+    elif style==1:
+     part(x,y+.37,-4.25,.55,.69,.55,STEEL,1)
+     part(x,y+.41,-4.25,.58,.25,.58,neon,1)
+    else:
+     part(x,y+.36,-4.25,.8,.56,.53,BLACK)
+     part(x,y+.36,-3.97,.68,.4,.04,neon if j%3==row else STEEL)
+  part(2,1.66,-2,1.04,.61,.13,BLACK)
+  part(2,1.66,-1.92,.92,.47,.04,ICE)
+ var room=finish(parent,key)
+ var clerk=citizen(room,style)
+ clerk.position=Vector3(0,.2,-3.14)
+ clerk.rotation.y=-PI/2
+ room.hide()
+ return room

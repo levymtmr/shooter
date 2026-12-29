@@ -65,6 +65,27 @@ func run():
  assert(a.actors[0].p.x>28 and a.focus.distance_to(a.actors[0].p)<1.)
  assert(abs(a.cam.position.x-a.offset.x-a.focus.x)<.01)
  a.axis[0]=Vector2.ZERO
+ var walker=a.actors[0]
+ for span in a.skyline.SPANS:
+  walker.p=span+Vector2(0,10.2)
+  for j in 102:
+   a.slide(walker,Vector2(0,-.1))
+   a.skyline.update(a,walker.p,.016)
+  assert(walker.n.position.y==3.)
+  a.slide(walker,Vector2(1.2,0))
+  assert(walker.p.x==span.x)
+  for j in 102:
+   a.slide(walker,Vector2(0,-.1))
+   a.skyline.update(a,walker.p,.016)
+  assert(a.skyline.active==-1 and walker.n.position.y==0.)
+ for shop_block in a.blocks:
+  walker.p=shop_block[1]+Vector2(0,5.9)
+  for j in 50:a.slide(walker,Vector2(0,-.1))
+  a.follow(walker.p,.1)
+  a.gear.tick(a,.016)
+  assert(shop_block[4].visible and a.gear.nearby==shop_block[3])
+  for j in 50:a.slide(walker,Vector2(0,.1))
+  assert(walker.p.y>shop_block[1].y+5.8)
  a.actors[0].p=Vector2(35,-18)
  for i in 2400:
   a.hp=100

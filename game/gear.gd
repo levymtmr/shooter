@@ -140,7 +140,8 @@ func tick(w,dt):
  if w.dungeon.index>=0:return
  var p=w.actors[0].p
  for block in w.blocks:
-  if p.distance_squared_to(block[1]+Vector2(0,6.25))<6.25:
+  var local=p-block[1]
+  if (abs(local.x)<4. and local.y> -1.5 and local.y<5.) or local.distance_squared_to(Vector2(0,6.25))<6.25:
    nearby=block[3]
    break
 
