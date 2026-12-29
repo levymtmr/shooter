@@ -90,58 +90,73 @@ func actor(parent,kind):
   foot.position.z=s*.25
   feet.append(foot)
  return [torso,feet[0],feet[1]]
+func tower(parent,x,z,style):
+ var neon=[ICE,PINK,GOLD][style]
+ var key="tower"+str(style)
+ if !models.has(key):
+  var h=5.+style*1.2
+  part(0,h*.5,0,11,h,10,BLACK)
+  for side in [-1,1]:
+   part(side*5.32,h*.5,0,.4,h,10.05,STEEL)
+   part(side*5.51,1.6,0,.1,.15,9,neon)
+   for k in 5:
+    part(side*5.51,h-.7,k*1.85-3.7,.09,.35,1.45,neon if k%3 else STEEL)
+   part(side*4.7,h*.5,5,.4,h,.34,EDGE)
+   part(side*4.7,h*.5,5.19,.15,h-.6,.05,neon)
+   part(side*3,1.6,5.03,2.5,2.7,.1,STEEL)
+   for k in 7:part(side*3,.42+k*.35,5.1,2.34,.19,.13,BLACK)
+   part(side*3,3.1,5.22,2.95,.16,.52,neon)
+  part(0,1.5,5.03,2.5,3,.16,STEEL)
+  part(0,1.4,5.14,2.2,2.8,.1,BLACK)
+  for k in 11:part(k-5,h-.85,5.03,.74,.49,.08,neon if (k+style)%4 else STEEL)
+  part(0,h,0,11.2,.25,10.2,STEEL)
+  part(0,h+.14,0,10.6,.15,9.6,BLACK)
+  for k in 3:
+   part(-3,h+.5,k*2-2,2,.66,1.8,STEEL)
+   part(-3,h+.88,k*2-2,1.52,.15,1.52,BLACK,1)
+   part(-3,h+.98,k*2-2,.46,.12,.46,neon,1)
+   part(2+k,h+.5,0,.55,.55,9,STEEL,1,2)
+   for s in [-1,1]:part(2+k,h+.5,s*3,.65,.65,.24,EDGE,1,2)
+ var node=finish(parent,key)
+ node.position=Vector3(x,0,z)
+ var signboard=Label3D.new()
+ signboard.text=["KAI  //  07","RIFT   +","ION   24"][style]
+ signboard.font_size=60
+ signboard.pixel_size=.012
+ signboard.modulate=neon
+ signboard.position=Vector3(0,3.63,5.26)
+ node.add_child(signboard)
+ parent.blocks.append([node,Vector2(x,z),5.+style*1.2])
+ parent.obstacle(Vector2(x,z),Vector2(11,10),true)
 func district(parent):
- for s in [-1,1]:
-  var c=ICE if s<0 else PINK
-  for j in range(-4,5):
-   var z=j*2.8
-   part(s*21,.55,z,2,1.1,2.75,STEEL)
-   part(s*20.22,1.13,z,.36,.08,2.5,BLACK)
-   part(s*20.15,1.2,z,.13,.06,1.95,c)
-   part(s*21.1,1.44,z,.86,.86,2.8,Color("814553"),1,2)
-   part(s*21.1,1.44,z+1,1,1,.24,BLACK,1,2)
-  for i in 5:
-   var x=s*(2+i*4)
-   part(x,1.45,-12.7,3.98,3,2.4,BLACK)
-   part(x,1.7,-11.54,3.45,2.25,.23,STEEL)
-   for k in 6:part(x,.9+k*.28,-11.38,3.22,.17,.2,BLACK)
-   part(x,2.7,-11.34,3.23,.09,.14,c)
-   part(x,3.1,-12,4,.42,.44,STEEL,1,1)
-   part(x+s*1.83,1.65,-11.45,.48,3.6,.76,EDGE)
-   part(x+s*1.83,1.65,-11,.22,2.26,.12,c)
-   part(x,.02,s*10,3.86,.02,.07,EDGE)
-   for k in 8:
-    part(x-1.8+k*.5,.025,11.8,.4,.03,.74,STEEL)
+ for x in [-43,-27,-11,11,27,43]:
+  for z in [-25,-11,11,25]:
+   tower(parent,x,z,posmod(int(x/4)+int(z/7),3))
+ for x in [-43,-27,-11,11,27,43]:
+  for z in [-25,-11,11,25]:
+   part(x,.08,z,11.12,.16,10.12,STEEL)
+   part(x,.17,z,10.7,.04,9.7,BLACK)
+   for s in [-1,1]:
+    part(x,.23,z+s*4.93,10.8,.09,.1,PINK)
  for s in [-1,1]:
   for t in [-1,1]:
-   var x=s*12
-   var z=t*6
-   part(x,.24,z,2.3,.48,2.3,BLACK)
-   part(x,1.43,z,1.95,2.34,1.95,STEEL)
-   for u in [-1,1]:
-    part(x+u*.82,1.41,z,.28,2.34,2.06,BLACK)
-    part(x+u*.82,1.6,z+1.05,.11,1.48,.07,PINK)
-   part(x,2.63,z,2.1,.16,2.1,EDGE)
-   part(x,2.75,z,1.88,.14,1.88,BLACK,1)
-   for i in 7:
-    var angle=i*TAU/7
-    part(x+.51*cos(angle),2.84,z+.51*sin(angle),.34,.08,.34,STEEL,1)
-   part(x,2.84,z,.55,.11,.55,GOLD,1)
-   x=s*6
-   z=t*4
-   part(x,.44,z,5,.88,1,BLACK)
-   for j in range(-2,3):
-    part(x+j,.61,z,.92,.68,1.04,STEEL)
-    part(x+j,.98,z,.81,.08,.76,BLACK)
-    part(x+j,1.04,z,.72,.045,.12,ICE)
-    part(x+j,.44,z+.54,.57,.15,.04,Color("ff9234"))
- # Painted bay number and chevrons on the loading lane.
- var ink=Color("73879b")
- for s in [-1,1]:
-  part(-.59+s*.39,.019,-6.5,.19,.015,1.72,ink)
-  part(-.59,.019,-6.5+s*.78,.8,.015,.16,ink)
-  for j in 3:
-   part(s*(3+j*.32),.019,-6.5,.18,.015,.42+j*.2,ink)
- part(.61,.019,-7.28,1,.015,.16,ink)
- part(.99,.019,-6.5,.22,.015,1.72,ink)
+   for i in 3:
+    var x=s*(6+16*i)
+    var z=t*4
+    parent.obstacle(Vector2(x,z),Vector2(5,1),false)
+    part(x,.44,z,5,.88,1,BLACK)
+    for j in range(-2,3):
+     part(x+j,.61,z,.92,.68,1.04,STEEL)
+     part(x+j,.98,z,.81,.08,.76,BLACK)
+     part(x+j,1.04,z,.72,.045,.12,ICE)
+     part(x+j,.44,z+.54,.57,.15,.04,Color("ff9234"))
+  for i in range(-13,14):
+   part(i*4,.64,s*34,3.94,1.28,1,STEEL)
+   part(i*4,1.3,s*34,3.52,.08,.19,GOLD)
+  for i in range(-8,9):
+   part(s*52,.64,i*4,1,1.28,3.94,STEEL)
+   part(s*52,1.3,i*4,.19,.08,3.52,GOLD)
+  for x in [19,35]:
+   for j in range(-4,5):
+    part(s*x,.012,j*.7,3,.02,.33,EDGE)
  finish(parent,"world")

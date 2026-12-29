@@ -6,6 +6,11 @@ const D=Color("091226")
 var hud=Node2D.new()
 var cam=Camera3D.new()
 var walls=[]
+var blocks=[]
+var streets=AStarGrid2D.new()
+const LIMIT=Vector2(51,33)
+const OFFSET=Vector3(0,32,20)
+var focus=Vector2.ZERO
 var actors=[]
 var pools={}
 var record=ConfigFile.new()
@@ -51,7 +56,7 @@ func _ready():
  size=get_viewport().get_visible_rect().size
  add_child(cam)
  cam.projection=Camera3D.PROJECTION_ORTHOGONAL
- cam.size=max(22.,43.*size.y/size.x)
+ cam.size=14.5
  cam.position=Vector3(0,32,20)
  cam.look_at(Vector3.ZERO)
  var sun=DirectionalLight3D.new()
@@ -68,7 +73,7 @@ func _ready():
  cam.environment=env
  var floor_mesh=MeshInstance3D.new()
  floor_mesh.mesh=PlaneMesh.new()
- floor_mesh.mesh.size=Vector2(42,25)
+ floor_mesh.mesh.size=Vector2(148,94)
  floor_mesh.material_override=ShaderMaterial.new()
  floor_mesh.material_override.shader=preload("res://wet.gdshader")
  var noise=FastNoiseLite.new()
@@ -79,15 +84,19 @@ func _ready():
  add_child(floor_mesh)
  var kit=preload("res://kit.gd").new()
  kit.district(self)
- for s in [-1,1]:
-  for t in [-1,1]:
-   obstacle(Vector2(s*6,t*4),Vector2(5,1),false)
-   obstacle(Vector2(s*12,t*6),Vector2(2,2),true)
+ streets.region=Rect2i(-51,-33,103,67)
+ streets.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+ streets.update()
+ for w in walls:
+  var r=w[0].grow(.54)
+  for x in range(ceili(r.position.x),floori(r.end.x)+1):
+   for z in range(ceili(r.position.y),floori(r.end.y)+1):
+    streets.set_point_solid(Vector2i(x,z))
  for i in 16:
   var n=Node3D.new()
   add_child(n)
   var pieces=kit.actor(n,0 if !i else (2 if i%3==0 else 1))
-  actors.append({parts=pieces,n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
+  actors.append({parts=pieces,goal=Vector2.ZERO,n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
   n.visible=false
  for k in ["shot","ray","mark","spark"]:
   pools[k]=[]
@@ -100,15 +109,40 @@ func _ready():
  get_viewport().scaling_3d_scale=.75
  spawn()
 func obstacle(p,d,tall):
- walls.append([Rect2(p-d/2,d),tall])
+ var rect=Rect2(p-d/2,d)
+ walls.append([rect,tall,AABB(xyz(rect.position,-1),xyz(d,2)),rect.grow(.53)])
+func follow(p,dt):
+ focus=focus.lerp(p,1.-exp(-10.*dt))
+ cam.position=OFFSET+xyz(focus,.65)
+ for b in blocks:
+  var rel=b[1]-p
+  var cut=abs(rel.x)<6.45 and rel.y>5. and rel.y<7.+b[2]*.625
+  # Keep the street facing the camera visible beyond the roof line.
+  var height=1.
+  if rel.y>5. and rel.y<18. and abs(rel.x)<23.:
+   height=clampf((rel.y-5.)*.75/b[2],.035,1.)
+  if cut:height=.035
+  if abs(b[0].scale.y-height)>.001:
+   b[0].scale.y=lerpf(b[0].scale.y,height,1.-exp(-22.*dt))
+func street_cell(p):
+ var cell=Vector2i(p.round())
+ if !streets.is_point_solid(cell):return cell
+ for step in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+  if streets.is_in_boundsv(cell+step) and !streets.is_point_solid(cell+step):return cell+step
+ return cell
 func spawn():
+ focus=Vector2.ZERO
+ follow(focus,1.)
  for group in pools.values():
   for e in group:
    e.life=0.
    e.n.hide()
  for i in actors.size():
   var a=actors[i]
-  a.p=Vector2.ZERO if !i else Vector2(16 if i%2 else -16,-9+int((i-1)/2)*2.6)
+  a.p=Vector2.ZERO if !i else Vector2(18 if i%2 else -18,-9+int((i-1)/2)*2.6)
+  if i in [1,2,3,4]:a.p=Vector2(10 if i%2 else -10,2 if i<3 else -2)
+  a.v=Vector2.ZERO
+  a.goal=a.p
   a.hp=(3+wave) if i<=min(15,11+wave) else 0
   a.wait=1.+i*.12
   a.n.visible=a.hp>0
@@ -127,20 +161,23 @@ func fx(k,p,v,life,dims,h):
  e.n.position=xyz(p,h)
  e.n.show()
  return e.n
-func blocked(p,q,raised):
+func obstruction(p,q,raised):
+ var start=xyz(p)
+ var end=xyz(q)
+ var distance=INF
  for w in walls:
   if raised and !w[1]:continue
-  var r=w[0]
-  if r.has_point(p) or r.has_point(q):return true
-  for c in [r.position,r.end]:
-   if Geometry2D.segment_intersects_segment(p,q,c,Vector2(r.end.x,r.position.y))!=null or Geometry2D.segment_intersects_segment(p,q,c,Vector2(r.position.x,r.end.y))!=null:return true
- return false
+  var contact=w[2].intersects_segment(start,end)
+  if contact!=null:distance=minf(distance,start.distance_to(contact))
+ return distance
+func blocked(p,q,raised):
+ return obstruction(p,q,raised)<INF
 func move(a,v):
  for step in [Vector2(v.x,0),Vector2(0,v.y)]:
-  var q=(a.p+step).clamp(Vector2(-19,-10.6),Vector2(19,11))
+  var q=(a.p+step).clamp(-LIMIT,LIMIT)
   var ok=true
   for w in walls:
-   if w[0].grow(.53).has_point(q):ok=false
+   if w[3].has_point(q):ok=false
   if ok:a.p=q
  a.n.position=xyz(a.p)
  var stride=sin(clock*14.)*minf(1.,v.length()*29.)
@@ -185,6 +222,7 @@ func _physics_process(dt):
  var me=actors[0]
  move(me,(dash*26 if cd[1]>1.81 else axis[0]*speed)*dt)
  var p=me.p
+ follow(p,dt)
  var near=false
  for w in walls:
   if !w[1] and w[0].grow(.85).has_point(p):near=true
@@ -206,11 +244,10 @@ func _physics_process(dt):
    if a.hp>0 and delta.dot(aim)>0 and abs(delta.cross(aim))<.82 and delta.length()<dist:
     dist=delta.length()
     target=a
-  for step in range(1,int(dist*5)+1):
-   if blocked(p+aim*(step-1)*.2,p+aim*step*.2,high):
-    dist=step*.2
-    target=null
-    break
+  var stop=obstruction(p,p+aim*dist,high)
+  if stop<dist:
+   dist=stop
+   target=null
   if target!=null:hit(target,power)
   fx("ray",p+aim*dist*.5,Vector2.ZERO,.055,Vector3(dist,.06,.06),1.35 if high else .76).rotation.y=-aim.angle()
  var alive=false
@@ -222,9 +259,15 @@ func _physics_process(dt):
   var dir=p-a.p
   if j%3==frame%3:
    var wall=blocked(a.p,p,false)
-   a.v=dir.normalized()*(2.3 if dir.length()>6 or wall else 0.)+dir.normalized().orthogonal()*sin(clock+j)*1.6
+   if wall:
+    if j%15==frame%15 or a.goal.distance_to(a.p)<.32:
+     var route=streets.get_point_path(street_cell(a.p),street_cell(p))
+     a.goal=route[1] if route.size()>1 else p
+    a.v=a.p.direction_to(a.goal)*3.5
+   else:
+    a.v=dir.normalized()*(3.2 if dir.length()>6 else 0.)+dir.normalized().orthogonal()*sin(clock+j)*1.6
    a.n.rotation.y=-dir.angle()
-   if !wall and a.wait<=0:
+   if !wall and dir.length()<13 and a.wait<=0:
     a.wait=maxf(.95,2.6-wave*.12)+j*.05
     fx("shot",a.p,dir.normalized()*(10 if j%3 else 14),4.,Vector3.ONE*.32,.8)
   if a.wait<=3.5:move(a,a.v*dt)
@@ -325,6 +368,16 @@ func paint():
    hud.draw_rect(tile(i),C if !i else Color("243553"))
    label(tile(i).get_center(),options()[i],19,D if !i else C)
   return
+ for enemy in actors:
+  if enemy.hp<=0 or enemy==actors[0]:continue
+  var point=cam.unproject_position(xyz(enemy.p,.8))
+  var safe=mid-Vector2(54,88)
+  var gap=point-mid
+  var ratio=maxf(abs(gap.x)/safe.x,abs(gap.y)/safe.y)
+  if ratio>1.:
+   var tip=mid+gap/ratio
+   var unit=gap.normalized()
+   hud.draw_colored_polygon(PackedVector2Array([tip,tip-unit*13+unit.orthogonal()*6,tip-unit*13-unit.orthogonal()*6]),R)
  for panel in [Rect2(52,10,246,65),Rect2(mid.x-124,10,248,54),Rect2(size.x-187,10,162,54)]:
   hud.draw_rect(panel,Color("e6091226"))
   hud.draw_line(panel.position,panel.position+Vector2(panel.size.x,0),C,2.)
