@@ -10,7 +10,12 @@ var blocks=[]
 var city=preload("res://city.gd").new()
 var streets=AStarGrid2D.new()
 const LIMIT=Vector2(51,33)
-const OFFSET=Vector3(0,32,20)
+const YAW=PI*.25
+var arsenal=preload("res://arsenal.gd").new()
+var offset=Vector3.ZERO
+var elevation=52.
+var distance=28.
+var lead=Vector2.ZERO
 var dungeon=preload("res://dungeons.gd").new()
 var limit=LIMIT
 var focus=Vector2.ZERO
@@ -74,10 +79,10 @@ func _ready():
  mixer.set_mode(record.get_value("audio","mode",0))
  size=get_viewport().get_visible_rect().size
  add_child(cam)
- cam.projection=Camera3D.PROJECTION_ORTHOGONAL
- cam.size=14.5
- cam.near=12.
- cam.far=62.
+ cam.projection=Camera3D.PROJECTION_PERSPECTIVE
+ cam.fov=30.
+ cam.near=1.
+ cam.far=94.
  cam.position=Vector3(0,32,20)
  cam.look_at(Vector3.ZERO)
  lighting.setup(self)
@@ -109,6 +114,7 @@ func _ready():
  kit.part(.16,1.96,0,.6,.14,.7,kit.ICE)
  dungeon.specter=kit.finish(actors[15].parts[0],"specter")
  attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
+ arsenal.setup(self,kit)
  gear.apply(self)
  var scorch=CylinderMesh.new()
  scorch.height=1.
@@ -131,26 +137,39 @@ func _ready():
 func obstacle(p,d,tall):
  var rect=Rect2(p-d/2,d)
  walls.append([rect,tall,AABB(xyz(rect.position,-1),xyz(d,2)),rect.grow(.53)])
+func to_world(v):
+ var amount=v.length()
+ return Vector2(v.x,v.y/sin(deg_to_rad(elevation))).normalized().rotated(-YAW)*amount
+
 func follow(p,dt):
  if dungeon.index>=0:
   for i in 2:
    var lamp=lighting.lamps[i]
-   lamp.position=Vector3(-6 if i==0 else 6,3,0)
+   lamp.position=Vector3(-6 if i==0 else 6,1.65,0)
    lamp.light_color=dungeon.COLORS[dungeon.index]
    lamp.light_energy=3.
  else:lighting.update(self,p)
  focus=focus.lerp(p,1.-exp(-10.*dt))
- cam.position=OFFSET+xyz(focus,.65)
+ var lane=dungeon.index<0 and abs(p.x)>5. and abs(p.y)>5.
+ var blend=1.-exp(-4.*dt)
+ var scoped=gear.model==5 and axis[1].length()>.1
+ distance=lerpf(distance,(25. if lane else (31. if dungeon.index>=0 else 29.))+(3. if scoped else 0.),blend)
+ elevation=lerpf(elevation,55. if lane else (49. if dungeon.index>=0 else 52.),blend)
+ var angle=deg_to_rad(elevation)
+ offset=Vector3(sin(YAW)*cos(angle),sin(angle),cos(YAW)*cos(angle))*distance
+ lead=lead.lerp(axis[1].normalized()*(2.2 if scoped else 1.1) if axis[1].length()>.1 else Vector2.ZERO,blend)
+ cam.position=offset+xyz(focus+lead,.65)
+ cam.look_at(xyz(focus+lead,.65))
  if ordnance.shake>0.:cam.position+=xyz(Vector2.from_angle(clock*183.)*ordnance.shake)
  if dungeon.index>=0:return
  for b in blocks:
   var rel=b[1]-p
-  var cut=abs(rel.x)<6.45 and rel.y>5. and rel.y<7.+b[2]*.625
-  # Keep the street facing the camera visible beyond the roof line.
+  # Test the camera ray against the building footprint.
   var height=1.
-  if rel.y>5. and rel.y<18. and abs(rel.x)<23.:
-   height=clampf((rel.y-5.)*.75/b[2],.035,1.)
-  if cut:height=.035
+  var entry=maxf(rel.x-5.5,rel.y-5.)
+  var exit_dist=minf(rel.x+5.5,rel.y+5.)
+  if exit_dist>0. and entry<exit_dist+1.3:
+   height=clampf((entry-.75)*1.12/b[2],.035,1.)
   if abs(b[0].scale.y-height)>.001:
    b[0].scale.y=lerpf(b[0].scale.y,height,1.-exp(-22.*dt))
 func street_cell(p):
@@ -164,6 +183,8 @@ func spawn():
  ending=""
  impacts.clear()
  ordnance.clear()
+ arsenal.clear()
+ arsenal.reset_tanks(self)
  dungeon.elapsed=0.
  focus=dungeon.position(0)
  follow(focus,1.)
@@ -254,6 +275,9 @@ func action(i):
   2,3:
    if i==2:impacts.blast(xyz(actors[0].p),true)
    else:ordnance.explosion(self,xyz(actors[0].p),true)
+   if i==3:
+    for tank in arsenal.tanks:
+     if tank.p.distance_to(actors[0].p)<6.:arsenal.damage_tank(self,tank,8)
    for j in range(1,16):
     var a=actors[j]
     if a.hp>0 and a.p.distance_to(actors[0].p)<(10 if i==2 else 6):
@@ -266,6 +290,7 @@ func _physics_process(dt):
  if state!="play":return
  impacts.tick(dt)
  ordnance.tick(self,dt)
+ arsenal.tick(self,dt)
  for body in actors:
   if body.motion.fall>=0. and body.n.visible:
    slide(body,body.motion.push*dt)
@@ -306,28 +331,35 @@ func _physics_process(dt):
  if axis[1].length()<=.35 or cd[4]>0:fire=maxf(fire,0.)
  if axis[1].length()>.35 and fire<=0 and cd[4]<=0:
   fire=maxf(-dt,fire)+gear.interval
-  mixer.cue("shot",-14.,[1.,1.24,.76][gear.model])
+  if gear.model<3:mixer.cue("shot",-14.,[1.,1.24,.76][gear.model])
   ammo-=1
   if !ammo:action(4)
-  var dist=36.
-  var target=null
-  for j in range(1,16):
-   var a=actors[j]
-   var delta=a.p-p
-   if a.hp>0 and delta.dot(aim)>0 and abs(delta.cross(aim))<.82*a.n.scale.x and delta.length()<dist:
-    dist=delta.length()
-    target=a
-  var stop=obstruction(p,p+aim*dist,high)
-  if stop<dist:
-   dist=stop
-   target=null
-  me.motion.kick=1.35 if gear.model==2 else 1.
-  var muzzle=me.parts[3].to_global(Vector3(2.25 if gear.model==2 else 1.96,1.19,.35))
-  impacts.muzzle(muzzle,xyz(aim),true)
-  if stop<INF:impacts.burst(xyz(p+aim*stop,.83 if !high else 1.4),xyz(-aim),7)
-  if target!=null:hit(target,power+gear.damage-1)
-  var end=xyz(p+aim*dist,1.35 if high else .8)
-  if dist>2.:ordnance.trace(self,muzzle,end)
+  if gear.model>=3:arsenal.fire(self,me,aim)
+  else:
+   var dist=36.
+   var target=null
+   for j in range(1,16):
+    var a=actors[j]
+    var delta=a.p-p
+    if a.hp>0 and delta.dot(aim)>0 and abs(delta.cross(aim))<.82*a.n.scale.x and delta.length()<dist:
+     dist=delta.length()
+     target=a
+   var stop=obstruction(p,p+aim*dist,high)
+   if stop<dist:
+    dist=stop
+    target=null
+   var tank=arsenal.nearest_tank(p,aim,dist)
+   if tank!=null:
+    arsenal.damage_tank(self,tank,power+gear.damage-1)
+    dist=(tank.p-p).dot(aim)
+    target=null
+   me.motion.kick=1.35 if gear.model==2 else 1.
+   var muzzle=me.parts[3].to_global(Vector3(2.25 if gear.model==2 else 1.96,1.19,.35))
+   impacts.muzzle(muzzle,xyz(aim),true)
+   if stop<=dist:impacts.burst(xyz(p+aim*stop,.83 if !high else 1.4),xyz(-aim),7)
+   if target!=null:hit(target,power+gear.damage-1)
+   var end=xyz(p+aim*dist,1.35 if high else .8)
+   if dist>2.:ordnance.trace(self,muzzle,end)
  if dungeon.index<0:
   city.tick(self,p,dt)
   for mark in pools["mark"]:
@@ -342,6 +374,7 @@ func _physics_process(dt):
   return
  loot.tick(self,p,dt)
  dungeon.elapsed+=dt
+ dungeon.scenery(self)
  var alive=false
  for j in range(1,16):
   var a=actors[j]
@@ -474,7 +507,7 @@ func _input(e):
   if e is InputEventScreenTouch:
    sticks[i]=-1
    axis[i]=Vector2.ZERO
-  else:axis[i]=((p-origin[i])/80.).limit_length()
+  else:axis[i]=to_world(((p-origin[i])/80.).limit_length())
 func label(p,t,n=20,c=Color.WHITE):
  hud.draw_string(ThemeDB.fallback_font,p+Vector2(-300,n*.34),t,HORIZONTAL_ALIGNMENT_CENTER,600,n,c)
 func paint():
@@ -518,6 +551,9 @@ func paint():
  for panel in [Rect2(52,10,246,65),Rect2(mid.x-124,10,248,54),Rect2(size.x-187,10,162,54)]:
   hud.draw_rect(panel,Color("091226eb"))
   hud.draw_line(panel.position,panel.position+Vector2(panel.size.x,0),C,2.)
+ if gear.model>=3:
+  hud.draw_rect(Rect2(52,68,246,22),D)
+  label(Vector2(175,78),gear.title(gear.equipped[0]),15,Y)
  label(Vector2(175,38),"HP  %03d      /      %02d  CAR"%[maxi(hp,0),ammo],22,C)
  hud.draw_rect(Rect2(72,62,hp*2.1,6),C)
  label(Vector2(mid.x,42),"DISTRITO  07" if dungeon.index<0 else "ONDA  %02d    •    %03d"%[wave,kills],22)
@@ -531,7 +567,7 @@ func paint():
  for i in 2:
   var p=origin[i] if sticks[i]>=0 else Vector2(176 if !i else size.x-165,size.y-150)
   hud.draw_arc(p,80,0,TAU,48,Color(.7,.9,1,.6),3)
-  hud.draw_circle(p+axis[i]*70,29,Color(.4,.9,1,.42))
+  hud.draw_circle(p+axis[i].rotated(YAW)*70,29,Color(.4,.9,1,.42))
  for i in cd.size():
   var p=center(i)
   hud.draw_circle(p,42,Color("0a1428b5"))

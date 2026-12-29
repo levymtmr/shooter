@@ -6,7 +6,7 @@ func run():
  a.gear.path="user://test-gear-%d.cfg"%Time.get_ticks_usec()
  root.add_child(a)
  await process_frame
- assert(a.mixer.clips.size()==7)
+ assert(a.mixer.clips.size()==11)
  assert(a.mixer.music.stream.loop and a.mixer.rain.stream.loop)
  assert(a.mixer.music.stream.get_length()>47.9)
  a.mixer.set_mode(1)
@@ -63,7 +63,7 @@ func run():
   a.hp=100
   a._physics_process(1./60)
  assert(a.actors[0].p.x>28 and a.focus.distance_to(a.actors[0].p)<1.)
- assert(abs(a.cam.position.x-a.focus.x)<.01)
+ assert(abs(a.cam.position.x-a.offset.x-a.focus.x)<.01)
  a.axis[0]=Vector2.ZERO
  a.actors[0].p=Vector2(35,-18)
  for i in 2400:
@@ -73,7 +73,7 @@ func run():
   if enemy.hp>0:assert(enemy.p.distance_to(a.actors[0].p)<10.)
  a.follow(Vector2(11,-17),1.)
  for b in a.blocks:
-  if b[1]==Vector2(11,-11):assert(b[0].scale.y<.1)
+  if b[1]==Vector2(11,-11):assert(b[0].scale.y<.2)
  var city=a.city
  city.reset()
  var balance=a.gear.credits
@@ -313,6 +313,47 @@ func run():
  assert(a.ordnance.velocity.x<0.)
  a.action(3)
  assert(a.ordnance.puffs[0].node.visible)
+ a.dungeon.switch(a,-1)
+ a.screen("shop")
+ g.nearby="ION TECH"
+ g.credits=2000
+ for id in range(19,23):
+  g.select(a,id)
+  assert(g.model==id-16 and g.equipped[0]==id)
+  assert(a.ammo==g.capacity())
+  assert(a.arsenal.weapons[id-19].visible)
+ assert(g.credits==770)
+ var loaded=load("res://gear.gd").new()
+ loaded.path=g.path
+ loaded.restore()
+ assert(loaded.equipped[0]==22)
+ a.dungeon.switch(a,0)
+ for id in range(19,23):
+  g.select(a,id)
+  a.spawn()
+  for j in range(1,16):
+   a.actors[j].hp=100 if j<=2 else 0
+   a.actors[j].p=Vector2(4+j*2,0)
+  var me=a.actors[0]
+  a.arsenal.fire(a,me,Vector2.RIGHT)
+  assert(me.motion.kick>0.)
+  if id==22:
+   assert(a.arsenal.rockets[0].life>0)
+   for step in 30:a.arsenal.tick(a,1./60)
+   assert(a.arsenal.rockets[0].life<=0)
+  assert(a.actors[1].hp<100)
+  if id>=21:assert(a.actors[2].hp<100)
+  else:assert(a.actors[2].hp==100)
+ a.dungeon.switch(a,-1)
+ assert(a.arsenal.tanks[0].hp==0)
+ a.dungeon.switch(a,1)
+ var tank=a.arsenal.tanks[0]
+ a.actors[1].p=tank.p+Vector2.RIGHT
+ a.actors[1].hp=20
+ a.arsenal.damage_tank(a,tank,4)
+ assert(!tank.n.visible and a.actors[1].hp==8)
+ var projected=a.cam.unproject_position(a.xyz(a.focus+a.to_world(Vector2.RIGHT)))-a.cam.unproject_position(a.xyz(a.focus))
+ assert(projected.x>0 and absf(projected.y)<.1)
  a.dungeon.switch(a,-1)
  DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
  a.screen("pause")

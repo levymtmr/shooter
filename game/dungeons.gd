@@ -55,6 +55,7 @@ func setup(w,kit,start):
    for side in [-1,1]:cover(w,kit,Vector2(0,side*7),Vector2(5,1),false,color)
   else:
    for side in [-1,1]:cover(w,kit,Vector2(side*11,0),Vector2(1,4),false,color)
+  industrial(kit,color)
   var node=kit.finish(w,"room"+str(i))
   node.hide()
   var grid=AStarGrid2D.new()
@@ -67,6 +68,7 @@ func setup(w,kit,start):
      if wall[3].has_point(Vector2(x,y)):grid.set_point_solid(Vector2i(x,y))
   rooms.append({node=node,walls=w.walls,grid=grid})
  w.walls=city_walls
+ atmosphere(w,kit)
 
 func cover(w,k,p,d,tall,c):
  w.obstacle(p,d,tall)
@@ -91,6 +93,7 @@ func switch(w,id):
   w.power=base_power
   w.speed=base_speed
  index=id
+ scenery(w)
  w.lighting.floor_mat.set_shader_parameter("room",id)
  for n in city_nodes:n.visible=id<0
  for i in 2:rooms[i].node.visible=i==id
@@ -275,3 +278,73 @@ func decide(w,a,j,p):
    var lead=(delta+w.axis[0]*minf(6.,w.speed)*dist/velocity).normalized()
    shot_dir=lead.rotated(k*.13)
   w.fx("shot",a.p,shot_dir*velocity,3.,Vector3.ONE*(.47 if role=="boss" else .32),1.35 if raised else .8)
+
+# Recessed service levels and power conduits stay outside the walkable floor.
+func industrial(k,c):
+ for side in [-1,1]:
+  k.part(0,-4.,side*12.,35.,8.,1.,k.BLACK)
+  k.part(side*17.,-4.,0.,1.,8.,24.,k.BLACK)
+  for tier in 3:
+   var y=-3.-tier*4.
+   k.part(0,y,side*(14+tier),52,.46,.46,k.STEEL,1,1)
+   k.part(side*(19+tier),y,0,.5,.5,42,k.STEEL,1,2)
+   for j in range(-4,5):
+    k.part(j*5,y+.23,side*(14+tier),1.8,.09,.11,c)
+  for j in range(-6,7):
+   var z=side*(19+abs(j)%3*2)
+   var h=-1.-abs(j*7)%9
+   k.part(j*4,h-8,z,3.7,16,4,k.BLACK)
+   for level in 4:
+    k.part(j*4,h-level*1.6,z-side*2.02,2.94,.23,.16,c if (j+level)%3 else k.STEEL)
+   k.part(j*4,h+.05,z,2.4,.16,2.1,k.STEEL)
+   for s in [-1,1]:
+    k.part(j*4+s*.71,h+.21,z,1,.22,1.7,k.BLACK)
+    k.part(j*4+s*.71,h+.35,z,.66,.11,1.2,c if (j+s)%4==0 else k.STEEL)
+   k.part(j*4+1.45,h+1.21,z,.08,2.75,.08,k.EDGE)
+   k.part(j*4+1.45,h+2.63,z,.12,.13,.12,k.PINK)
+   k.part(j*5,-11,side*27,4.35,9,6,k.BLACK)
+   for l in 4:k.part(j*5,-7-l*1.3,side*24,3.42,.28,.12,k.ICE if j%2 else k.PINK)
+  for j in range(-3,4):
+   k.part(side*23,-8,j*5,4,13,4.5,k.BLACK)
+   k.part(side*23,-1.45,j*5,2.8,.1,3.,k.STEEL)
+   k.part(side*21.,-3,j*5,.18,.21,3.7,c)
+  for j in range(-4,5):
+   k.part(j*4,1.1,side*12,.34,2.2,.93,k.BLACK)
+   k.part(j*4,2.22,side*12,.24,.1,.74,c)
+  for j in range(-18,19):
+   k.part(j*.92,3.5+.005*j*j,side*12.7,.96,.067,.065,k.BLACK)
+   k.part(side*17.9,3.2+.004*j*j,j*.69,.074,.075,.72,k.BLACK)
+  k.part(6*side,.31,0,.88,.62,.88,k.BLACK,1)
+  k.part(6*side,.65,0,.76,.08,.76,c,1)
+  k.part(6*side,.7,0,.53,.09,.53,k.BLACK,1)
+
+var vents=[]
+var shuttle
+func atmosphere(w,k):
+ for i in 2:
+  var mat=ShaderMaterial.new()
+  mat.shader=preload("res://vapor.gdshader")
+  mat.set_shader_parameter("grain",w.lighting.surface_map)
+  mat.set_shader_parameter("tint",COLORS[i])
+  for side in [-1,1]:
+   var steam=MeshInstance3D.new()
+   steam.mesh=QuadMesh.new()
+   steam.mesh.size=Vector2(2.7,3.8)
+   steam.material_override=mat
+   steam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   rooms[i].node.add_child(steam)
+   steam.position=Vector3(side*6,2.25,0)
+   vents.append(steam)
+ k.part(0,0,0,4,.82,1.6,k.STEEL)
+ k.part(.4,.56,0,2.3,.46,1.44,k.BLACK)
+ for side in [-1,1]:
+  k.part(-1.1,0,side*.92,2,.7,.54,k.BLACK,1,1)
+  k.part(-2.23,0,side*.92,.61,.45,.45,k.ICE,1,1)
+ shuttle=k.finish(w,"courier")
+ shuttle.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ shuttle.hide()
+
+func scenery(w):
+ shuttle.visible=index>=0 and !w.eco
+ if shuttle.visible:shuttle.position=Vector3(wrapf(elapsed*8.,-29.,29.),-2.,-15.4)
+ for vent in vents:vent.visible=!w.eco

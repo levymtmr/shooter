@@ -1,6 +1,6 @@
 extends Node
 
-const NAMES=["score","rain","shot","reload","dash","blast","cash"]
+const NAMES=["score","rain","shot","reload","dash","blast","cash","scatter","auto","precision","launch"]
 var clips={}
 var voices=[]
 var cursor=0

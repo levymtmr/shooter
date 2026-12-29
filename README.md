@@ -34,3 +34,8 @@ Use um controle reconhecido pelo Android e pelo Godot. Os comandos seguem o padr
 
 ## Granada
 Use GRAN na tela ou ↓ no direcional do controle. A granada segue a mira atual ou a direção do personagem, quica e detona após cerca de um segundo. O dano cai com a distância até 5 metros e obstáculos altos protegem os inimigos. A recarga é de 4 segundos. NOVA (RB) continua sendo uma explosão imediata ao redor do jogador. EMP (LB) mantém o pulso elétrico.
+
+## Arsenal e câmera
+Nas lojas, abra Armas e avance para as páginas 2 e 3. A Brasa dispara sete fragmentos a curta distância. A Turbina perde precisão se você mantiver o gatilho pressionado. A Prisma atravessa alvos alinhados até encontrar cobertura e amplia o campo de visão ao mirar. O Vulcão lança foguetes com dano radial. Tanques vermelhos nas dungeons explodem quando destruídos.
+
+A câmera usa perspectiva com 30° de campo de visão vertical e rotação de 45°. Os analógicos e o toque acompanham a orientação da tela. O minimapa mantém o norte fixo. O modo ECO reduz partículas e desativa vapor, tráfego aéreo, brilho, sombras dinâmicas e luzes locais.

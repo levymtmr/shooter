@@ -34,7 +34,7 @@ func handle(w,e):
    active=true
    device=e.device
   if active and w.state=="play":
-   w.axis[i]=v.normalized()*clampf((v.length()-.2)/.8,0.,1.)
+   w.axis[i]=w.to_world(v.normalized()*clampf((v.length()-.2)/.8,0.,1.))
   return true
  if !(e is InputEventJoypadButton):return false
  if !e.pressed:return true
@@ -66,7 +66,7 @@ func handle(w,e):
     g.change_page(1 if button==JOY_BUTTON_DPAD_RIGHT else -1)
     cursor=0
    JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN:
-    cursor=posmod(cursor+(1 if button==JOY_BUTTON_DPAD_DOWN else -1),2 if g.page==2 else 3)
+    cursor=posmod(cursor+(1 if button==JOY_BUTTON_DPAD_DOWN else -1),2 if g.page>=2 else 3)
     g.pending=-1
     g.notice=""
    JOY_BUTTON_A:g.select(w,g.item_at(cursor))

@@ -15,6 +15,7 @@ void fragment(){
  vec3 lights;
  float ao=1.;
  if(room>=0){
+  if(a.x>17.||a.y>12.)discard;
   bool forge=room==0;
   vec3 tint=forge?vec3(1.,.22,.022):vec3(.01,.58,.94);
   float r=forge?max(a.x,a.y):length(p);
@@ -26,7 +27,11 @@ void fragment(){
   float lines=step(abs(a.y-9.),.23)*step(.5,fract((p.x+p.y)*1.24));
   base+=tint*(.21*lines+.085*stripe);
   lights=tint*(stripe*.95+.14/(.12+abs(r-6.))+.28*grate);
-  if(a.x>17.||a.y>12.){base*=.08;lights=vec3(0.);}
+  float scuff=smoothstep(.53,.73,grit)*smoothstep(.3,.55,n);
+  base=mix(base,vec3(.11,.039,.014),scuff*.38);
+  vec2 cover=abs(a-(forge?vec2(6.,4.):vec2(9.,5.)))-(forge?vec2(2.5,.5):vec2(.5,2.5));
+  vec2 pillar=abs(a-(forge?vec2(11.,6.):vec2(4.,3.)))-1.;
+  ao=.18+.82*smoothstep(0.,.95,min(length(max(cover,vec2(0.))),length(max(pillar,vec2(0.)))));
  }else{
  vec2 block=vec2(clamp(round((a.x-11.)/16.),0.,2.),step(18.,a.y));
  vec2 local=a-vec2(11.)-block*vec2(16.,14.);
@@ -50,10 +55,14 @@ void fragment(){
  }
  ALBEDO=base*.84;
  AO=ao;
- ROUGHNESS=mix(.78,.16,wet)*(1.-.15*seam);
+ ROUGHNESS=mix(.89,.105,wet)*(1.-.15*seam);
  METALLIC=.12+.21*wet;
  NORMAL_MAP=texture(relief,p*vec2(.23,.78)).rgb;
  NORMAL_MAP_DEPTH=.48-.31*wet;
  EMISSION=ao*lights*(.04+grit*(.09+wet*.26));
  if(a.x>52.||a.y>34.)ALBEDO*=.12;
+ vec2 border=SCREEN_UV*2.-1.;
+ float vignette=1.-.26*smoothstep(.48,1.85,dot(border,border));
+ ALBEDO*=vignette;
+ EMISSION*=vignette;
 }

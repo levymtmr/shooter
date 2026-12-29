@@ -10,5 +10,10 @@ void fragment(){
  METALLIC=(.28+.43*wear.b)*(1.-led);
  NORMAL_MAP=texture(relief,UV).rgb;
  NORMAL_MAP_DEPTH=.24*(1.-led);
- EMISSION=COLOR.rgb*led*1.8;
+ float edge=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
+ EMISSION=COLOR.rgb*led*1.8+vec3(.024,.072,.105)*edge*(1.-led);
+ vec2 border=SCREEN_UV*2.-1.;
+ float vignette=1.-.26*smoothstep(.48,1.85,dot(border,border));
+ ALBEDO*=vignette;
+ EMISSION*=vignette;
 }

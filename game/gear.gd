@@ -1,5 +1,11 @@
 extends RefCounted
 
+const SPECIAL=[
+ ["Escopeta • Brasa","7 fragmentos × 2  /  8 cartuchos",180,.65,2,8,1.55],
+ ["Metralhadora • Turbina","2 dano  /  15 tiros/s  /  60 balas",260,.067,2,60,2.15],
+ ["Precisão • Prisma","18 dano  /  perfura  /  5 balas",340,1.05,18,5,1.85],
+ ["Lança-foguetes • Vulcão","26 dano radial  /  3 foguetes",450,1.32,26,3,2.4]
+]
 const PERIOD=[.105,1./15.,.2]
 const TABS=["ARMAS","ARMADURAS","MELHORIAS"]
 const ITEMS=[
@@ -39,6 +45,7 @@ var damage=1
 var incoming=7
 
 func slot_of(id):
+ if id>=19:return 0
  return int(id/3) if id<9 else (id-9)%2
 
 func collect(id):
@@ -49,10 +56,12 @@ func collect(id):
 
 func item_at(i):
  if page==0:return tab*3+i
+ if page>=3:return 19+(page-3)*2+i if i<2 else -1
  var id=9+tab+((page-1)*3+i)*2
  return id if id<19 else -1
 
 func price(id):
+ if id>=19:return int(SPECIAL[id-19][2]/2)
  return Loot.DATA[id-9][1] if id>=9 else int(ITEMS[id][2]/2)
 
 func sell(w,id):
@@ -77,13 +86,15 @@ func sell(w,id):
  flush()
 
 func title(id):
+ if id>=19:return SPECIAL[id-19][0]
  return ITEMS[id][0] if id<9 else Loot.DATA[id-9][0]
 
 func change_page(direction):
  if tab==2:return
  pending=-1
  notice=""
- page=posmod(page+direction,3)
+ var order=[0,3,4,1,2] if tab==0 else [0,1,2]
+ page=order[posmod(order.find(page)+direction,order.size())]
 
 func arrow(mid,side):
  return Rect2(mid+Vector2(348*side-78,213),Vector2(156,55))
@@ -94,10 +105,10 @@ func restore():
  if cfg.load(path)!=OK:return
  credits=maxi(0,cfg.get_value("gear","credits",0))
  for id in cfg.get_value("gear","owned",[]):
-  if id in range(19) and !owned.has(id):owned.append(id)
+  if id in range(23) and !owned.has(id):owned.append(id)
  var saved=cfg.get_value("gear","counts",{})
  for id in owned:
-  if id>=9:counts[id]=maxi(1,saved.get(id,1))
+  if id>=9 and id<19:counts[id]=maxi(1,saved.get(id,1))
  for slot in 2:
   var id=cfg.get_value("gear",str(slot),slot*3)
   if owned.has(id) and slot_of(id)==slot:equipped[slot]=id
@@ -134,18 +145,28 @@ func tick(w,dt):
    break
 
 func capacity():
+ if equipped[0]>=19:
+  var size=SPECIAL[equipped[0]-19][5]
+  return size+ceili(size*.5) if owned.has(6) else size
  return 45 if owned.has(6) else 30
 
 func apply(w):
  var gun=equipped[0]
  var armor=equipped[1]
- interval=PERIOD[gun] if gun<9 else Loot.DATA[gun-9][3]
- damage=[1,1,4][gun] if gun<9 else Loot.DATA[gun-9][2]
  incoming=[7,5,3][armor-3] if armor<9 else Loot.DATA[armor-9][2]
- model=gun if gun<9 else (2 if interval>=.14 else 1)
+ if gun>=19:
+  var info=SPECIAL[gun-19]
+  interval=info[3]
+  damage=info[4]
+  model=gun-16
+ else:
+  interval=PERIOD[gun] if gun<9 else Loot.DATA[gun-9][3]
+  damage=[1,1,4][gun] if gun<9 else Loot.DATA[gun-9][2]
+  model=gun if gun<9 else (2 if interval>=.14 else 1)
+ w.arsenal.equip(model)
  var suit=armor if armor<9 else (4 if incoming>3 else 5)
  for i in 4:w.attachments[i].visible=[1,2,4,5][i] in [model,suit]
- w.times[4]=.75 if owned.has(7) else 1.2
+ w.times[4]=(SPECIAL[gun-19][6] if gun>=19 else 1.2)*(.625 if owned.has(7) else 1.)
  w.times[1]=1.4 if owned.has(8) else 2.
 
 func bag(w):
@@ -198,10 +219,11 @@ func touch(w,p):
 func select(w,id):
  pending=-1
  if id<0:return
- if id>=9 and !owned.has(id):
+ if id>=9 and id<19 and !owned.has(id):
   notice="Item encontrado apenas nas dungeons."
   return
- var cost=ITEMS[id][2] if id<9 else 0
+ var previous=equipped[0]
+ var cost=ITEMS[id][2] if id<9 else (SPECIAL[id-19][2] if id>=19 else 0)
  if !owned.has(id):
   if w.state!="shop" or nearby.is_empty():
    notice="Visite uma loja para comprar este item."
@@ -212,11 +234,15 @@ func select(w,id):
   credits-=cost
   w.mixer.cue("cash",-12.)
   owned.append(id)
-  notice="Compra concluída  •  "+ITEMS[id][0]
+  notice="Comprado  •  "+title(id)
  elif id in [6,7,8] or equipped.has(id):return
  else:notice="Equipado  •  "+title(id)
  if slot_of(id)<2:equipped[slot_of(id)]=id
  apply(w)
+ if equipped[0]!=previous:
+  w.ammo=capacity()
+  w.cd[4]=0.
+  w.fire=.2
  dirty=true
  flush()
 
@@ -254,7 +280,11 @@ func paint(w):
   var name=title(id)
   var stats=""
   var action=""
-  if id>=9:
+  if id>=19:
+   stats=SPECIAL[id-19][1]
+   action="COMPRAR   %d CR"%SPECIAL[id-19][2] if buying else "NA LOJA   •   %d CR"%SPECIAL[id-19][2]
+   tint=w.Y
+  elif id>=9:
    var info=Loot.DATA[id-9]
    var tier=Loot.tier_of(id)
    tint=Loot.COLORS[tier]
@@ -281,6 +311,7 @@ func paint(w):
   for side in [-1,1]:
    hud.draw_rect(arrow(mid,side),TILE)
    w.label(arrow(mid,side).get_center(),"‹ ANTERIOR" if side<0 else "PRÓXIMA ›",17,w.C)
- var hint=["CATÁLOGO   1/3    •    Próxima para saque","DUNGEON   2/3","CHEFES   3/3"][page] if tab!=2 else "Melhorias permanentes"
+ var hint=["CATÁLOGO   1/3","DUNGEON   2/3","CHEFES   3/3"][mini(page,2)] if tab!=2 else "Melhorias permanentes"
+ if tab==0:hint=["ARMAS   1/5","DUNGEON   4/5","CHEFES   5/5","ARSENAL   2/5","ARSENAL   3/5"][page]
  w.label(mid+Vector2(0,241),notice if notice else hint,16,w.Y if notice else FAINT)
  if w.pad.active:w.label(mid+Vector2(0,308),"LB/RB abas    ← → páginas    ↑ ↓ item    A selecionar    X vender    B voltar",17)

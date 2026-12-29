@@ -115,6 +115,8 @@ func tick(w,dt):
   shadow.hide()
   var origin=Vector2(pos.x,pos.z)
   explosion(w,w.xyz(origin))
+  for tank in w.arsenal.tanks:
+   if tank.p.distance_to(origin)<4. and !w.blocked(origin,tank.p,true):w.arsenal.damage_tank(w,tank,8)
   for a in w.actors:
    if a.role=="player" or a.hp<=0:continue
    var dist=origin.distance_to(a.p)

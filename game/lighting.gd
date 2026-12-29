@@ -35,8 +35,15 @@ func setup(world):
  env.sky.sky_material.shader=preload("res://sky.gdshader")
  env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
- env.ambient_light_color=Color("8e97bd")
- env.ambient_light_energy=.63
+ env.ambient_light_color=Color("7f88bd")
+ env.ambient_light_energy=.55
+ env.fog_enabled=true
+ env.fog_mode=Environment.FOG_MODE_DEPTH
+ env.fog_depth_begin=29.
+ env.fog_depth_end=69.
+ env.fog_density=.68
+ env.fog_light_color=Color("172643")
+ env.fog_depth_curve=1.65
  env.tonemap_mode=Environment.TONE_MAPPER_ACES
  env.adjustment_enabled=true
  env.adjustment_saturation=1.04
