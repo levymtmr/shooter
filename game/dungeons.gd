@@ -45,6 +45,7 @@ func setup(w,kit,start):
      if wall[3].has_point(Vector2(x,y)):grid.set_point_solid(Vector2i(x,y))
   rooms.append({node=node,walls=w.walls,grid=grid})
  w.walls=city_walls
+ preload("res://industrial.gd").install(w,kit)
  atmosphere(w,kit)
  w.levels.setup(w,kit)
 
@@ -54,13 +55,30 @@ func cover(w,k,p,d,tall,c):
  k.part(p.x,h/2,p.y,d.x,h,d.y,k.STEEL)
  k.part(p.x,h,p.y,d.x*.97,.09,d.y*.97,k.BLACK)
  if tall:
+  for s in [-1,1]:
+   k.part(p.x+s*d.x*.46,h*.5,p.y,d.x*.16,h+.12,d.y*.97,k.BLACK)
+   k.part(p.x,h*.5,p.y+s*d.y*.5,d.x*.77,h*.84,.09,k.BLACK)
+   for j in 3:
+    k.part(p.x+s*d.x*.542,h*.5,p.y+(j-1)*.42,.12,2.,.18,k.EDGE if j==1 else Color("8b5941"),1)
+   for j in 8:
+    k.part(p.x,.48+j*.17,p.y+s*(d.y*.5+.08),d.x*.68,.078,.13,k.STEEL)
+   k.part(p.x,1.99,p.y+s*(d.y*.5+.08),d.x*.58,.074,.07,c)
+  k.part(p.x,.18,p.y,d.x+.17,.32,d.y+.17,k.BLACK)
   k.part(p.x,h+.12,p.y,1.65,.18,1.65,k.EDGE,1)
   k.part(p.x,h+.24,p.y,1.22,.1,1.22,c,1)
   k.part(p.x,h+.33,p.y,.87,.12,.87,k.BLACK,1)
  else:
   for j in range(-2,3):
-   var q=p+Vector2(j*d.x*.18,j*d.y*.18)
-   k.part(q.x,h+.09,q.y,.48,.07,.28,c)
+   var x=p.x+j*d.x*.189
+   k.part(x,h+.062,p.y,d.x*.174,.09,.88,k.STEEL)
+   k.part(x,h+.121,p.y,d.x*.129,.055,.55,k.BLACK)
+   k.part(x,h+.157,p.y,d.x*.104,.053,.31,c)
+   for side in [-1,1]:
+    k.part(x,.45,p.y+.51*side,d.x*.17,.69,.068,k.BLACK)
+    k.part(x,.49,p.y+.55*side,d.x*.136,.46,.042,Color("4a535b"))
+    k.part(x,.41,p.y+.58*side,d.x*.093,.073,.037,k.BLACK)
+    k.part(x,.81,p.y+.56*side,d.x*.124,.054,.036,k.EDGE)
+    k.part(x,h+.123,p.y+.354*side,d.x*.08,.043,.052,k.EDGE)
 
 func switch(w,id):
  if id>=0:
@@ -129,21 +147,21 @@ func paint(w):
   var id=gate(w.actors[0].p)
   if id>=0:
    var rect=w.gear.shop(w)
-   w.hud.draw_rect(rect,COLORS[id])
-   w.label(rect.get_center(),"ENTRAR  /  "+NAMES[id],18,w.D)
+   w.glass.panel(w.hud,rect)
+   w.label(rect.get_center(),"ENTRAR  /  "+NAMES[id],18,COLORS[id])
   return
  var center=w.map_center
  var scale=w.map_scale()
  w.map_frame()
  for side in [-1,1]:
-  w.hud.draw_rect(Rect2(center+Vector2(14.25*side-1.75,-11)*scale,Vector2(3.5,22)*scale),Color("245274"))
+  w.hud.draw_rect(Rect2(center+Vector2(14.25*side-1.75,-11)*scale,Vector2(3.5,22)*scale),Color("226287b8"))
   for z in [-9.7,0.,9.7]:
    for t in 5:
     w.hud.draw_line(center+Vector2(side*(9+t*.75),z-1.2)*scale,center+Vector2(side*(9+t*.75),z+1.2)*scale,COLORS[index],1.)
-  w.hud.draw_rect(Rect2(center+Vector2(20.85*side-4.15,-6)*scale,Vector2(8.3,12)*scale),Color("245274"))
+  w.hud.draw_rect(Rect2(center+Vector2(20.85*side-4.15,-6)*scale,Vector2(8.3,12)*scale),Color("226287b8"))
  for wall in w.walls:
   if wall[0].size.x==9.:continue
-  w.hud.draw_rect(Rect2(center+wall[0].position*scale,wall[0].size*scale),Color("526984") if wall[1] else COLORS[index])
+  w.hud.draw_rect(Rect2(center+wall[0].position*scale,wall[0].size*scale),Color("476583de") if wall[1] else COLORS[index])
  for n in w.levels.hazards:
   if n.visible:w.hud.draw_arc(center+Vector2(n.position.x,n.position.z)*scale,1.15*scale,0,TAU,16,w.R,2.)
  for a in w.actors:
@@ -311,19 +329,19 @@ func industrial(k,c):
 var vents=[]
 var shuttle
 func atmosphere(w,k):
- for i in 2:
+ for i in 4:
   var mat=ShaderMaterial.new()
   mat.shader=preload("res://vapor.gdshader")
   mat.set_shader_parameter("grain",w.lighting.surface_map)
-  mat.set_shader_parameter("tint",COLORS[i])
+  mat.set_shader_parameter("tint",Color("dda476") if i%2==0 else Color("77abbd"))
   for side in [-1,1]:
    var steam=MeshInstance3D.new()
    steam.mesh=QuadMesh.new()
-   steam.mesh.size=Vector2(2.7,3.8)
+   steam.mesh.size=Vector2(2.8,4.4)
    steam.material_override=mat
    steam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    rooms[i].node.add_child(steam)
-   steam.position=Vector3(side*6,2.25,0)
+   steam.position=Vector3(side*6,2.45,0)
    vents.append(steam)
  k.part(0,0,0,4,.82,1.6,k.STEEL)
  k.part(.4,.56,0,2.3,.46,1.44,k.BLACK)

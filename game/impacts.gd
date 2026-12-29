@@ -6,6 +6,7 @@ const BLUE=Color(.12,2.9,3.6)
 var mesh=MultiMesh.new()
 var particles=[]
 var cursor=0
+var ammo_fx=preload("res://ballistics.gd").new()
 var lamp=OmniLight3D.new()
 var pulse=0.
 var eco=false
@@ -14,6 +15,7 @@ var age=1.
 var radius=6.
 
 func setup(world):
+ ammo_fx.setup(world)
  var cloud=MultiMeshInstance3D.new()
  mesh.transform_format=MultiMesh.TRANSFORM_3D
  mesh.use_colors=true
@@ -23,7 +25,7 @@ func setup(world):
  shard.radial_segments=6
  shard.rings=2
  mesh.mesh=shard
- mesh.custom_aabb=AABB(Vector3(-65,-2,-45),Vector3(130,20,90))
+ mesh.custom_aabb=AABB(Vector3(-96,-3,-45),Vector3(192,20,90))
  cloud.multimesh=mesh
  cloud.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  var mat=StandardMaterial3D.new()
@@ -48,6 +50,7 @@ func setup(world):
  clear()
 
 func clear():
+ ammo_fx.clear()
  for b in particles:b.t=0.
  mesh.visible_instance_count=0
  pulse=0.
@@ -69,6 +72,7 @@ func flash(p,color,energy):
  if eco or energy< pulse:return
  lamp.position=p
  lamp.light_color=color
+ lamp.light_energy=energy
  lamp.show()
  pulse=energy
 
@@ -82,10 +86,12 @@ func muzzle(p,dir,player):
  var col=Color(4.,3.1,1.3) if player else HOT
  emit(p,dir*3.,.065,col,.21)
  burst(p,dir,4 if player else 2,col)
+ if !eco:ammo_fx.fire(p,dir,player)
  if player:
-  flash(p,Color("ffb763"),3.2)
-  var side=dir.cross(Vector3.UP)
-  emit(p-dir*1.18,side*2.5+Vector3.UP*2.7,.69,Color(.8,.45,.09),.065)
+  flash(p-dir*.22,Color("ffae60"),7.)
+  if !eco:
+   for j in 4:emit(p,dir*ammo_fx.visual_rng.randf_range(5.,13.)+Vector3.UP*ammo_fx.visual_rng.randf_range(-.6,.6),.074,HOT,.071)
+ else:flash(p,Color("ff7636"),2.1)
 
 func blast(p,emp):
  age=0.
@@ -103,6 +109,7 @@ func blast(p,emp):
    emit(p+d*randf_range(.42,1.2)+Vector3.UP*.4,d*randf_range(3.,11.)+Vector3.UP*randf_range(1.,8.),randf_range(.19,.42),Color(3.,randf_range(.16,.92),.028),randf_range(.18,.54))
 
 func tick(dt):
+ ammo_fx.tick(dt)
  if pulse>0.:
   pulse=maxf(0.,pulse-65.*dt)
   lamp.light_energy=pulse

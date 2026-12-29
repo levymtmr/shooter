@@ -47,7 +47,9 @@ func build(w,k,id,c):
     var x=s*(8.7+j*.4)
     var h=(j+1)*.2
     k.part(x,h*.5,z,.4,h,3.65,k.STEEL)
-    k.part(x-s*.17,h+.015,z,.05,.035,3.55,c if j%3==0 else k.EDGE)
+    k.part(x-s*.17,h+.015,z,.05,.035,3.55,k.EDGE)
+    k.part(x,h+.015,z,.22,.026,3.52,k.BLACK)
+    for side in [-1,1]:k.part(x,h+.03,z+side*1.55,.27,.035,.18,c if j%3==0 else k.STEEL)
   for t in [-1,1]:
    var pos=Vector2(s*10.5,t*4.85)
    w.obstacle(pos,Vector2(4.,6.05),true)

@@ -3,6 +3,7 @@ const C=Color("45fafa")
 const R=Color("ff3265")
 const Y=Color("ffc052")
 const D=Color("091226")
+var glass=preload("res://glass.gd").new()
 var hud=Node2D.new()
 var cam=Camera3D.new()
 var walls=[]
@@ -15,8 +16,7 @@ func map_scale():
  return minf(144./limit.x,94./limit.y)
 func map_frame():
  var extent=limit*map_scale()
- hud.draw_rect(Rect2(map_center-extent,extent*2).grow(6),Color("071123ed"))
- hud.draw_rect(Rect2(map_center-extent,extent*2),Color("65abc4"),false,1.5)
+ glass.radar(self,Rect2(map_center-extent,extent*2))
 func floor_y(p):
  if dungeon.index>=0:return levels.height(p)
  return -clampf((abs(p.x)-61.)*.25,0.,2.) if abs(p.y)<2.2 and abs(p.x)<69. else 0.
@@ -697,13 +697,13 @@ func paint():
    hud.draw_colored_polygon(PackedVector2Array([tip,tip-unit*13+unit.orthogonal()*6,tip-unit*13-unit.orthogonal()*6]),R)
  readout.draw(self)
  for panel in [Rect2(52,10,246,65),Rect2(mid.x-124,10,248,54),Rect2(size.x-187,10,162,54)]:
-  hud.draw_rect(panel,Color("091226eb"))
-  hud.draw_line(panel.position,panel.position+Vector2(panel.size.x,0),C,2.)
+  glass.panel(hud,panel)
  if gear.model>=3:
   hud.draw_rect(Rect2(52,68,246,22),D)
   label(Vector2(175,78),gear.title(gear.equipped[0]),15,Y)
- label(Vector2(175,38),"HP  %03d      /      %02d  CAR"%[maxi(hp,0),ammo],22,C)
- hud.draw_rect(Rect2(72,62,hp*210./gear.growth.life(),6),C)
+ label(Vector2(175,38),"HP %03d    /    %02d CAR"%[maxi(hp,0),ammo],22,C)
+ hud.draw_rect(Rect2(72,56,210,6),D)
+ hud.draw_rect(Rect2(72,56,hp*210./gear.growth.life(),6),glass.CYAN)
  var district="DISTRITO  07" if abs(actors[0].p.x)<51. else frontier.NAMES[int(actors[0].p.x>0)]
  label(Vector2(mid.x,42),district if dungeon.index<0 else "ONDA  %02d    •    %03d"%[wave,kills],22)
  draw_map()
@@ -713,12 +713,10 @@ func paint():
  if pad.active:return
  for i in 2:
   var p=origin[i] if sticks[i]>=0 else Vector2(176 if !i else size.x-165,size.y-150)
-  hud.draw_arc(p,80,0,TAU,48,Color(.7,.9,1,.6),3)
-  hud.draw_circle(p+axis[i].rotated(YAW)*70,29,Color(.4,.9,1,.42))
+  glass.stick(hud,p,axis[i].rotated(YAW)*70)
  for i in cd.size():
   var p=center(i)
-  hud.draw_circle(p,42,Color("0a1428b5"))
-  hud.draw_arc(p,42,0,TAU*(1.-cd[i]/maxf(.1,times[i])),40,Y if !i and high else C,3)
+  glass.control(hud,p,1.-cd[i]/maxf(.1,times[i]),i==0 and high)
   label(p,buttons[i] if !cd[i] else "%.1f"%cd[i],17)
 func _exit_tree():
  gear.flush()

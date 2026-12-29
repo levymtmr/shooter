@@ -183,8 +183,14 @@ func setup_tanks(w,k):
     k.part(0,.65,0,.84,1.23,.84,Color("ba4024"),1)
     for h in [.12,.98,1.27]:
      k.part(0,h,0,.91,.12,.91,k.BLACK,1)
-    k.part(0,1.36,0,.63,.09,.63,k.GOLD,1)
-    k.part(0,1.42,0,.34,.11,.34,k.PINK,1)
+    k.part(0,1.36,0,.72,.09,.72,k.STEEL,1)
+    k.part(0,1.42,0,.54,.11,.54,k.BLACK,1)
+    k.part(.16,1.49,0,.18,.07,.18,k.GOLD,1)
+    for i in 8:
+     var a=Vector2.from_angle(i*TAU/8)
+     k.part(a.x*.39,1.02,a.y*.39,.12,.06,.12,k.EDGE)
+    k.part(0,.67,.41,.33,.32,.08,k.BLACK)
+    k.part(0,.67,.46,.21,.15,.04,k.GOLD)
    var node=k.finish(w,"cell")
    var p=Vector2(side*7,corner*7)
    node.position=w.xyz(p)

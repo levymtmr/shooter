@@ -370,14 +370,14 @@ func select(w,id):
 func overlay(w):
  var hud=w.hud
  var button=bag(w)
- hud.draw_rect(button,INK)
+ w.glass.panel(hud,button)
  w.label(button.get_center(),"NV %d  •  MOCHILA  %s"%[growth.level,"+" if growth.points+growth.tokens>0 else ""],18,w.Y)
- hud.draw_rect(Rect2(button.position+Vector2(0,50),Vector2(234.*growth.xp/growth.threshold(),4)),w.C)
+ hud.draw_rect(Rect2(button.position+Vector2(10,44),Vector2(214.*growth.xp/growth.threshold(),4)),w.C)
  if growth.alert>0:w.label(Vector2(w.size.x*.5,128),"NÍVEL %d   •   Pontos disponíveis"%growth.level,20,w.Y)
  if flash>0:w.label(button.get_center()+Vector2(0,47),"+%d CR"%reward,19,w.Y)
  if !nearby.is_empty():
-  hud.draw_rect(shop(w),w.Y)
-  w.label(shop(w).get_center(),"LOJA   /   "+nearby,18,BG)
+  w.glass.panel(hud,shop(w))
+  w.label(shop(w).get_center(),"LOJA   /   "+nearby,18,w.Y)
 
 func paint(w):
  var hud=w.hud

@@ -3,7 +3,7 @@ var sun=DirectionalLight3D.new()
 var env=Environment.new()
 var lamps=[]
 var surface_map
-var relief
+var plates=preload("res://plates.png")
 var floor_mat=ShaderMaterial.new()
 
 func setup(world):
@@ -12,16 +12,12 @@ func setup(world):
  noise.fractal_octaves=4
  var height=noise.get_seamless_image(512,512)
  height.convert(Image.FORMAT_RGB8)
- var normal=height.duplicate()
- normal.bump_map_to_normal_map(2.)
- normal.generate_mipmaps()
- relief=ImageTexture.create_from_image(normal)
  height.generate_mipmaps()
  surface_map=ImageTexture.create_from_image(height)
  world.add_child(sun)
  sun.rotation_degrees=Vector3(-39,64,0)
  sun.light_color=Color("c6e4ff")
- sun.light_energy=1.8
+ sun.light_energy=1.36
  sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
  sun.directional_shadow_max_distance=54.
  sun.shadow_normal_bias=.65
@@ -35,22 +31,22 @@ func setup(world):
  env.sky.sky_material.shader=preload("res://sky.gdshader")
  env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
- env.ambient_light_color=Color("7f88bd")
- env.ambient_light_energy=.55
+ env.ambient_light_color=Color("88a7b6")
+ env.ambient_light_energy=.67
  env.fog_enabled=true
  env.fog_mode=Environment.FOG_MODE_DEPTH
- env.fog_depth_begin=29.
+ env.fog_depth_begin=25.
  env.fog_depth_end=69.
  env.fog_density=.68
- env.fog_light_color=Color("172643")
+ env.fog_light_color=Color("29445a")
  env.fog_depth_curve=1.65
  env.tonemap_mode=Environment.TONE_MAPPER_ACES
  env.adjustment_enabled=true
- env.adjustment_saturation=1.04
- env.adjustment_contrast=1.035
+ env.adjustment_saturation=.88
+ env.adjustment_contrast=1.015
  env.adjustment_color_correction=grade()
  env.glow_intensity=.72
- env.glow_strength=.95
+ env.glow_strength=.76
  env.glow_hdr_threshold=1.15
  for level in 7:env.set_glow_level(level,1. if level==2 else 0.)
  world.cam.environment=env
@@ -60,7 +56,7 @@ func setup(world):
  ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  floor_mat.shader=preload("res://wet.gdshader")
  floor_mat.set_shader_parameter("grain",surface_map)
- floor_mat.set_shader_parameter("relief",relief)
+ floor_mat.set_shader_parameter("plates",plates)
  ground.material_override=floor_mat
  world.add_child(ground)
  for i in 2:
@@ -101,7 +97,7 @@ func grade():
    for x in 16:
     var rgb=Vector3(x,y,z)/15.
     var luma=rgb.dot(Vector3(.213,.715,.072))
-    var tone=Vector3(-.026,.008,.038).lerp(Vector3(.055,.016,-.032),luma)
+    var tone=Vector3(-.014,.006,.016).lerp(Vector3(.055,.016,-.032),luma)
     rgb+=tone*4.*luma*(1.-luma)
     img.set_pixel(x,y,Color(rgb.x,rgb.y,rgb.z))
   slices.append(img)

@@ -11,5 +11,5 @@ void sky(){
   float windows=step(.42,fract(h*21.))*step(.25,fract(u*3.));
   sky=vec3(.015,.022,.05)+tint*(windows*.22+step(.93,fract(u))*1.7);
  }
- COLOR=sky+vec3(.4,.62,.9)*smoothstep(.82,.99,d.y);
+ COLOR=sky*.27+vec3(.19,.29,.34)*smoothstep(.82,.99,d.y);
 }

@@ -147,8 +147,8 @@ func paint(w):
  if w.dungeon.index<0:return
  var hud=w.hud
  if cleared and w.state!="map":
-  hud.draw_rect(w.gear.shop(w),w.C)
-  w.label(w.gear.shop(w).get_center(),"AVANÇAR  ›" if confirm<=0 else "DEIXAR SAQUE?",19,w.D)
+  w.glass.panel(hud,w.gear.shop(w))
+  w.label(w.gear.shop(w).get_center(),"AVANÇAR  ›" if confirm<=0 else "DEIXAR SAQUE?",19,Color.WHITE)
  for d in drops:
   if d.id>=0:hud.draw_circle(w.map_center+d.p*w.map_scale(),4.,COLORS[tier_of(d.id)])
  if !opened:

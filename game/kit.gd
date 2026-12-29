@@ -13,7 +13,7 @@ var material=ShaderMaterial.new()
 func _init(lighting):
  material.shader=preload("res://alloy.gdshader")
  material.set_shader_parameter("surface_map",lighting.surface_map)
- material.set_shader_parameter("relief",lighting.relief)
+ material.set_shader_parameter("plates",lighting.plates)
  var tube=CylinderMesh.new()
  tube.radial_segments=10
  tube.rings=0
@@ -23,10 +23,15 @@ func _init(lighting):
  ball.rings=5
  shapes=[BoxMesh.new().get_mesh_arrays(),tube.get_mesh_arrays(),ball.get_mesh_arrays()]
  batch.begin(Mesh.PRIMITIVE_TRIANGLES)
-func part(x,y,z,w,h,d,col,shape=0,axis=0):
+func segment(start,end,width,color):
+ var v=end-start
+ var p=(start+end)*.5
+ part(p.x,p.y,p.z,width,width,v.length()+.02,color,0,0,Basis.looking_at(v,Vector3.UP))
+
+func part(x,y,z,w,h,d,col,shape=0,axis=0,orientation=null):
  var a=shapes[shape]
  var rot=[Basis.IDENTITY,Basis(Vector3.FORWARD,PI/2),Basis(Vector3.RIGHT,PI/2)][axis]
- var b=rot.scaled(Vector3(w,h,d))
+ var b=rot.scaled(Vector3(w,h,d)) if orientation==null else orientation*Basis.from_scale(Vector3(w,h,d))
  var c=col.srgb_to_linear()
  c.a=1. if col in [ICE,PINK,GOLD,Color.WHITE] else 0.
  var normal_basis=b.inverse().transposed()
@@ -52,7 +57,7 @@ func finish(parent,key):
  return node
 func actor(parent,kind):
  var c=[ICE,PINK,GOLD,Color("50ffa6"),Color("bf6eff"),GOLD][kind]
- var armor=[Color("8eafbf"),Color("91394e"),Color("d88031"),Color("098765"),Color("9151bf"),Color("c93439")][kind]
+ var armor=[Color("647883"),Color("91394e"),Color("d88031"),Color("098765"),Color("9151bf"),Color("c93439")][kind]
  var body="body"+str(kind)
  if !models.has(body):
   part(0,.86,0,.67,.73,.77,BLACK,2)
@@ -84,6 +89,18 @@ func actor(parent,kind):
    part(.38,1.05,.49*s,.09,.295,.295,BLACK,1,1)
   for i in 3:
    part(-.55,.99+.11*i,0,.04,.045,.21,c if i==2 else BLACK)
+  if kind==0:
+   for side in [-1,1]:
+    part(-.035,1.78,side*.276,.32,.135,.113,STEEL)
+    part(.12,1.79,side*.28,.096,.106,.129,Color("a86e34"))
+    part(.19,1.19,side*.39,.13,.42,.13,BLACK)
+    part(.05,1.3,side*.718,.26,.19,.08,STEEL)
+    part(.05,1.32,side*.764,.15,.052,.023,GOLD)
+    for j in 3:
+     part(-.09+j*.10,1.44,side*.635,.047,.067,.114,BLACK)
+     part(.29,1.49+j*.052,side*.196,.14,.024,.13,BLACK)
+   part(-.51,1.52,-.28,.028,.55,.028,BLACK)
+   part(-.51,1.8,-.28,.047,.06,.047,GOLD)
   if kind==4:
    part(1.85,1.18,.35,1.2,.13,.13,EDGE)
    part(.9,1.55,.35,.49,.25,.25,BLACK,1,1)
