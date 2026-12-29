@@ -6,6 +6,11 @@ func run():
  a.gear.path="user://test-gear-%d.cfg"%Time.get_ticks_usec()
  root.add_child(a)
  await process_frame
+ assert(a.lighting.sun.shadow_enabled and a.lighting.env.glow_enabled)
+ assert(a.lighting.env.adjustment_color_correction!=null)
+ a.lighting.quality(true)
+ assert(!a.lighting.sun.shadow_enabled and !a.lighting.lamps[0].visible)
+ a.lighting.quality(false)
  var touch=InputEventScreenTouch.new()
  touch.pressed=true
  touch.position=a.tile(0).get_center()

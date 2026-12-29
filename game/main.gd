@@ -26,6 +26,7 @@ var power=1
 var speed=6.
 var high=false
 var eco=false
+var lighting=preload("res://lighting.gd").new()
 var clock=0.
 var check=0.
 var cd=[0.,0.,0.,0.,0.]
@@ -51,6 +52,7 @@ func box(parent,pos,dims,color,lit=false):
  if lit:mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
  m.material=mat
  n.mesh=m
+ n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(n)
  n.position=pos
  return n
@@ -61,32 +63,12 @@ func _ready():
  add_child(cam)
  cam.projection=Camera3D.PROJECTION_ORTHOGONAL
  cam.size=14.5
+ cam.near=12.
+ cam.far=62.
  cam.position=Vector3(0,32,20)
  cam.look_at(Vector3.ZERO)
- var sun=DirectionalLight3D.new()
- add_child(sun)
- sun.rotation_degrees=Vector3(-52,-35,0)
- sun.light_color=Color("aedaff")
- sun.light_energy=2.
- var env=Environment.new()
- env.background_mode=Environment.BG_COLOR
- env.background_color=D
- env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
- env.ambient_light_color=Color("708cbd")
- env.tonemap_mode=Environment.TONE_MAPPER_ACES
- cam.environment=env
- var floor_mesh=MeshInstance3D.new()
- floor_mesh.mesh=PlaneMesh.new()
- floor_mesh.mesh.size=Vector2(148,94)
- floor_mesh.material_override=ShaderMaterial.new()
- floor_mesh.material_override.shader=preload("res://wet.gdshader")
- var noise=FastNoiseLite.new()
- noise.frequency=.055
- noise.fractal_octaves=4
- var grain=ImageTexture.create_from_image(noise.get_seamless_image(512,512))
- floor_mesh.material_override.set_shader_parameter("grain",grain)
- add_child(floor_mesh)
- var kit=preload("res://kit.gd").new()
+ lighting.setup(self)
+ var kit=preload("res://kit.gd").new(lighting)
  kit.district(self)
  city.setup(self,kit)
  streets.region=Rect2i(-51,-33,103,67)
@@ -119,6 +101,7 @@ func obstacle(p,d,tall):
  var rect=Rect2(p-d/2,d)
  walls.append([rect,tall,AABB(xyz(rect.position,-1),xyz(d,2)),rect.grow(.53)])
 func follow(p,dt):
+ lighting.update(self,p)
  focus=focus.lerp(p,1.-exp(-10.*dt))
  cam.position=OFFSET+xyz(focus,.65)
  for b in blocks:
@@ -343,6 +326,7 @@ func _input(e):
      if bridge:bridge.launch(Engine.get_singleton("AndroidRuntime").getActivity())
     elif i==2:
      eco=!eco
+     lighting.quality(eco)
      get_viewport().scaling_3d_scale=.6 if eco else .75
    return
   if p.y<95 and p.x>size.x-185:

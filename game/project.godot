@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Neon Rift"
-config/version="1.0.6"
+config/version="1.0.7"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7")
 run/max_fps=60
@@ -39,3 +39,6 @@ project/assembly_name="Neon Rift"
 
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=1024
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1

@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode unshaded;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear;
 void fragment(){
  vec2 p=(UV-.5)*vec2(148.,94.);
@@ -29,6 +30,12 @@ void fragment(){
  float pool=1./(1.+dot(delta*vec2(.43,1.),delta*vec2(.43,1.)));
  vec3 lights=neon*reflection+vec3(.01,.36,.45)*pool;
  float ao=.15+.85*smoothstep(0.,.85,min(length(max(abs(delta)-vec2(2.5,.52),vec2(0.))),dist));
- ALBEDO=ao*(base+lights*(.074+grit*(.105+wet*.31)));
+ ALBEDO=base*.84;
+ AO=ao;
+ ROUGHNESS=mix(.78,.16,wet)*(1.-.15*seam);
+ METALLIC=.12+.21*wet;
+ NORMAL_MAP=texture(relief,p*vec2(.23,.78)).rgb;
+ NORMAL_MAP_DEPTH=.48-.31*wet;
+ EMISSION=ao*lights*(.04+grit*(.09+wet*.26));
  if(a.x>52.||a.y>34.)ALBEDO*=.12;
 }

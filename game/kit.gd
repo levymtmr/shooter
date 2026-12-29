@@ -1,5 +1,5 @@
 extends RefCounted
-# Bake directional lighting into vertex colors and batch each rigid assembly.
+# One PBR material per assembly. Vertex alpha marks emissive faces.
 const BLACK=Color("101624")
 const STEEL=Color("465472")
 const EDGE=Color("8e99ac")
@@ -9,10 +9,11 @@ const PINK=Color("ff295b")
 var shapes=[]
 var batch=SurfaceTool.new()
 var models={}
-var material=StandardMaterial3D.new()
-func _init():
- material.vertex_color_use_as_albedo=true
- material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+var material=ShaderMaterial.new()
+func _init(lighting):
+ material.shader=preload("res://alloy.gdshader")
+ material.set_shader_parameter("surface_map",lighting.surface_map)
+ material.set_shader_parameter("relief",lighting.relief)
  var tube=CylinderMesh.new()
  tube.radial_segments=10
  tube.rings=0
@@ -26,16 +27,18 @@ func part(x,y,z,w,h,d,col,shape=0,axis=0):
  var a=shapes[shape]
  var rot=[Basis.IDENTITY,Basis(Vector3.FORWARD,PI/2),Basis(Vector3.RIGHT,PI/2)][axis]
  var b=rot.scaled(Vector3(w,h,d))
- var light=Vector3(-.55,.76,.34)
- var neon=col in [ICE,PINK,GOLD,Color.WHITE]
+ var c=col.srgb_to_linear()
+ c.a=1. if col in [ICE,PINK,GOLD,Color.WHITE] else 0.
+ var normal_basis=b.inverse().transposed()
  for i in a[Mesh.ARRAY_INDEX]:
-  var normal=rot*a[Mesh.ARRAY_NORMAL][i]
-  var c=col
-  if !neon:
-   c=col*(.45+.74*maxf(0.,normal.dot(light)))+Color(.04,.015,.075)*maxf(0.,normal.x)
-   c.a=1.
-  batch.set_color(c.srgb_to_linear() if !neon else c)
-  batch.add_vertex(Vector3(x,y,z)+b*a[Mesh.ARRAY_VERTEX][i])
+  var normal=(normal_basis*a[Mesh.ARRAY_NORMAL][i]).normalized()
+  var tangent=normal.cross(Vector3.UP if abs(normal.y)<.95 else Vector3.BACK).normalized()
+  var pos=Vector3(x,y,z)+b*a[Mesh.ARRAY_VERTEX][i]
+  batch.set_color(c)
+  batch.set_normal(normal)
+  batch.set_tangent(Plane(tangent,1.))
+  batch.set_uv(Vector2(pos.dot(tangent),pos.dot(normal.cross(tangent)))*.42)
+  batch.add_vertex(pos)
 func finish(parent,key):
  if !models.has(key):
   batch.set_material(material)
@@ -44,11 +47,12 @@ func finish(parent,key):
   batch.begin(Mesh.PRIMITIVE_TRIANGLES)
  var node=MeshInstance3D.new()
  node.mesh=models[key]
+ if key=="shadow":node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(node)
  return node
 func actor(parent,kind):
  var c=[ICE,PINK,GOLD][kind]
- var armor=[Color("bde4ee"),Color("91394e"),Color("d88031")][kind]
+ var armor=[Color("8eafbf"),Color("91394e"),Color("d88031")][kind]
  var body="body"+str(kind)
  if !models.has(body):
   part(0,.86,0,.67,.73,.77,BLACK,2)
