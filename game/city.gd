@@ -99,6 +99,8 @@ func tick(world,p,dt):
     2:
      world.speed*=1.15
      note="Rede invadida  /  +15% velocidade"
+   world.gear.earn(100)
+   note+="  •  +100 CR"
   message_time=3.
   break
  if p.distance_to(ROUTES[2][1])>1.65:progress=0.

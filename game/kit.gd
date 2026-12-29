@@ -135,7 +135,7 @@ func tower(parent,x,z,style):
  signboard.modulate=neon
  signboard.position=Vector3(0,3.66,5.38)
  node.add_child(signboard)
- parent.blocks.append([node,Vector2(x,z),5.+style*1.2])
+ parent.blocks.append([node,Vector2(x,z),5.+style*1.2,signboard.text])
  parent.obstacle(Vector2(x,z),Vector2(11,10),true)
 func district(parent):
  for x in [-43,-27,-11,11,27,43]:
@@ -200,3 +200,22 @@ func citizen(parent,style):
   part(-.25,.92,0,.19,.43,.39,STEEL)
   part(-.35,.97,0,.04,.06,.32,ICE)
  return finish(parent,key)
+
+func upgrades(torso):
+ var pieces=[]
+ part(1.08,1.47,.35,.79,.1,.26,PINK)
+ part(.93,.93,.35,.37,.35,.26,BLACK)
+ pieces.append(finish(torso,"pulso"))
+ part(1.68,1.19,.35,.95,.34,.34,BLACK,1,1)
+ part(2.13,1.19,.35,.16,.38,.38,GOLD,1,1)
+ part(.88,1.52,.35,.49,.22,.22,GOLD,1,1)
+ pieces.append(finish(torso,"orbita"))
+ for s in [-1,1]:
+  part(.01,1.42,s*.54,.64,.25,.44,STEEL,2)
+  part(.01,1.55,s*.54,.42,.06,.15,ICE)
+ pieces.append(finish(torso,"carbono"))
+ for s in [-1,1]:
+  part(0,1.4,s*.58,.64,.34,.46,EDGE)
+  part(0,1.59,s*.58,.51,.06,.15,GOLD)
+ pieces.append(finish(torso,"titanio"))
+ return pieces

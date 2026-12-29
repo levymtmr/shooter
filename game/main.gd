@@ -14,6 +14,8 @@ const OFFSET=Vector3(0,32,20)
 var focus=Vector2.ZERO
 var actors=[]
 var pools={}
+var attachments=[]
+var gear=preload("res://gear.gd").new()
 var record=ConfigFile.new()
 var state="menu"
 var hp=100
@@ -53,6 +55,7 @@ func box(parent,pos,dims,color,lit=false):
  n.position=pos
  return n
 func _ready():
+ gear.restore()
  record.load("user://stats.cfg")
  size=get_viewport().get_visible_rect().size
  add_child(cam)
@@ -100,6 +103,8 @@ func _ready():
   var pieces=kit.actor(n,0 if !i else (2 if i%3==0 else 1))
   actors.append({parts=pieces,goal=Vector2.ZERO,n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
   n.visible=false
+ attachments=kit.upgrades(actors[0].parts[0])
+ gear.apply(self)
  for k in ["shot","ray","mark","spark"]:
   pools[k]=[]
   for i in {"shot":64,"ray":32,"mark":80,"spark":25}[k]:
@@ -150,7 +155,7 @@ func spawn():
   a.n.visible=a.hp>0
   a.n.position=xyz(a.p)
   a.n.rotation.y=PI if a.p.x>0 else 0.
- ammo=30
+ ammo=gear.capacity()
  cd.fill(0.)
 func fx(k,p,v,life,dims,h):
  var group=pools[k]
@@ -192,6 +197,7 @@ func hit(a,damage):
  if a.hp<=0:
   a.n.hide()
   kills+=1
+  gear.earn(10)
   fx("mark",a.p,Vector2.ZERO,12.,Vector3(.75,.02,.55),.03)
 func action(i):
  if cd[i]>0:return
@@ -219,12 +225,13 @@ func _physics_process(dt):
   var fps=Engine.get_frames_per_second()
   vp.scaling_3d_scale=.6 if eco else clampf(vp.scaling_3d_scale+(-.05 if fps<58 else (.025 if fps>=60 else 0.)),.6,.8)
  for i in 5:
-  if i==4 and cd[i]>0 and cd[i]<=dt:ammo=30
+  if i==4 and cd[i]>0 and cd[i]<=dt:ammo=gear.capacity()
   cd[i]=maxf(0.,cd[i]-dt)
  var me=actors[0]
- move(me,(dash*26 if cd[1]>1.81 else axis[0]*speed)*dt)
+ move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed)*dt)
  var p=me.p
  follow(p,dt)
+ gear.tick(self,dt)
  var near=false
  for w in walls:
   if !w[1] and w[0].grow(.85).has_point(p):near=true
@@ -234,8 +241,9 @@ func _physics_process(dt):
  fire-=dt
  if axis[1].length()>.1:aim=axis[1].normalized()
  me.n.rotation.y=-aim.angle()
+ if axis[1].length()<=.35 or cd[4]>0:fire=maxf(fire,0.)
  if axis[1].length()>.35 and fire<=0 and cd[4]<=0:
-  fire=.105
+  fire=maxf(-dt,fire)+gear.PERIOD[gear.equipped[0]]
   ammo-=1
   if !ammo:action(4)
   var dist=36.
@@ -250,7 +258,7 @@ func _physics_process(dt):
   if stop<dist:
    dist=stop
    target=null
-  if target!=null:hit(target,power)
+  if target!=null:hit(target,power+(3 if gear.equipped[0]==2 else 0))
   fx("ray",p+aim*dist*.5,Vector2.ZERO,.055,Vector3(dist,.06,.06),1.35 if high else .76).rotation.y=-aim.angle()
  city.tick(self,p,dt)
  var alive=false
@@ -281,8 +289,8 @@ func _physics_process(dt):
    if k=="shot":
     var q=e.p+e.v*dt
     if blocked(e.p,q,false):e.life=0.
-    elif q.distance_to(p)<.62 and cd[1]<1.81:
-     hp-=7
+    elif q.distance_to(p)<.62 and cd[1]<times[1]-.19:
+     hp-=[7,5,3][gear.equipped[1]-3]
      Input.vibrate_handheld(16,.4)
      e.life=0.
     e.p=q
@@ -291,6 +299,7 @@ func _physics_process(dt):
  if hp<=0:screen("dead")
  elif !alive:screen("upgrade")
 func screen(s):
+ gear.flush()
  if s in ["dead","upgrade","pause"] and kills>record.get_value("stats","best",0):
   record.set_value("stats","best",kills)
   record.save("user://stats.cfg")
@@ -308,6 +317,7 @@ func _input(e):
  if !(e is InputEventScreenTouch or e is InputEventScreenDrag):return
  var p=e.position
  if e is InputEventScreenTouch and e.pressed:
+  if gear.touch(self,p):return
   if state!="play":
    for i in 3:
     if !tile(i).has_point(p):continue
@@ -357,6 +367,9 @@ func label(p,t,n=20,c=Color.WHITE):
  hud.draw_string(ThemeDB.fallback_font,p+Vector2(-300,n*.34),t,HORIZONTAL_ALIGNMENT_CENTER,600,n,c)
 func paint():
  var mid=size*.5
+ if state in ["bag","shop"]:
+  gear.paint(self)
+  return
  if !eco:
   for i in 82:
    var p=Vector2(fmod(i*131.+clock*64,size.x),fmod(i*79.+clock*410,size.y))
@@ -389,6 +402,7 @@ func paint():
  hud.draw_rect(Rect2(72,62,hp*2.1,6),C)
  label(Vector2(mid.x,42),"ONDA  %02d    •    %03d"%[wave,kills],22)
  city.paint(self)
+ gear.overlay(self)
  label(Vector2(size.x-106,42),"II   PAUSA")
  for i in 2:
   var p=origin[i] if sticks[i]>=0 else Vector2(176 if !i else size.x-165,size.y-150)
@@ -402,5 +416,8 @@ func paint():
  for i in [2,3]:
   if cd[i]>times[i]-.4:
    hud.draw_arc(cam.unproject_position(xyz(actors[0].p)),(times[i]-cd[i])*(800 if i==2 else 480),0,TAU,64,C if i==2 else Y,4)
+func _exit_tree():
+ gear.flush()
 func _notification(what):
+ if what==NOTIFICATION_APPLICATION_PAUSED:gear.flush()
  if what==NOTIFICATION_APPLICATION_PAUSED and state=="play":screen("pause")

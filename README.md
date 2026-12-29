@@ -7,3 +7,6 @@ Godot 4.5.1 Mobile, Android ARM64. Arraste à esquerda para andar e à direita p
 Nesta máquina o hook .githooks/pre-commit incrementa a versão em main, assina o APK localmente, testa e inclui shooter.apk no commit. Use git add, git commit e git push na main. Não edite pelo site nem ignore o hook. O GitHub Actions publica o APK, seu SHA-256 e update.json no Releases. No Android toque em ATUALIZAR e autorize a instalação quando solicitado.
 
 Em outra máquina restaure o backup privado de .local/game.jks e .local/pass, configure os caminhos de Godot 4.5.1, JDK 17 e Android SDK 35 em env.sh e ANDROID_JAR e rode git config core.hooksPath .githooks. Nunca publique a chave ou a senha.
+
+## Lojas e mochila
+Cada abate rende 10 CR e cada missão concluída rende 100 CR. Perto de uma fachada, toque em LOJA e escolha a categoria. Toque na linha para comprar e equipar. As lojas compartilham o catálogo. MOCHILA permite alternar armas e armaduras adquiridas. As melhorias acumulam e ficam ativas. O saldo, os itens e a seleção ficam em user://equipamento.cfg no dispositivo. Os bônus de onda e missão duram até o fim da partida.
