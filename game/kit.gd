@@ -71,11 +71,6 @@ func actor(parent,kind):
   part(.31,1.67,0,.24,.14,.59,c,2)
   part(.36,1.5,0,.2,.21,.34,STEEL)
   part(-.16,1.88,0,.18,.055,.38,c)
-  part(.88,1.18,.35,1.28,.29,.27,BLACK)
-  part(.92,1.33,.35,.86,.11,.24,EDGE)
-  part(.86,1.4,.35,.48,.06,.09,c)
-  part(1.62,1.19,.35,.53,.14,.14,STEEL,1,1)
-  part(1.86,1.19,.35,.16,.21,.21,c,1,1)
   # Segmented helmet, ear cups, webbing and instrument pack.
   part(.03,1.91,0,.39,.055,.17,BLACK)
   part(.04,1.944,0,.23,.02,.048,c)
@@ -89,16 +84,24 @@ func actor(parent,kind):
    part(.38,1.05,.49*s,.09,.295,.295,BLACK,1,1)
   for i in 3:
    part(-.55,.99+.11*i,0,.04,.045,.21,c if i==2 else BLACK)
+  if kind==2:
+   part(-.39,1.62,0,.45,.34,1.2,BLACK)
+   for i in 5:part(-.39,1.8,(i-2)*.22,.29,.04,.1,c)
+ var torso=finish(parent,body)
+ var firearm="gun"+str(kind)
+ if !models.has(firearm):
+  part(.88,1.18,.35,1.28,.29,.27,BLACK)
+  part(.92,1.33,.35,.86,.11,.24,EDGE)
+  part(.86,1.4,.35,.48,.06,.09,c)
+  part(1.62,1.19,.35,.53,.14,.14,STEEL,1,1)
+  part(1.86,1.19,.35,.16,.21,.21,c,1,1)
   # Receiver vents, sight rail and muzzle collar.
   part(1.44,1.2,.35,.14,.32,.31,STEEL)
   part(1.71,1.19,.35,.13,.22,.22,BLACK,1,1)
   part(.55,1.43,.35,.18,.17,.19,BLACK)
   part(.49,1.45,.35,.04,.09,.2,c)
   for i in 4:part(1.03+i*.095,1.394,.35,.045,.04,.23,BLACK)
-  if kind==2:
-   part(-.39,1.62,0,.45,.34,1.2,BLACK)
-   for i in 5:part(-.39,1.8,(i-2)*.22,.29,.04,.1,c)
- var torso=finish(parent,body)
+ var weapon=finish(torso,firearm)
  if !models.has("shadow"):
   part(0,.025,0,1.54,.018,1.36,Color("060817"),1)
   part(.2,.04,0,1.05,.04,.98,BLACK,1)
@@ -112,7 +115,7 @@ func actor(parent,kind):
   var foot=finish(parent,"boot")
   foot.position.z=s*.25
   feet.append(foot)
- return [torso,feet[0],feet[1]]
+ return [torso,feet[0],feet[1],weapon]
 func tower(parent,x,z,style):
  var neon=[ICE,PINK,GOLD][style]
  var key="tower"+str(style)
@@ -246,7 +249,6 @@ func citizen(parent,style):
   var coat=[Color("9358d6"),Color("24ba9b"),Color("e3b741")][style]
   part(0,.04,0,.7,.05,.66,BLACK,1)
   for s in [-1,1]:
-   part(.09*s,.36,.14*s,.21,.69,.2,BLACK,1)
    part(0,.89,.33*s,.19,.53,.18,coat,1)
   part(0,.85,0,.49,.78,.55,coat,1)
   part(0,1.32,0,.48,.54,.49,BLACK,2)
@@ -257,17 +259,25 @@ func citizen(parent,style):
   part(.23,.87,0,.05,.57,.06,BLACK)
   part(.21,1.4,0,.09,.085,.38,ICE)
   for s in [-1,1]:part(0,.9,s*.34,.22,.08,.22,EDGE,1)
- return finish(parent,key)
+ var walker=finish(parent,key)
+ for side in [-1,1]:
+  if !models.has("shoe"):
+   part(0,-.28,0,.21,.55,.2,BLACK)
+   part(.045,-.53,0,.31,.15,.21,STEEL)
+  var leg=finish(walker,"shoe")
+  leg.position=Vector3(0,.61,side*.14)
+  leg.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ return walker
 
-func upgrades(torso):
+func upgrades(torso,weapon):
  var pieces=[]
  part(1.08,1.47,.35,.79,.1,.26,PINK)
  part(.93,.93,.35,.37,.35,.26,BLACK)
- pieces.append(finish(torso,"pulso"))
+ pieces.append(finish(weapon,"pulso"))
  part(1.68,1.19,.35,.95,.34,.34,BLACK,1,1)
  part(2.13,1.19,.35,.16,.38,.38,GOLD,1,1)
  part(.88,1.52,.35,.49,.22,.22,GOLD,1,1)
- pieces.append(finish(torso,"orbita"))
+ pieces.append(finish(weapon,"orbita"))
  for s in [-1,1]:
   part(.01,1.42,s*.54,.64,.25,.44,STEEL,2)
   part(.01,1.55,s*.54,.42,.06,.15,ICE)

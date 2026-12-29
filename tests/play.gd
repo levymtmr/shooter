@@ -38,6 +38,7 @@ func run():
  for j in range(1,16):
   if a.actors[j].hp>0:a.hit(a.actors[j],100)
  a._physics_process(.016)
+ for k in 42:a._physics_process(1./60)
  assert(a.state=="upgrade")
  assert(a.gear.credits==120)
  a._input(touch)
@@ -128,6 +129,28 @@ func run():
  saved.path=g.path
  saved.restore()
  assert(saved.credits==320 and saved.equipped==[0,4] and saved.owned.has(7))
+ a.screen("play")
+ a.spawn()
+ a.axis[0]=Vector2.RIGHT
+ a.axis[1]=Vector2.RIGHT
+ a.fire=0.
+ a._physics_process(1./60)
+ assert(a.actors[0].motion.kick>0.)
+ a._physics_process(1./60)
+ assert(a.actors[0].parts[3].rotation.z>0.)
+ assert(a.actors[0].parts[1].position.x!=a.actors[0].parts[2].position.x)
+ for i in 6:a.impacts.blast(Vector3.ZERO,false)
+ a.impacts.tick(.016)
+ assert(a.impacts.mesh.visible_instance_count==256)
+ a.hp=1
+ a.fx("shot",a.actors[0].p,Vector2.ZERO,1.,Vector3.ONE,.8)
+ a._physics_process(1./60)
+ assert(a.ending=="dead")
+ for i in 60:a._physics_process(1./60)
+ assert(a.state=="dead" and a.actors[0].parts[0].rotation.z>1.)
+ touch.position=a.tile(0).get_center()
+ a._input(touch)
+ assert(a.actors[0].motion.fall<0 and a.impacts.mesh.visible_instance_count==0)
  DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
  a.screen("pause")
  a.mixer.music.stop()

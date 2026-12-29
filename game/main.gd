@@ -14,6 +14,10 @@ const OFFSET=Vector3(0,32,20)
 var focus=Vector2.ZERO
 var actors=[]
 var pools={}
+var impacts=preload("res://impacts.gd").new()
+const Motion=preload("res://motion.gd")
+var ending=""
+var finish_time=0.
 var attachments=[]
 var gear=preload("res://gear.gd").new()
 var record=ConfigFile.new()
@@ -71,6 +75,7 @@ func _ready():
  cam.position=Vector3(0,32,20)
  cam.look_at(Vector3.ZERO)
  lighting.setup(self)
+ impacts.setup(self)
  var kit=preload("res://kit.gd").new(lighting)
  kit.district(self)
  city.setup(self,kit)
@@ -86,14 +91,21 @@ func _ready():
   var n=Node3D.new()
   add_child(n)
   var pieces=kit.actor(n,0 if !i else (2 if i%3==0 else 1))
-  actors.append({parts=pieces,goal=Vector2.ZERO,n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
+  actors.append({motion=Motion.new(),parts=pieces,goal=Vector2.ZERO,n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
   n.visible=false
- attachments=kit.upgrades(actors[0].parts[0])
+ attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
  gear.apply(self)
- for k in ["shot","ray","mark","spark"]:
+ var scorch=CylinderMesh.new()
+ scorch.height=1.
+ scorch.radial_segments=10
+ scorch.rings=0
+ scorch.material=StandardMaterial3D.new()
+ scorch.material.albedo_color=Color("090d1a")
+ for k in ["shot","ray","mark"]:
   pools[k]=[]
-  for i in {"shot":64,"ray":32,"mark":80,"spark":25}[k]:
-   var n=box(self,Vector3.ZERO,Vector3.ONE,{"shot":R,"ray":C,"mark":D,"spark":Y}[k],true)
+  for i in {"shot":64,"ray":32,"mark":80}[k]:
+   var n=box(self,Vector3.ZERO,Vector3.ONE,{"shot":R,"ray":C,"mark":D}[k],true)
+   if k=="mark":n.mesh=scorch
    n.visible=false
    pools[k].append({n=n,p=Vector2.ZERO,v=Vector2.ZERO,life=0.})
  add_child(hud)
@@ -124,6 +136,8 @@ func street_cell(p):
   if streets.is_in_boundsv(cell+step) and !streets.is_point_solid(cell+step):return cell+step
  return cell
 func spawn():
+ ending=""
+ impacts.clear()
  focus=Vector2.ZERO
  follow(focus,1.)
  for group in pools.values():
@@ -134,6 +148,9 @@ func spawn():
   var a=actors[i]
   a.p=Vector2.ZERO if !i else Vector2(18 if i%2 else -18,-9+int((i-1)/2)*2.6)
   if i in [1,2,3,4]:a.p=Vector2(10 if i%2 else -10,2 if i<3 else -2)
+  a.motion=Motion.new()
+  for part in a.parts:part.transform=Transform3D.IDENTITY
+  a.n.scale=Vector3.ONE
   a.v=Vector2.ZERO
   a.goal=a.p
   a.hp=(3+wave) if i<=min(15,11+wave) else 0
@@ -141,6 +158,7 @@ func spawn():
   a.n.visible=a.hp>0
   a.n.position=xyz(a.p)
   a.n.rotation.y=PI if a.p.x>0 else 0.
+  a.motion.pose(a,Vector2.ZERO,1./60)
  ammo=gear.capacity()
  cd.fill(0.)
 func fx(k,p,v,life,dims,h):
@@ -165,7 +183,7 @@ func obstruction(p,q,raised):
  return distance
 func blocked(p,q,raised):
  return obstruction(p,q,raised)<INF
-func move(a,v):
+func slide(a,v):
  for step in [Vector2(v.x,0),Vector2(0,v.y)]:
   var q=(a.p+step).clamp(-LIMIT,LIMIT)
   var ok=true
@@ -173,18 +191,23 @@ func move(a,v):
    if w[3].has_point(q):ok=false
   if ok:a.p=q
  a.n.position=xyz(a.p)
- var stride=sin(clock*14.)*minf(1.,v.length()*29.)
- a.parts[1].position.x=.31*stride
- a.parts[2].position.x=-.31*stride
- a.parts[0].position.y=.07*abs(stride)
+func move(a,v,dt):
+ var old=a.p
+ slide(a,v+a.motion.push*dt)
+ a.motion.pose(a,a.p-old,dt)
 func hit(a,damage):
+ if a.hp<=0:return
+ var dir=actors[0].p.direction_to(a.p)
  a.hp-=damage
- fx("spark",a.p,Vector2.ZERO,.1,Vector3.ONE*.7,1.)
+ a.motion.push=dir*minf(7.,2.+damage)
+ impacts.burst(xyz(a.p,1.),xyz(-dir),10 if a.hp>0 else 18)
  if a.hp<=0:
-  a.n.hide()
+  a.motion.fall=0.
+  a.motion.tilt=randf_range(-.4,.4)
+  a.n.rotation.y=-dir.angle()+PI
   kills+=1
   gear.earn(10)
-  fx("mark",a.p,Vector2.ZERO,12.,Vector3(.75,.02,.55),.03)
+  fx("mark",a.p,Vector2.ZERO,8.,Vector3(.87,.012,.52),.022).rotation.y=randf()*PI
 func action(i):
  if cd[i]>0:return
  cd[i]=times[i]
@@ -196,6 +219,7 @@ func action(i):
   0:high=!high
   1:dash=axis[0].normalized() if axis[0].length()>.1 else aim
   2,3:
+   impacts.blast(xyz(actors[0].p),i==2)
    for j in range(1,16):
     var a=actors[j]
     if a.hp>0 and a.p.distance_to(actors[0].p)<(10 if i==2 else 6):
@@ -206,6 +230,18 @@ func _physics_process(dt):
  size=get_viewport().get_visible_rect().size
  hud.queue_redraw()
  if state!="play":return
+ impacts.tick(dt)
+ for body in actors:
+  if body.motion.fall>=0. and body.n.visible:
+   slide(body,body.motion.push*dt)
+   body.motion.push=body.motion.push.move_toward(Vector2.ZERO,dt*18.)
+   body.motion.collapse(body,dt)
+ if ending!="":
+  finish_time-=dt
+  if finish_time<=0.:
+   screen(ending)
+   ending=""
+  return
  frame+=1
  check+=dt
  if check>1.5:
@@ -217,7 +253,7 @@ func _physics_process(dt):
   if i==4 and cd[i]>0 and cd[i]<=dt:ammo=gear.capacity()
   cd[i]=maxf(0.,cd[i]-dt)
  var me=actors[0]
- move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed)*dt)
+ move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed)*dt,dt)
  var p=me.p
  follow(p,dt)
  gear.tick(self,dt)
@@ -229,7 +265,9 @@ func _physics_process(dt):
  me.n.scale.y=1.22 if high else (.64 if near else 1.)
  fire-=dt
  if axis[1].length()>.1:aim=axis[1].normalized()
- me.n.rotation.y=-aim.angle()
+ if axis[1].length()>.1:me.n.rotation.y=-aim.angle()
+ elif axis[0].length()>.1:
+  me.n.rotation.y=lerp_angle(me.n.rotation.y,-axis[0].angle(),1.-exp(-18.*dt))
  if axis[1].length()<=.35 or cd[4]>0:fire=maxf(fire,0.)
  if axis[1].length()>.35 and fire<=0 and cd[4]<=0:
   fire=maxf(-dt,fire)+gear.PERIOD[gear.equipped[0]]
@@ -248,8 +286,16 @@ func _physics_process(dt):
   if stop<dist:
    dist=stop
    target=null
+  me.motion.kick=1.35 if gear.equipped[0]==2 else 1.
+  var muzzle=me.parts[3].to_global(Vector3(2.25 if gear.equipped[0]==2 else 1.96,1.19,.35))
+  impacts.muzzle(muzzle,xyz(aim),true)
+  if stop<INF:impacts.burst(xyz(p+aim*stop,.83 if !high else 1.4),xyz(-aim),7)
   if target!=null:hit(target,power+(3 if gear.equipped[0]==2 else 0))
-  fx("ray",p+aim*dist*.5,Vector2.ZERO,.055,Vector3(dist,.06,.06),1.35 if high else .76).rotation.y=-aim.angle()
+  var end=xyz(p+aim*dist,1.35 if high else .8)
+  var length=muzzle.distance_to(end)
+  if dist>2.:
+   var tracer=fx("ray",p,Vector2.ZERO,.045,Vector3.ONE,0.)
+   tracer.transform=Transform3D(Basis.looking_at(end-muzzle)*Basis.from_scale(Vector3(.052,.052,length)),(end+muzzle)*.5)
  city.tick(self,p,dt)
  var alive=false
  for j in range(1,16):
@@ -267,29 +313,48 @@ func _physics_process(dt):
     a.v=a.p.direction_to(a.goal)*3.5
    else:
     a.v=dir.normalized()*(3.2 if dir.length()>6 else 0.)+dir.normalized().orthogonal()*sin(clock+j)*1.6
-   a.n.rotation.y=-dir.angle()
+   a.n.rotation.y=lerp_angle(a.n.rotation.y,-dir.angle(),.62)
    if !wall and dir.length()<13 and a.wait<=0:
     a.wait=maxf(.95,2.6-wave*.12)+j*.05
+    a.n.rotation.y=-dir.angle()
+    a.motion.kick=1.
+    impacts.muzzle(a.parts[3].to_global(Vector3(1.96,1.19,.35)),xyz(dir.normalized()),false)
     mixer.enemy(dir.length())
     fx("shot",a.p,dir.normalized()*(10 if j%3 else 14),4.,Vector3.ONE*.32,.8)
-  if a.wait<=3.5:move(a,a.v*dt)
+  move(a,a.v*dt if a.wait<=3.5 else Vector2.ZERO,dt)
  for k in pools:
   for e in pools[k]:
    if e.life<=0:continue
    e.life-=dt
    if k=="shot":
     var q=e.p+e.v*dt
-    if blocked(e.p,q,false):e.life=0.
+    if blocked(e.p,q,false):
+     impacts.burst(xyz(e.p,.8),xyz(-e.v.normalized()),5)
+     e.life=0.
     elif q.distance_to(p)<.62 and cd[1]<times[1]-.19:
      mixer.cue("blast",-18.,1.75)
+     me.motion.push=e.v.normalized()*2.6
+     impacts.burst(xyz(p,1.),xyz(-e.v.normalized()),9,impacts.BLUE)
      hp-=[7,5,3][gear.equipped[1]-3]
      Input.vibrate_handheld(16,.4)
      e.life=0.
     e.p=q
     e.n.position=xyz(q,.8)
    if e.life<=0:e.n.hide()
- if hp<=0:screen("dead")
- elif !alive:screen("upgrade")
+ if hp<=0:
+  me.motion.fall=0.
+  me.motion.tilt=.32
+  impacts.burst(xyz(p,.92),Vector3.UP,22,impacts.BLUE)
+  mixer.cue("blast",-10.,.7)
+  ending="dead"
+  finish_time=.94
+ elif !alive:
+  ending="upgrade"
+  finish_time=.64
+ if ending!="":
+  for shot in pools["shot"]:
+   shot.life=0.
+   shot.n.hide()
 func screen(s):
  gear.flush()
  if s in ["dead","upgrade","pause"] and kills>record.get_value("stats","best",0):
@@ -306,6 +371,7 @@ func options():
 func tile(i):
  return Rect2(size*.5+Vector2(-410+i*280,68),Vector2(260,68))
 func _input(e):
+ if ending!="":return
  if !(e is InputEventScreenTouch or e is InputEventScreenDrag):return
  var p=e.position
  if e is InputEventScreenTouch and e.pressed:
@@ -341,6 +407,7 @@ func _input(e):
      if bridge:bridge.launch(Engine.get_singleton("AndroidRuntime").getActivity())
     elif i==2:
      eco=!eco
+     impacts.eco=eco
      lighting.quality(eco)
      get_viewport().scaling_3d_scale=.6 if eco else .75
    return
@@ -414,9 +481,6 @@ func paint():
   hud.draw_circle(p,42,Color("0a1428b5"))
   hud.draw_arc(p,42,0,TAU*(1.-cd[i]/maxf(.1,times[i])),40,Y if !i and high else C,3)
   label(p,buttons[i] if !cd[i] else "%.1f"%cd[i],17)
- for i in [2,3]:
-  if cd[i]>times[i]-.4:
-   hud.draw_arc(cam.unproject_position(xyz(actors[0].p)),(times[i]-cd[i])*(800 if i==2 else 480),0,TAU,64,C if i==2 else Y,4)
 func _exit_tree():
  gear.flush()
 func _notification(what):

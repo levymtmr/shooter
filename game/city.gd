@@ -69,7 +69,11 @@ func animate(dt,player):
   var person=people[i]
   var t=elapsed*1.42+int(i/4)*16.+i%4*3.
   var x=pingpong(t,96.)-48.
-  person.position=Vector3(x,.06*abs(sin(t*4.)),[-17.45,18.4,-5.32,5.32][i%4])
+  var step=sin(t*5.2)
+  person.get_child(0).rotation.z=.47*step
+  person.get_child(1).rotation.z=-.47*step
+  person.rotation.x=.04*step
+  person.position=Vector3(x,.032*abs(step),[-17.45,18.4,-5.32,5.32][i%4])
   person.rotation.y=0. if fposmod(t,192.)<96. else PI
 
 func tick(world,p,dt):

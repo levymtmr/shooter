@@ -1,0 +1,129 @@
+extends RefCounted
+# Compact active particles into a single dynamic draw, without per-hit nodes.
+const CAP=256
+const HOT=Color(3.8,1.48,.18)
+const BLUE=Color(.12,2.9,3.6)
+var mesh=MultiMesh.new()
+var particles=[]
+var cursor=0
+var lamp=OmniLight3D.new()
+var pulse=0.
+var eco=false
+var ring=MeshInstance3D.new()
+var age=1.
+var radius=6.
+
+func setup(world):
+ var cloud=MultiMeshInstance3D.new()
+ mesh.transform_format=MultiMesh.TRANSFORM_3D
+ mesh.use_colors=true
+ mesh.instance_count=CAP
+ mesh.visible_instance_count=0
+ var shard=SphereMesh.new()
+ shard.radial_segments=6
+ shard.rings=2
+ mesh.mesh=shard
+ mesh.custom_aabb=AABB(Vector3(-65,-2,-45),Vector3(130,20,90))
+ cloud.multimesh=mesh
+ cloud.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var mat=StandardMaterial3D.new()
+ mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat.vertex_color_use_as_albedo=true
+ cloud.material_override=mat
+ world.add_child(cloud)
+ for i in CAP:
+  particles.append({p=Vector3.ZERO,v=Vector3.ZERO,t=0.,life=0.,color=HOT,width=.05})
+ lamp.omni_range=6.
+ lamp.shadow_enabled=false
+ world.add_child(lamp)
+ var torus=TorusMesh.new()
+ torus.rings=64
+ torus.ring_segments=6
+ torus.inner_radius=.97
+ torus.outer_radius=1.
+ ring.mesh=torus
+ ring.material_override=mat.duplicate()
+ ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ world.add_child(ring)
+ clear()
+
+func clear():
+ for b in particles:b.t=0.
+ mesh.visible_instance_count=0
+ pulse=0.
+ lamp.hide()
+ age=1.
+ ring.hide()
+
+func emit(p,v,time,color,width):
+ var b=particles[cursor]
+ cursor=(cursor+1)%CAP
+ b.p=p
+ b.v=v
+ b.life=time
+ b.t=time
+ b.color=color
+ b.width=width
+
+func flash(p,color,energy):
+ if eco or energy< pulse:return
+ lamp.position=p
+ lamp.light_color=color
+ lamp.show()
+ pulse=energy
+
+func burst(p,dir,count,color=HOT):
+ for i in range(maxi(2,count/2) if eco else count):
+  var v=Vector3(randf_range(-1,1),randf_range(.05,1.3),randf_range(-1,1))
+  v=(v+dir*.55).normalized()*randf_range(3.,10.)
+  emit(p,v,randf_range(.17,.56),color,randf_range(.028,.071))
+
+func muzzle(p,dir,player):
+ var col=BLUE if player else HOT
+ emit(p,dir*3.,.065,col,.21)
+ burst(p,dir,4 if player else 2,col)
+ if player:flash(p,Color("52eaff"),2.8)
+
+func blast(p,emp):
+ age=0.
+ radius=10. if emp else 6.
+ ring.position=p+Vector3.UP*.15
+ ring.material_override.albedo_color=Color("34ebff") if emp else Color("ff9734")
+ ring.show()
+ var col=BLUE if emp else HOT
+ flash(p+Vector3.UP*1.7,ring.material_override.albedo_color,14.)
+ for i in (24 if eco else 48):
+  var angle=TAU*i/(24 if eco else 48)
+  var d=Vector3(cos(angle),0,sin(angle))
+  emit(p+d*.7+Vector3.UP*.35,d*randf_range(6.,radius*2.6)+Vector3.UP*randf_range(1.,6.),randf_range(.26,.63),col,.065)
+  if !emp and i%2==0:
+   emit(p+d*randf_range(.42,1.2)+Vector3.UP*.4,d*randf_range(3.,11.)+Vector3.UP*randf_range(1.,8.),randf_range(.19,.42),Color(3.,randf_range(.16,.92),.028),randf_range(.18,.54))
+
+func tick(dt):
+ if pulse>0.:
+  pulse=maxf(0.,pulse-65.*dt)
+  lamp.light_energy=pulse
+  lamp.visible=pulse>0. and !eco
+ if age<.42:
+  age+=dt
+  var r=maxf(.05,radius*(1.-pow(1.-minf(age/.42,1.),2.)))
+  ring.scale=Vector3(r,2.,r)
+  ring.visible=age<.42
+ var active=0
+ for b in particles:
+  if b.t<=0.:continue
+  b.t-=dt
+  if b.t<=0.:continue
+  b.v.y-=19.*dt
+  b.p+=b.v*dt
+  if b.p.y<.055:
+   b.p.y=.055
+   b.v*=Vector3(.65,-.39,.65)
+  var f=b.t/b.life
+  var w=b.width*(.3+.7*f)
+  var basis=Basis.looking_at(b.v.normalized(),Vector3.RIGHT if abs(b.v.normalized().y)>.98 else Vector3.UP)
+  basis=basis*Basis.from_scale(Vector3(w,w,w+b.v.length()*.038*f))
+  mesh.set_instance_transform(active,Transform3D(basis,b.p))
+  mesh.set_instance_color(active,b.color*(.16+.84*f))
+  active+=1
+ mesh.visible_instance_count=active
