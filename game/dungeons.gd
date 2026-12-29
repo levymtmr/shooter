@@ -1,0 +1,277 @@
+extends RefCounted
+const GATES=[Vector2(-7,0),Vector2(7,0)]
+const NAMES=["FUNDIÇÃO","NÚCLEO"]
+const COLORS=[Color("ffae42"),Color("56faff")]
+const BOUNDS=Vector2(16,11)
+var index=-1
+var city_nodes=[]
+var city_walls=[]
+var city_grid
+var rooms=[]
+var arrival=Vector2.ZERO
+var base_power=1
+var base_speed=6.
+var elapsed=0.
+var boss_hp=0
+var boss_name=""
+var specter
+
+func setup(w,kit,start):
+ for i in 2:
+  var pos=GATES[i]
+  var c=kit.GOLD if i==0 else kit.ICE
+  for j in 16:
+   var d=Vector2.from_angle(j*TAU/16)*1.32
+   kit.part(pos.x+d.x,.04,d.y,.27,.06,.27,c)
+  kit.finish(w,"portal"+str(i))
+  var signpost=Label3D.new()
+  signpost.text="▼ "+NAMES[i]
+  signpost.modulate=COLORS[i]
+  signpost.font_size=52
+  signpost.pixel_size=.011
+  signpost.position=w.xyz(pos+Vector2(0,-1.85),.15)
+  signpost.rotation.x=-PI/2
+  w.add_child(signpost)
+ for j in range(start,w.get_child_count()):city_nodes.append(w.get_child(j))
+ city_walls=w.walls
+ city_grid=w.streets
+ for i in 2:
+  w.walls=[]
+  var color=kit.GOLD if i==0 else kit.ICE
+  for side in [-1,1]:
+   kit.part(side*17,.7,0,1,1.4,24,kit.STEEL)
+   kit.part(side*16.55,1.45,0,.16,.11,24,color)
+   kit.part(0,.66,side*12,35,1.32,1,kit.BLACK)
+   kit.part(0,1.37,side*11.6,35,.07,.14,color)
+   for j in range(-8,9):
+    kit.part(j*2,.02,side*10.6,1.33,.02,.13,color)
+    kit.part(j*2,.88,side*12,1.85,.66,1.1,kit.STEEL)
+   for t in [-1,1]:
+    var p=Vector2(side*(6 if !i else 9),t*(4 if !i else 5))
+    var dims=Vector2(5,1) if !i else Vector2(1,5)
+    cover(w,kit,p,dims,false,color)
+    cover(w,kit,Vector2(11*side,6*t) if !i else Vector2(4*side,3*t),Vector2(2,2),true,color)
+  if i:
+   for side in [-1,1]:cover(w,kit,Vector2(0,side*7),Vector2(5,1),false,color)
+  else:
+   for side in [-1,1]:cover(w,kit,Vector2(side*11,0),Vector2(1,4),false,color)
+  var node=kit.finish(w,"room"+str(i))
+  node.hide()
+  var grid=AStarGrid2D.new()
+  grid.region=Rect2i(-16,-11,33,23)
+  grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+  grid.update()
+  for x in range(-16,17):
+   for y in range(-11,12):
+    for wall in w.walls:
+     if wall[3].has_point(Vector2(x,y)):grid.set_point_solid(Vector2i(x,y))
+  rooms.append({node=node,walls=w.walls,grid=grid})
+ w.walls=city_walls
+
+func cover(w,k,p,d,tall,c):
+ w.obstacle(p,d,tall)
+ var h=2.35 if tall else .93
+ k.part(p.x,h/2,p.y,d.x,h,d.y,k.STEEL)
+ k.part(p.x,h,p.y,d.x*.97,.09,d.y*.97,k.BLACK)
+ if tall:
+  k.part(p.x,h+.12,p.y,1.65,.18,1.65,k.EDGE,1)
+  k.part(p.x,h+.24,p.y,1.22,.1,1.22,c,1)
+  k.part(p.x,h+.33,p.y,.87,.12,.87,k.BLACK,1)
+ else:
+  for j in range(-2,3):
+   var q=p+Vector2(j*d.x*.18,j*d.y*.18)
+   k.part(q.x,h+.09,q.y,.48,.07,.28,c)
+
+func switch(w,id):
+ if id>=0:
+  arrival=w.actors[0].p
+  base_power=w.power
+  base_speed=w.speed
+ else:
+  w.power=base_power
+  w.speed=base_speed
+ index=id
+ w.lighting.floor_mat.set_shader_parameter("room",id)
+ for n in city_nodes:n.visible=id<0
+ for i in 2:rooms[i].node.visible=i==id
+ w.walls=city_walls if id<0 else rooms[id].walls
+ w.streets=city_grid if id<0 else rooms[id].grid
+ w.limit=w.LIMIT if id<0 else BOUNDS
+ w.gear.nearby=""
+ w.wave=1
+ w.hp=100
+ w.spawn()
+ w.screen("play")
+
+func gate(p):
+ for i in 2:
+  if GATES[i].distance_to(p)<2.3:return i
+ return -1
+
+func position(i):
+ if !i:return arrival if index<0 else Vector2.ZERO
+ if i==15:return Vector2(-8,0)
+ return Vector2(14 if i%2 else -14,-9+int((i-1)/2)*3)
+
+func configure(w,a,i):
+ a.role=["guard","left","right","sniper","heavy"][(i-1)%5] if i else "player"
+ a.mode="advance"
+ a.cover_id=-1
+ a.stun=0.
+ a.hp=1 if !i else 0
+ if index<0 or !i:return
+ var boss=w.wave%5==0
+ if i==15 and boss:
+  a.role="boss"
+  boss_hp=36+8*w.wave
+  boss_name=["TITÃ","ESPECTRO"][posmod(index+int(w.wave/5)-1,2)]
+  a.hp=boss_hp
+  specter.visible=boss_name=="ESPECTRO"
+  a.n.scale=Vector3.ONE*(1.42 if specter.visible else 1.64)
+ elif i<=mini(14,7+w.wave+index*2)-(4 if boss else 0):
+  a.hp=3+w.wave+(4 if a.role=="heavy" else 0)
+  if a.role=="heavy":a.n.scale=Vector3.ONE*1.17
+  if a.role=="sniper":a.n.scale=Vector3(.88,1.12,.88)
+ a.wait=1.15+float(i%3)*.33
+
+func back(mid):
+ return Rect2(mid+Vector2(-152,-246),Vector2(304,62))
+
+func paint(w):
+ var mid=w.size*.5
+ if index<0:
+  for i in 2:
+   var center=Vector2(175,163)+GATES[i]*2.2
+   w.hud.draw_rect(Rect2(center-Vector2(5,5),Vector2(10,10)),COLORS[i])
+  var id=gate(w.actors[0].p)
+  if id>=0:
+   var rect=w.gear.shop(w)
+   w.hud.draw_rect(rect,COLORS[id])
+   w.label(rect.get_center(),"ENTRAR  /  "+NAMES[id],18,w.D)
+  return
+ var center=Vector2(175,166)
+ var scale=6.6
+ w.hud.draw_rect(Rect2(60,87,230,158),Color("091226ed"))
+ for wall in w.walls:
+  w.hud.draw_rect(Rect2(center+wall[0].position*scale,wall[0].size*scale),Color("526984") if wall[1] else COLORS[index])
+ for a in w.actors:
+  if a.hp<=0:continue
+  w.hud.draw_circle(center+a.p*scale,6 if a.role=="boss" else 3.6,Color.WHITE if a.role=="player" else w.R)
+ w.label(Vector2(175,262),NAMES[index],17,COLORS[index])
+ var boss=w.actors[15]
+ if boss.hp>0:
+  w.hud.draw_rect(Rect2(mid.x-170,w.size.y-65,340,39),w.D)
+  w.hud.draw_rect(Rect2(mid.x-170,w.size.y-32,340.*boss.hp/boss_hp,6),w.R)
+  w.label(Vector2(mid.x,w.size.y-49),boss_name+"   "+str(boss.hp),18)
+
+# Choose the protected side of an unoccupied barricade.
+func shelter(w,a,p):
+ var best=INF
+ var spot=a.p
+ a.cover_id=-1
+ for k in w.walls.size():
+  var wall=w.walls[k]
+  if wall[1]:continue
+  var r=wall[0]
+  var axis=Vector2.DOWN if r.size.x>r.size.y else Vector2.RIGHT
+  var delta=(r.get_center()-p).dot(axis)
+  if absf(delta)<1.5:continue
+  var dest=r.get_center()+axis*signf(delta)*1.42
+  var cost=a.p.distance_to(dest)+absf(dest.distance_to(p)-8.)*.5
+  if cost>=best or w.blocked(dest,p,true):continue
+  var taken=false
+  for b in w.actors:
+   if b.hp>0 and b.cover_id==k:taken=true
+  if !taken:
+   best=cost
+   spot=dest
+   a.cover_id=k
+ return spot
+
+func decide(w,a,j,p):
+ var delta=p-a.p
+ var dist=delta.length()
+ var unit=delta.normalized()
+ var dest=p
+ var pace=3.2
+ var raised=false
+ var blocked=w.blocked(a.p,p,false)
+ var cycle=fposmod(elapsed,4.6)
+ var assault=cycle>=2.6
+ var role=a.role
+ a.mode="advance"
+ if role=="guard" or role=="sniper":
+  if w.frame%15==j%15 or a.cover_id<0:
+   a.shelter=shelter(w,a,p)
+  if a.cover_id>=0:
+   dest=a.shelter
+   a.mode="cover"
+   if a.p.distance_to(dest)<.63:
+    dest=a.p
+    if !assault and cycle<1.8:
+     a.mode="hide"
+    else:
+     a.mode="peek"
+     raised=true
+  elif !blocked and dist<10.:dest=a.p
+ elif role in ["left","right"]:
+  pace=4.6
+  if !assault:
+   var side=1. if role=="left" else -1.
+   dest=(p+w.aim.orthogonal()*side*(6.+j%3)-w.aim*2.).clamp(-BOUNDS,BOUNDS)
+   a.mode="flank"
+  elif !blocked and dist<4.:dest=a.p
+ elif role=="heavy":
+  pace=2.15
+  if !blocked and dist<6.:dest=a.p
+ else:
+  pace=2.6 if boss_name=="TITÃ" else 4.15
+  raised=true
+  if !w.blocked(a.p,p,true) and dist<7.:dest=a.p
+ var hiding=a.mode=="hide"
+ a.n.scale.y=.58 if hiding else (1.19 if raised and role!="boss" else 1.)*a.n.scale.x
+ a.n.rotation.y=lerp_angle(a.n.rotation.y,-delta.angle(),.55)
+ var waypoint=w.street_cell(dest)
+ if w.streets.is_point_solid(waypoint):dest=p
+ # Stagger path queries across 15 physics ticks.
+ if a.p.distance_to(dest)<.32:
+  a.v=Vector2.ZERO
+ else:
+  if w.frame%15==j%15 or a.goal.distance_to(a.p)<.26:
+   var path=w.streets.get_point_path(w.street_cell(a.p),w.street_cell(dest))
+   a.goal=path[1] if path.size()>1 else dest
+  a.v=a.p.direction_to(a.goal)*pace
+ for other in w.actors:
+  if other.hp<=0 or other.n==a.n:continue
+  var gap=a.p-other.p
+  if gap.length_squared()<1.25:a.v+=gap.normalized()*1.9
+ if hiding or a.wait>0. or dist>(18. if role=="sniper" else 14.):return
+ if w.blocked(a.p,p,raised):return
+ if !assault and role in ["left","right"] and dist>4.:return
+ # Shared attack window, with small offsets inside each squad.
+ var spread=0
+ var velocity=10.
+ a.wait=1.85+j%3*.14
+ match role:
+  "boss":
+   spread=3 if boss_name=="TITÃ" else 2
+   velocity=12. if boss_name=="TITÃ" else 16.
+   a.wait=1.35 if a.hp>boss_hp*.5 else .88
+  "heavy":
+   spread=1
+   a.wait=2.8
+  "sniper":
+   velocity=19.
+   a.wait=2.55
+  "left","right":
+   a.wait=1.32
+ a.n.rotation.y=-delta.angle()
+ a.motion.kick=1.
+ w.impacts.muzzle(a.parts[3].to_global(Vector3(1.96,1.19,.35)),w.xyz(unit),false)
+ w.mixer.enemy(dist)
+ for k in range(-spread,spread+1):
+  var shot_dir=unit.rotated(k*.20)
+  if role=="boss" and boss_name=="ESPECTRO":
+   var lead=(delta+w.axis[0]*minf(6.,w.speed)*dist/velocity).normalized()
+   shot_dir=lead.rotated(k*.13)
+  w.fx("shot",a.p,shot_dir*velocity,3.,Vector3.ONE*(.47 if role=="boss" else .32),1.35 if raised else .8)

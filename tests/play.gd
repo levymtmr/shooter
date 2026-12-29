@@ -29,6 +29,14 @@ func run():
  assert(a.state=="play")
  assert(a.blocked(Vector2(6,0),Vector2(6,5.5),false))
  assert(!a.blocked(Vector2(6,0),Vector2(6,5.5),true))
+ for i in 180:a._physics_process(1./60)
+ assert(a.dungeon.index<0 and a.state=="play")
+ for i in range(1,16):assert(!a.actors[i].n.visible and a.actors[i].hp==0)
+ a.actors[0].p=a.dungeon.GATES[0]
+ touch.position=a.gear.shop(a).get_center()
+ a._input(touch)
+ assert(a.dungeon.index==0 and a.actors[1].hp>0)
+ touch.position=a.tile(0).get_center()
  a.axis[1]=Vector2.RIGHT
  for i in 600:
   a.hp=100
@@ -40,10 +48,15 @@ func run():
  a._physics_process(.016)
  for k in 42:a._physics_process(1./60)
  assert(a.state=="upgrade")
- assert(a.gear.credits==120)
+ assert(a.gear.credits==80)
  a._input(touch)
  assert(a.wave==2)
- assert(a.blocked(Vector2(11,0),Vector2(11,20),true))
+ a.screen("pause")
+ touch.position=a.dungeon.back(a.size*.5).get_center()
+ a._input(touch)
+ assert(a.dungeon.index==-1 and a.actors[0].p==a.dungeon.GATES[0])
+ a.actors[0].p=Vector2.ZERO
+ touch.position=a.tile(0).get_center()
  a.axis[1]=Vector2.ZERO
  a.axis[0]=Vector2.RIGHT
  for i in 300:
@@ -111,6 +124,7 @@ func run():
  g.select(a,8)
  a.spawn()
  assert(a.ammo==45 and a.times[1]==1.4)
+ a.dungeon.switch(a,1)
  a.hp=100
  a.fx("shot",Vector2.ZERO,Vector2.ZERO,1.,Vector3.ONE,.8)
  a.screen("play")
@@ -151,6 +165,43 @@ func run():
  touch.position=a.tile(0).get_center()
  a._input(touch)
  assert(a.actors[0].motion.fall<0 and a.impacts.mesh.visible_instance_count==0)
+ for room in 2:
+  a.dungeon.switch(a,room)
+  for wave in [4,5,6,10]:
+   a.wave=wave
+   a.spawn()
+   assert((a.actors[15].hp>0)==(wave%5==0))
+   var modes={}
+   var fire_count=0
+   for j in 390:
+    a.hp=100
+    a._physics_process(1./60)
+    for b in a.actors:
+     if b.hp>0 and b.role!="player":
+      modes[b.mode]=true
+      if b.motion.kick>.8:fire_count+=1
+   print(room," ",wave," ",modes," ",fire_count)
+   assert(modes.has("flank") and modes.has("hide") and modes.has("peek") and fire_count>0)
+  a.dungeon.switch(a,-1)
+  assert(a.actors[15].hp==0 and !a.actors[15].n.visible)
+ # Exercise the real wave transition and both exits, not just direct spawns.
+ for room in 2:
+  a.actors[0].p=a.dungeon.GATES[room]
+  touch.position=g.shop(a).get_center()
+  a._input(touch)
+  assert(a.dungeon.index==room)
+  for level in range(1,11):
+   assert(a.wave==level)
+   assert((a.actors[15].hp>0)==(level%5==0))
+   for j in range(1,16):
+    if a.actors[j].hp>0:a.hit(a.actors[j],1000)
+   for frame in 42:a._physics_process(1./60)
+   assert(a.state=="upgrade")
+   touch.position=a.tile(0).get_center() if level<10 else a.dungeon.back(mid).get_center()
+   a._input(touch)
+  assert(a.dungeon.index==-1 and a.state=="play")
+  assert(a.power==1 and a.actors[0].p==a.dungeon.GATES[room])
+  for j in range(1,16):assert(!a.actors[j].n.visible)
  DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
  a.screen("pause")
  a.mixer.music.stop()

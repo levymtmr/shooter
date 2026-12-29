@@ -13,3 +13,8 @@ Cada abate rende 10 CR e cada missão concluída rende 100 CR. Perto de uma fach
 
 ## Áudio
 O botão abaixo do menu principal e da pausa alterna entre música com efeitos, só efeitos e silêncio. A seleção fica salva no dispositivo. A trilha instrumental e a ambiência de chuva e trânsito tocam em loop. Os efeitos de combate usam dez canais reutilizáveis.
+
+## Dungeons
+A cidade mantém missões, pedestres e lojas, sem ondas nem inimigos. A partir do centro, caminhe até o círculo âmbar à esquerda (Fundição) ou azul à direita (Núcleo) e toque em ENTRAR. Cada incursão começa na onda 1. Use ALTA para atingir guardas atrás das muretas. Os flanqueadores verdes convergem pelos lados, os atiradores roxos disparam de longe e os pesados usam tiros em leque.
+
+A cada quinta onda, Titã e Espectro se alternam. Titã usa uma salva larga e Espectro antecipa o movimento do jogador. Ambos aceleram os ataques abaixo de metade da vida. Cada chefe rende 150 CR. Volte à cidade pela pausa ou entre ondas. Bônus de onda duram só na incursão. Créditos e equipamentos permanecem na mochila.

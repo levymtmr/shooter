@@ -51,8 +51,8 @@ func finish(parent,key):
  parent.add_child(node)
  return node
 func actor(parent,kind):
- var c=[ICE,PINK,GOLD][kind]
- var armor=[Color("8eafbf"),Color("91394e"),Color("d88031")][kind]
+ var c=[ICE,PINK,GOLD,Color("50ffa6"),Color("bf6eff"),GOLD][kind]
+ var armor=[Color("8eafbf"),Color("91394e"),Color("d88031"),Color("098765"),Color("9151bf"),Color("c93439")][kind]
  var body="body"+str(kind)
  if !models.has(body):
   part(0,.86,0,.67,.73,.77,BLACK,2)
@@ -84,7 +84,14 @@ func actor(parent,kind):
    part(.38,1.05,.49*s,.09,.295,.295,BLACK,1,1)
   for i in 3:
    part(-.55,.99+.11*i,0,.04,.045,.21,c if i==2 else BLACK)
-  if kind==2:
+  if kind==4:
+   part(1.85,1.18,.35,1.2,.13,.13,EDGE)
+   part(.9,1.55,.35,.49,.25,.25,BLACK,1,1)
+  if kind==5:
+   for signum in [-1,1]:
+    part(-.12,1.47,signum*.69,.94,.45,.53,STEEL)
+    part(-.12,1.72,signum*.69,.81,.09,.38,PINK)
+  if kind in [2,5]:
    part(-.39,1.62,0,.45,.34,1.2,BLACK)
    for i in 5:part(-.39,1.8,(i-2)*.22,.29,.04,.1,c)
  var torso=finish(parent,body)

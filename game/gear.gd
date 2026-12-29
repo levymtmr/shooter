@@ -63,6 +63,7 @@ func tick(w,dt):
   delay-=dt
   if delay<=0:flush()
  nearby=""
+ if w.dungeon.index>=0:return
  var p=w.actors[0].p
  for block in w.blocks:
   if p.distance_squared_to(block[1]+Vector2(0,6.25))<6.25:

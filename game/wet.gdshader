@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear;
+uniform int room = -1;
 void fragment(){
  vec2 p=(UV-.5)*vec2(148.,94.);
  vec2 a=abs(p);
@@ -11,6 +12,22 @@ void fragment(){
  float wet=smoothstep(.47,.64,n+.13*(grit-.5));
  float seam=smoothstep(.48,.5,max(f.x,f.y));
  vec3 base=vec3(.029,.049,.084)*(.25+n+grit*.55)*(1.-.77*seam);
+ vec3 lights;
+ float ao=1.;
+ if(room>=0){
+  bool forge=room==0;
+  vec3 tint=forge?vec3(1.,.22,.022):vec3(.01,.58,.94);
+  float r=forge?max(a.x,a.y):length(p);
+  float edge=abs(fract(r*.20)-.5);
+  float stripe=smoothstep(.476,.489,edge);
+  float grate=step(abs((forge?a.x:a.y)-6.),.71);
+  base*=mix(vec3(.38,.44,.58),tint,.14);
+  base*=1.-grate*.78*step(.54,fract((forge?p.y:p.x)*3.));
+  float lines=step(abs(a.y-9.),.23)*step(.5,fract((p.x+p.y)*1.24));
+  base+=tint*(.21*lines+.085*stripe);
+  lights=tint*(stripe*.95+.14/(.12+abs(r-6.))+.28*grate);
+  if(a.x>17.||a.y>12.){base*=.08;lights=vec3(0.);}
+ }else{
  vec2 block=vec2(clamp(round((a.x-11.)/16.),0.,2.),step(18.,a.y));
  vec2 local=a-vec2(11.)-block*vec2(16.,14.);
  vec2 edge=max(abs(local)-vec2(5.5,5.),vec2(0.));
@@ -28,8 +45,9 @@ void fragment(){
  float reflection=(.54+.57/(1.+200.*streak*streak))/(1.+.19*dist*dist);
  vec2 delta=a-vec2(6.+16.*clamp(round((a.x-6.)/16.),0.,2.),4.);
  float pool=1./(1.+dot(delta*vec2(.43,1.),delta*vec2(.43,1.)));
- vec3 lights=neon*reflection+vec3(.01,.36,.45)*pool;
- float ao=.15+.85*smoothstep(0.,.85,min(length(max(abs(delta)-vec2(2.5,.52),vec2(0.))),dist));
+ lights=neon*reflection+vec3(.01,.36,.45)*pool;
+ ao=.15+.85*smoothstep(0.,.85,min(length(max(abs(delta)-vec2(2.5,.52),vec2(0.))),dist));
+ }
  ALBEDO=base*.84;
  AO=ao;
  ROUGHNESS=mix(.78,.16,wet)*(1.-.15*seam);

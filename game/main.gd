@@ -11,6 +11,8 @@ var city=preload("res://city.gd").new()
 var streets=AStarGrid2D.new()
 const LIMIT=Vector2(51,33)
 const OFFSET=Vector3(0,32,20)
+var dungeon=preload("res://dungeons.gd").new()
+var limit=LIMIT
 var focus=Vector2.ZERO
 var actors=[]
 var pools={}
@@ -77,6 +79,7 @@ func _ready():
  lighting.setup(self)
  impacts.setup(self)
  var kit=preload("res://kit.gd").new(lighting)
+ var start=get_child_count()
  kit.district(self)
  city.setup(self,kit)
  streets.region=Rect2i(-51,-33,103,67)
@@ -87,12 +90,18 @@ func _ready():
   for x in range(ceili(r.position.x),floori(r.end.x)+1):
    for z in range(ceili(r.position.y),floori(r.end.y)+1):
     streets.set_point_solid(Vector2i(x,z))
+ dungeon.setup(self,kit,start)
  for i in 16:
   var n=Node3D.new()
   add_child(n)
-  var pieces=kit.actor(n,0 if !i else (2 if i%3==0 else 1))
+  var pieces=kit.actor(n,0 if !i else ([1,3,3,4,2][(i-1)%5] if i<15 else 5))
   actors.append({motion=Motion.new(),parts=pieces,goal=Vector2.ZERO,n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
   n.visible=false
+ for side in [-1,1]:
+  kit.part(-.3,1.88,side*.83,.38,.96,.15,kit.ICE)
+  kit.part(-.28,1.95,side*.61,.4,.5,.14,kit.STEEL)
+ kit.part(.16,1.96,0,.6,.14,.7,kit.ICE)
+ dungeon.specter=kit.finish(actors[15].parts[0],"specter")
  attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
  gear.apply(self)
  var scorch=CylinderMesh.new()
@@ -116,9 +125,16 @@ func obstacle(p,d,tall):
  var rect=Rect2(p-d/2,d)
  walls.append([rect,tall,AABB(xyz(rect.position,-1),xyz(d,2)),rect.grow(.53)])
 func follow(p,dt):
- lighting.update(self,p)
+ if dungeon.index>=0:
+  for i in 2:
+   var lamp=lighting.lamps[i]
+   lamp.position=Vector3(-6 if i==0 else 6,3,0)
+   lamp.light_color=dungeon.COLORS[dungeon.index]
+   lamp.light_energy=3.
+ else:lighting.update(self,p)
  focus=focus.lerp(p,1.-exp(-10.*dt))
  cam.position=OFFSET+xyz(focus,.65)
+ if dungeon.index>=0:return
  for b in blocks:
   var rel=b[1]-p
   var cut=abs(rel.x)<6.45 and rel.y>5. and rel.y<7.+b[2]*.625
@@ -138,7 +154,8 @@ func street_cell(p):
 func spawn():
  ending=""
  impacts.clear()
- focus=Vector2.ZERO
+ dungeon.elapsed=0.
+ focus=dungeon.position(0)
  follow(focus,1.)
  for group in pools.values():
   for e in group:
@@ -146,15 +163,14 @@ func spawn():
    e.n.hide()
  for i in actors.size():
   var a=actors[i]
-  a.p=Vector2.ZERO if !i else Vector2(18 if i%2 else -18,-9+int((i-1)/2)*2.6)
-  if i in [1,2,3,4]:a.p=Vector2(10 if i%2 else -10,2 if i<3 else -2)
+  a.p=dungeon.position(i)
+  a.shelter=a.p
   a.motion=Motion.new()
   for part in a.parts:part.transform=Transform3D.IDENTITY
   a.n.scale=Vector3.ONE
   a.v=Vector2.ZERO
   a.goal=a.p
-  a.hp=(3+wave) if i<=min(15,11+wave) else 0
-  a.wait=1.+i*.12
+  dungeon.configure(self,a,i)
   a.n.visible=a.hp>0
   a.n.position=xyz(a.p)
   a.n.rotation.y=PI if a.p.x>0 else 0.
@@ -185,7 +201,7 @@ func blocked(p,q,raised):
  return obstruction(p,q,raised)<INF
 func slide(a,v):
  for step in [Vector2(v.x,0),Vector2(0,v.y)]:
-  var q=(a.p+step).clamp(-LIMIT,LIMIT)
+  var q=(a.p+step).clamp(-limit,limit)
   var ok=true
   for w in walls:
    if w[3].has_point(q):ok=false
@@ -206,7 +222,10 @@ func hit(a,damage):
   a.motion.tilt=randf_range(-.4,.4)
   a.n.rotation.y=-dir.angle()+PI
   kills+=1
-  gear.earn(10)
+  gear.earn(150 if a.role=="boss" else 10)
+  if a.role=="boss":
+   impacts.blast(xyz(a.p),false)
+   mixer.cue("blast",-8.,.72)
   fx("mark",a.p,Vector2.ZERO,8.,Vector3(.87,.012,.52),.022).rotation.y=randf()*PI
 func action(i):
  if cd[i]>0:return
@@ -223,7 +242,7 @@ func action(i):
    for j in range(1,16):
     var a=actors[j]
     if a.hp>0 and a.p.distance_to(actors[0].p)<(10 if i==2 else 6):
-     if i==2:a.wait=4.
+     if i==2:a.stun=2.5
      hit(a,1 if i==2 else 8)
 func _physics_process(dt):
  clock+=dt
@@ -279,7 +298,7 @@ func _physics_process(dt):
   for j in range(1,16):
    var a=actors[j]
    var delta=a.p-p
-   if a.hp>0 and delta.dot(aim)>0 and abs(delta.cross(aim))<.82 and delta.length()<dist:
+   if a.hp>0 and delta.dot(aim)>0 and abs(delta.cross(aim))<.82*a.n.scale.x and delta.length()<dist:
     dist=delta.length()
     target=a
   var stop=obstruction(p,p+aim*dist,high)
@@ -296,39 +315,30 @@ func _physics_process(dt):
   if dist>2.:
    var tracer=fx("ray",p,Vector2.ZERO,.045,Vector3.ONE,0.)
    tracer.transform=Transform3D(Basis.looking_at(end-muzzle)*Basis.from_scale(Vector3(.052,.052,length)),(end+muzzle)*.5)
- city.tick(self,p,dt)
+ if dungeon.index<0:
+  city.tick(self,p,dt)
+  for ray in pools["ray"]:
+   if ray.life>0.:
+    ray.life-=dt
+    if ray.life<=0.:ray.n.hide()
+  return
+ dungeon.elapsed+=dt
  var alive=false
  for j in range(1,16):
   var a=actors[j]
   if a.hp<=0:continue
   alive=true
   a.wait-=dt
-  var dir=p-a.p
-  if j%3==frame%3:
-   var wall=blocked(a.p,p,false)
-   if wall:
-    if j%15==frame%15 or a.goal.distance_to(a.p)<.32:
-     var route=streets.get_point_path(street_cell(a.p),street_cell(p))
-     a.goal=route[1] if route.size()>1 else p
-    a.v=a.p.direction_to(a.goal)*3.5
-   else:
-    a.v=dir.normalized()*(3.2 if dir.length()>6 else 0.)+dir.normalized().orthogonal()*sin(clock+j)*1.6
-   a.n.rotation.y=lerp_angle(a.n.rotation.y,-dir.angle(),.62)
-   if !wall and dir.length()<13 and a.wait<=0:
-    a.wait=maxf(.95,2.6-wave*.12)+j*.05
-    a.n.rotation.y=-dir.angle()
-    a.motion.kick=1.
-    impacts.muzzle(a.parts[3].to_global(Vector3(1.96,1.19,.35)),xyz(dir.normalized()),false)
-    mixer.enemy(dir.length())
-    fx("shot",a.p,dir.normalized()*(10 if j%3 else 14),4.,Vector3.ONE*.32,.8)
-  move(a,a.v*dt if a.wait<=3.5 else Vector2.ZERO,dt)
+  a.stun=maxf(0.,a.stun-dt)
+  if j%3==frame%3 and a.stun<=0.:dungeon.decide(self,a,j,p)
+  move(a,a.v*dt if a.stun<=0. else Vector2.ZERO,dt)
  for k in pools:
   for e in pools[k]:
    if e.life<=0:continue
    e.life-=dt
    if k=="shot":
     var q=e.p+e.v*dt
-    if blocked(e.p,q,false):
+    if blocked(e.p,q,e.n.position.y>1.):
      impacts.burst(xyz(e.p,.8),xyz(-e.v.normalized()),5)
      e.life=0.
     elif q.distance_to(p)<.62 and cd[1]<times[1]-.19:
@@ -339,7 +349,7 @@ func _physics_process(dt):
      Input.vibrate_handheld(16,.4)
      e.life=0.
     e.p=q
-    e.n.position=xyz(q,.8)
+    e.n.position=xyz(q,e.n.position.y)
    if e.life<=0:e.n.hide()
  if hp<=0:
   me.motion.fall=0.
@@ -375,6 +385,14 @@ func _input(e):
  if !(e is InputEventScreenTouch or e is InputEventScreenDrag):return
  var p=e.position
  if e is InputEventScreenTouch and e.pressed:
+  if state=="play" and dungeon.index<0 and gear.shop(self).has_point(p):
+   var gate=dungeon.gate(actors[0].p)
+   if gate>=0:
+    dungeon.switch(self,gate)
+    return
+  if state in ["pause","upgrade"] and dungeon.index>=0 and dungeon.back(size*.5).has_point(p):
+   dungeon.switch(self,-1)
+   return
   if gear.touch(self,p):return
   if state!="play":
    if Rect2(size*.5+Vector2(-152,178),Vector2(304,58)).has_point(p):
@@ -396,6 +414,8 @@ func _input(e):
      if state!="pause":
       hp=100
       city.reset()
+      if dungeon.index>=0:dungeon.switch(self,-1)
+      dungeon.arrival=Vector2.ZERO
       wave=1
       kills=0
       speed=6.
@@ -436,7 +456,7 @@ func paint():
  if state in ["bag","shop"]:
   gear.paint(self)
   return
- if !eco:
+ if !eco and dungeon.index<0:
   for i in 82:
    var p=Vector2(fmod(i*131.+clock*64,size.x),fmod(i*79.+clock*410,size.y))
    hud.draw_line(p,p+Vector2(3,17),Color(.6,.85,1,.25),1.4)
@@ -444,9 +464,12 @@ func paint():
   hud.draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.025,.07,.7))
   hud.draw_rect(Rect2(mid-Vector2(450,163),Vector2(900,326)),Color("091226ee"))
   hud.draw_line(mid+Vector2(-450,-163),mid+Vector2(450,-163),C,3)
+  if dungeon.index>=0 and state in ["pause","upgrade"]:
+   hud.draw_rect(dungeon.back(mid),Y)
+   label(dungeon.back(mid).get_center(),"VOLTAR À CIDADE",19,D)
   label(mid-Vector2(0,125),"DISTRITO  07    /    RECORDE  %03d"%record.get_value("stats","best",0)+"     •     V "+ProjectSettings.get_setting("application/config/version"),17,C)
   label(mid-Vector2(0,60),{"menu":"NEON  RIFT","pause":"PAUSA","dead":"SINAL PERDIDO","upgrade":"ESCOLHA UM MOD"}[state],64)
-  label(mid+Vector2(0,18),"Arraste à esquerda para mover e à direita para atirar. ALTA atravessa muretas." if state=="menu" else "ONDA  %02d     /     %d ABATES"%[wave,kills],19,Y)
+  label(mid+Vector2(0,18),"Entre nos portais à esquerda e à direita para enfrentar as ondas." if dungeon.index<0 else "ONDA  %02d     /     %d ABATES"%[wave,kills],19,Y)
   for i in 3:
    hud.draw_rect(tile(i),C if !i else Color("243553"))
    label(tile(i).get_center(),options()[i],19,D if !i else C)
@@ -468,8 +491,9 @@ func paint():
   hud.draw_line(panel.position,panel.position+Vector2(panel.size.x,0),C,2.)
  label(Vector2(175,38),"HP  %03d      /      %02d  CAR"%[maxi(hp,0),ammo],22,C)
  hud.draw_rect(Rect2(72,62,hp*2.1,6),C)
- label(Vector2(mid.x,42),"ONDA  %02d    •    %03d"%[wave,kills],22)
- city.paint(self)
+ label(Vector2(mid.x,42),"DISTRITO  07" if dungeon.index<0 else "ONDA  %02d    •    %03d"%[wave,kills],22)
+ if dungeon.index<0:city.paint(self)
+ dungeon.paint(self)
  gear.overlay(self)
  label(Vector2(size.x-106,42),"II   PAUSA")
  for i in 2:
