@@ -76,6 +76,25 @@ func actor(parent,kind):
   part(.86,1.4,.35,.48,.06,.09,c)
   part(1.62,1.19,.35,.53,.14,.14,STEEL,1,1)
   part(1.86,1.19,.35,.16,.21,.21,c,1,1)
+  # Segmented helmet, ear cups, webbing and instrument pack.
+  part(.03,1.91,0,.39,.055,.17,BLACK)
+  part(.04,1.944,0,.23,.02,.048,c)
+  part(-.47,1.11,0,.13,.5,.32,STEEL)
+  for s in [-1,1]:
+   part(.04,1.63,.34*s,.22,.25,.09,STEEL,1,2)
+   part(.04,1.63,.39*s,.13,.13,.04,c,1,2)
+   part(.17,1.455,.52*s,.075,.065,.24,BLACK)
+   part(-.14,1.455,.52*s,.06,.06,.24,EDGE)
+   part(-.04,.66,.36*s,.34,.23,.16,Color("694747"))
+   part(.38,1.05,.49*s,.09,.295,.295,BLACK,1,1)
+  for i in 3:
+   part(-.55,.99+.11*i,0,.04,.045,.21,c if i==2 else BLACK)
+  # Receiver vents, sight rail and muzzle collar.
+  part(1.44,1.2,.35,.14,.32,.31,STEEL)
+  part(1.71,1.19,.35,.13,.22,.22,BLACK,1,1)
+  part(.55,1.43,.35,.18,.17,.19,BLACK)
+  part(.49,1.45,.35,.04,.09,.2,c)
+  for i in 4:part(1.03+i*.095,1.394,.35,.045,.04,.23,BLACK)
   if kind==2:
    part(-.39,1.62,0,.45,.34,1.2,BLACK)
    for i in 5:part(-.39,1.8,(i-2)*.22,.29,.04,.1,c)
@@ -122,6 +141,20 @@ func tower(parent,x,z,style):
   part(0,3.64,5.22,4.6,.91,.19,BLACK)
   part(0,3.18,5.34,4.54,.055,.07,neon)
   for k in 11:part(k-5,h-.85,5.03,.74,.49,.08,neon if (k+style)%4 else STEEL)
+  # Facade conduits, service strips and recessed access panels.
+  for side in [-1,1]:
+   for k in 2:
+    part(side*(4.18+k*.18),1.64,5.17,.115,3.28,.12,EDGE if k else STEEL,1)
+    part(side*5.55,2.22+k*.27,0,.17,.17,9.7,STEEL,1,2)
+   for i in 4:
+    part(side*5.56,1.26,i*2.4-3.6,.15,1.84,.15,EDGE)
+    part(side*4.26,.5+i*.8,5.25,.44,.08,.08,BLACK)
+   part(side*.83,1.28,5.245,.055,2.45,.09,neon)
+   part(side*.39,1.82,5.25,.54,.64,.07,STEEL)
+   part(side*.39,1.82,5.3,.42,.48,.04,BLACK)
+   part(side*.39,1.92,5.34,.28,.07,.04,neon)
+   for k in 5:part(side*(1.94+.51*k),2.98,5.46,.16,.08,.82,STEEL)
+  part(0,1.4,5.25,.05,2.68,.08,EDGE)
   part(0,h,0,11.2,.25,10.2,STEEL)
   part(0,h+.14,0,10.6,.15,9.6,BLACK)
   for k in 3:
@@ -130,6 +163,16 @@ func tower(parent,x,z,style):
    part(-3,h+.98,k*2-2,.46,.12,.46,neon,1)
    part(2+k,h+.5,0,.55,.55,9,STEEL,1,2)
    for s in [-1,1]:part(2+k,h+.5,s*3,.65,.65,.24,EDGE,1,2)
+  for side in [-1,1]:
+   part(0,h+.27,side*4.72,10.45,.2,.18,EDGE)
+   part(side*5.16,h+.27,0,.18,.2,9.5,STEEL)
+   for k in 4:
+    part(.03,h+.25,side*(.64+k*1.1),1.66,.09,.96,STEEL)
+    part(.03,h+.31,side*(.64+k*1.1),1.43,.07,.72,BLACK)
+  for i in 3:
+   for j in range(-2,3):part(-3+j*.24,h+1.05,i*2-2,.055,.06,1.36,EDGE)
+  part(-4.71,h+1.18,3.8,.1,2.2,.1,EDGE,1)
+  part(-4.71,h+2.31,3.8,.16,.17,.16,PINK)
  var node=finish(parent,key)
  node.position=Vector3(x,0,z)
  var signboard=Label3D.new()
@@ -187,6 +230,13 @@ func vehicle(parent,style):
    part(-1.84,.48,.42*s,.1,.13,.49,PINK)
    part(0,.31,.74*s,3.12,.07,.04,ICE)
    for u in [-1,1]:part(u*1.18,.28,.71*s,.56,.56,.18,BLACK,1,2)
+  part(.04,.98,0,.86,.05,.93,BLACK)
+  part(.04,1.01,0,.76,.03,.8,STEEL)
+  for side in [-1,1]:
+   part(1.41,.615,.39*side,.74,.04,.11,BLACK)
+   part(.63,.71,.81*side,.24,.11,.25,paint)
+   part(-.12,.68,.665*side,.09,.44,.06,paint)
+   for u in [-1,1]:part(u*1.18,.28,.81*side,.32,.32,.04,EDGE,1,2)
   for i in 3:part(-1.29-i*.16,.62,0,.08,.05,1.,BLACK)
  return finish(parent,key)
 
@@ -203,6 +253,10 @@ func citizen(parent,style):
   part(.03,1.49,0,.52,.31,.56,coat,2)
   part(-.25,.92,0,.19,.43,.39,STEEL)
   part(-.35,.97,0,.04,.06,.32,ICE)
+  part(0,1.16,0,.55,.13,.59,STEEL,1)
+  part(.23,.87,0,.05,.57,.06,BLACK)
+  part(.21,1.4,0,.09,.085,.38,ICE)
+  for s in [-1,1]:part(0,.9,s*.34,.22,.08,.22,EDGE,1)
  return finish(parent,key)
 
 func upgrades(torso):

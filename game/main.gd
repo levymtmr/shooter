@@ -25,6 +25,7 @@ var kills=0
 var power=1
 var speed=6.
 var high=false
+var mixer=preload("res://mixer.gd").new()
 var eco=false
 var lighting=preload("res://lighting.gd").new()
 var clock=0.
@@ -59,6 +60,8 @@ func box(parent,pos,dims,color,lit=false):
 func _ready():
  gear.restore()
  record.load("user://stats.cfg")
+ add_child(mixer)
+ mixer.set_mode(record.get_value("audio","mode",0))
  size=get_viewport().get_visible_rect().size
  add_child(cam)
  cam.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -185,6 +188,9 @@ func hit(a,damage):
 func action(i):
  if cd[i]>0:return
  cd[i]=times[i]
+ if i==1:mixer.cue("dash",-10.)
+ if i==2 or i==3:mixer.cue("blast",-9.,1.35 if i==2 else .87)
+ if i==4:mixer.cue("reload",-12.)
  Input.vibrate_handheld(14,.35)
  match i:
   0:high=!high
@@ -227,6 +233,7 @@ func _physics_process(dt):
  if axis[1].length()<=.35 or cd[4]>0:fire=maxf(fire,0.)
  if axis[1].length()>.35 and fire<=0 and cd[4]<=0:
   fire=maxf(-dt,fire)+gear.PERIOD[gear.equipped[0]]
+  mixer.cue("shot",-14.,[1.,1.24,.76][gear.equipped[0]])
   ammo-=1
   if !ammo:action(4)
   var dist=36.
@@ -263,6 +270,7 @@ func _physics_process(dt):
    a.n.rotation.y=-dir.angle()
    if !wall and dir.length()<13 and a.wait<=0:
     a.wait=maxf(.95,2.6-wave*.12)+j*.05
+    mixer.enemy(dir.length())
     fx("shot",a.p,dir.normalized()*(10 if j%3 else 14),4.,Vector3.ONE*.32,.8)
   if a.wait<=3.5:move(a,a.v*dt)
  for k in pools:
@@ -273,6 +281,7 @@ func _physics_process(dt):
     var q=e.p+e.v*dt
     if blocked(e.p,q,false):e.life=0.
     elif q.distance_to(p)<.62 and cd[1]<times[1]-.19:
+     mixer.cue("blast",-18.,1.75)
      hp-=[7,5,3][gear.equipped[1]-3]
      Input.vibrate_handheld(16,.4)
      e.life=0.
@@ -302,6 +311,12 @@ func _input(e):
  if e is InputEventScreenTouch and e.pressed:
   if gear.touch(self,p):return
   if state!="play":
+   if Rect2(size*.5+Vector2(-152,178),Vector2(304,58)).has_point(p):
+    mixer.set_mode((mixer.mode+1)%3)
+    record.set_value("audio","mode",mixer.mode)
+    record.save("user://stats.cfg")
+    mixer.cue("cash",-18.)
+    return
    for i in 3:
     if !tile(i).has_point(p):continue
     if state=="upgrade":
@@ -368,6 +383,8 @@ func paint():
   for i in 3:
    hud.draw_rect(tile(i),C if !i else Color("243553"))
    label(tile(i).get_center(),options()[i],19,D if !i else C)
+  hud.draw_rect(Rect2(mid+Vector2(-152,178),Vector2(304,58)),Color("142339"))
+  label(mid+Vector2(0,207),["MÚSICA + EFEITOS","SÓ EFEITOS","SEM SOM"][mixer.mode],18,C)
   return
  for enemy in actors:
   if enemy.hp<=0 or enemy==actors[0]:continue

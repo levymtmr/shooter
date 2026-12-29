@@ -123,6 +123,7 @@ func select(w,id):
    notice="Faltam %d CR para esta compra."%(cost-credits)
    return
   credits-=cost
+  w.mixer.cue("cash",-12.)
   owned.append(id)
   notice="Compra concluída  •  "+ITEMS[id][0]
  elif id>=6 or equipped.has(id):return

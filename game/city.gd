@@ -100,6 +100,7 @@ func tick(world,p,dt):
      world.speed*=1.15
      note="Rede invadida  /  +15% velocidade"
    world.gear.earn(100)
+   world.mixer.cue("cash",-11.,1.15)
    note+="  •  +100 CR"
   message_time=3.
   break

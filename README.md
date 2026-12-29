@@ -10,3 +10,6 @@ Em outra máquina restaure o backup privado de .local/game.jks e .local/pass, co
 
 ## Lojas e mochila
 Cada abate rende 10 CR e cada missão concluída rende 100 CR. Perto de uma fachada, toque em LOJA e escolha a categoria. Toque na linha para comprar e equipar. As lojas compartilham o catálogo. MOCHILA permite alternar armas e armaduras adquiridas. As melhorias acumulam e ficam ativas. O saldo, os itens e a seleção ficam em user://equipamento.cfg no dispositivo. Os bônus de onda e missão duram até o fim da partida.
+
+## Áudio
+O botão abaixo do menu principal e da pausa alterna entre música com efeitos, só efeitos e silêncio. A seleção fica salva no dispositivo. A trilha instrumental e a ambiência de chuva e trânsito tocam em loop. Os efeitos de combate usam dez canais reutilizáveis.
