@@ -14,8 +14,7 @@ const TASKS=[
  ["Pegue a chave","Hackeie a antena"]
 ]
 var stage=[0,0,0]
-var traffic=[]
-var positions=[]
+var avenue=preload("res://avenue.gd").new()
 var terminal
 var people=[]
 var vendors=[]
@@ -25,9 +24,7 @@ var message_time=0.
 var progress=0.
 
 func setup(world,kit):
- for i in 8:
-  traffic.append(kit.vehicle(world,i%3))
-  positions.append(float(int(i/2)*28.+(8 if i%2==0 else 0.)-56.))
+ avenue.setup(world,kit)
  for i in 24:
   people.append(kit.citizen(world,i%3))
  for i in 3:
@@ -50,21 +47,9 @@ func reset():
   vendors[i].position=Vector3(ROUTES[i][0].x,0,ROUTES[i][0].y)
   vendors[i].rotation.y=-PI*.5
 
-func animate(dt,player):
+func animate(dt,player,raised=false):
  elapsed+=dt
- for i in traffic.size():
-  var car=traffic[i]
-  var s=1 if i%2 else -1
-  var x=positions[i]
-  var gap=fposmod(positions[(i+2)%8]-x,112.)
-  var ahead=player.x*s-x
-  if abs(player.y-2.35*s)<1.28 and ahead>0.:
-   gap=minf(gap,ahead+1.6)
-  x+=minf(7.,maxf(0.,(gap-4.45)*4.))*dt
-  positions[i]=wrapf(x,-56.,56.)
-  x=positions[i]
-  car.position=Vector3(x*s,0,2.35*s)
-  car.rotation.y=0. if s>0 else PI
+ avenue.drive(dt,player,raised)
  for i in people.size():
   var person=people[i]
   var t=elapsed*1.42+int(i/4)*16.+i%4*3.
@@ -82,7 +67,7 @@ func animate(dt,player):
   person.rotation.y=0. if fposmod(t,192.)<96. else PI
 
 func tick(world,p,dt):
- animate(dt,p)
+ animate(dt,p,world.actors[0].n.position.y>1.3)
  message_time=maxf(0.,message_time-dt)
  for i in 3:
   if stage[i]==2:continue
@@ -124,6 +109,8 @@ func paint(world):
  var panel=Rect2(52,94,300,200)
  world.map_frame()
  if world.state=="map":
+  hud.draw_polyline(Transform2D(0.,Vector2.ONE*scale,0.,center)*avenue.chart,Color("62899d"),2.)
+  for car in avenue.cars:hud.draw_circle(center+Vector2(car.position.x,car.position.z)*scale,2.,Color.WHITE)
   for path in world.frontier.routes:
    var points=PackedVector2Array()
    for point in path:points.append(center+point*scale)

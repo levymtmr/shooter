@@ -62,7 +62,7 @@ func setup(w,k):
      k.part(l*1.48-3,j*1.5,4,1.18,.46,.12,k.GOLD if (j*7+l)%6==0 else k.STEEL)
      k.part(4.5,j*1.5,l*1.48-3,.12,.46,1.18,k.ICE if (j+l)%4==0 else k.STEEL)
   var spire=k.finish(root,key)
-  spire.position=Vector3(-50+i*11,-(i*7%10),-42) if i<10 else Vector3(-98,-(i*7%10),-28+(i-10)*11)
+  spire.position=Vector3(-50+i*11,-(i*7%10),-52) if i<10 else Vector3(-155,-(i*7%10),-28+(i-10)*11)
   spire.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func allows(p,q):
@@ -88,11 +88,10 @@ func update(w,p,dt):
  for i in flights.size():
   var ship=flights[i]
   var dir=1 if i%2 else -1
-  var x=wrapf(w.clock*(8.+i%3)+i*23.,-65.,65.)*dir
+  var t=fposmod(w.city.elapsed*(8.+i%3)+i*49.,560.)
+  var x=clampf(140.-absf(t-280.),-140.,140.)*dir
   var z=[-2.,2.,-18.,18.,-32.,32.][i]
-  ship.position=Vector3(x,5.6+i%2+.22*sin(w.clock*2.+i),z)
-  ship.rotation.y=0. if dir>0 else PI
+  ship.position=Vector3(x,10.+i%2+.25*sin(w.clock*2.+i),z)
+  ship.rotation.y=0. if (dir>0)==(t<280.) else PI
   ship.rotation.x=.08*sin(w.clock+i)
-  var delta=ship.position-w.actors[0].n.position
-  var gap=delta.cross(w.offset.normalized()).length()
-  ship.visible=gap>3. and (!w.eco or i<2)
+  ship.visible=!w.eco or i<2

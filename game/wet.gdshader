@@ -6,7 +6,7 @@ uniform float reflection_strength : hint_range(0.,2.)=1.;
 uniform float wear_strength : hint_range(0.,1.)=.8;
 uniform int room = -1;
 void fragment(){
- vec2 p=(UV-.5)*vec2(204.,94.);
+ vec2 p=(UV-.5)*vec2(248.,112.);
  vec2 a=abs(p);
  vec4 sheet=texture(plates,p*.125);
  float n=texture(grain,p*.012).r;
@@ -78,10 +78,13 @@ void fragment(){
  EMISSION=ao*lights*(.039+grit*(.107+wet*.41))*reflection_strength;
  if(room<0 && a.x>51.){
   vec3 biome=p.x<0.?vec3(.24,.065,.018):vec3(.012,.14,.104);
-  ALBEDO=mix(ALBEDO,biome*(n+grit*.6),smoothstep(51.,55.,a.x)*.74);
+  float roadway=abs(length(vec2(max(a.x-97.,0.),a.y))-mix(1.92,4.7,smoothstep(44.,59.,a.x)));
+  float verge=smoothstep(1.35,1.56,roadway);
+  ALBEDO=mix(ALBEDO,biome*(n+grit*.6),smoothstep(51.,55.,a.x)*.74*verge);
+  ALBEDO*=.56+.44*verge;
   EMISSION+=biome*.38*wet;
  }
- if(a.x>90.||a.y>34.)ALBEDO*=.12;
+ if(a.x>110.||a.y>42.)ALBEDO*=.12;
  vec2 border=SCREEN_UV*2.-1.;
  float vignette=1.-.26*smoothstep(.48,1.85,dot(border,border));
  ALBEDO*=vignette;

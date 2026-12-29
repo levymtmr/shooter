@@ -7,6 +7,16 @@ func run():
  a.gear.path="user://test-gear-%d.cfg"%Time.get_ticks_usec()
  root.add_child(a)
  await process_frame
+ var road=a.city.avenue
+ for j in ceili(road.LENGTH*4):
+  var d=j*.25
+  var pos=road.point(d)
+  var forward=pos.direction_to(road.point(d+.15))
+  assert(pos.distance_to(road.point(d+.25))<.27)
+  var ext=forward.abs()*1.91+forward.orthogonal().abs()*.94
+  var box=Rect2(pos-ext,ext*2.)
+  for wall in a.walls:
+   assert(!box.intersects(wall[0]),str(pos," hits ",wall[0]))
  for route in a.frontier.routes:assert(route.size()>20)
  for signum in [-1,1]:
   var runner=a.actors[0]

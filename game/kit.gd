@@ -10,7 +10,9 @@ var shapes=[]
 var batch=SurfaceTool.new()
 var models={}
 var material=ShaderMaterial.new()
+var pilot
 func _init(lighting):
+ pilot=preload("res://operator.gd").new(self)
  material.shader=preload("res://alloy.gdshader")
  material.set_shader_parameter("surface_map",lighting.surface_map)
  material.set_shader_parameter("plates",lighting.plates)
@@ -59,7 +61,8 @@ func actor(parent,kind):
  var c=[ICE,PINK,GOLD,Color("50ffa6"),Color("bf6eff"),GOLD][kind]
  var armor=[Color("647883"),Color("91394e"),Color("d88031"),Color("098765"),Color("9151bf"),Color("c93439")][kind]
  var body="body"+str(kind)
- if !models.has(body):
+ if kind==0 and !models.has(body):pilot.body()
+ elif !models.has(body):
   part(0,.86,0,.67,.73,.77,BLACK,2)
   part(.025,1.12,0,.78,.64,.96,armor,2)
   part(-.32,1.06,0,.3,.73,.66,BLACK)
@@ -89,18 +92,6 @@ func actor(parent,kind):
    part(.38,1.05,.49*s,.09,.295,.295,BLACK,1,1)
   for i in 3:
    part(-.55,.99+.11*i,0,.04,.045,.21,c if i==2 else BLACK)
-  if kind==0:
-   for side in [-1,1]:
-    part(-.035,1.78,side*.276,.32,.135,.113,STEEL)
-    part(.12,1.79,side*.28,.096,.106,.129,Color("a86e34"))
-    part(.19,1.19,side*.39,.13,.42,.13,BLACK)
-    part(.05,1.3,side*.718,.26,.19,.08,STEEL)
-    part(.05,1.32,side*.764,.15,.052,.023,GOLD)
-    for j in 3:
-     part(-.09+j*.10,1.44,side*.635,.047,.067,.114,BLACK)
-     part(.29,1.49+j*.052,side*.196,.14,.024,.13,BLACK)
-   part(-.51,1.52,-.28,.028,.55,.028,BLACK)
-   part(-.51,1.8,-.28,.047,.06,.047,GOLD)
   if kind==4:
    part(1.85,1.18,.35,1.2,.13,.13,EDGE)
    part(.9,1.55,.35,.49,.25,.25,BLACK,1,1)
@@ -113,7 +104,8 @@ func actor(parent,kind):
    for i in 5:part(-.39,1.8,(i-2)*.22,.29,.04,.1,c)
  var torso=finish(parent,body)
  var firearm="gun"+str(kind)
- if !models.has(firearm):
+ if kind==0 and !models.has(firearm):pilot.rifle()
+ elif !models.has(firearm):
   part(.88,1.18,.35,1.28,.29,.27,BLACK)
   part(.92,1.33,.35,.86,.11,.24,EDGE)
   part(.86,1.4,.35,.48,.06,.09,c)
@@ -129,14 +121,17 @@ func actor(parent,kind):
  if !models.has("shadow"):
   part(0,.025,0,1.54,.018,1.36,Color("060817"),1)
   part(.2,.04,0,1.05,.04,.98,BLACK,1)
- finish(parent,"shadow")
+ var shadow=finish(parent,"shadow")
+ if kind==0:shadow.scale=Vector3(.75,1.,.69)
  var feet=[]
  for s in [-1,1]:
-  if !models.has("boot"):
+  var key="operator_leg" if kind==0 else "boot"
+  if kind==0 and !models.has(key):pilot.leg()
+  elif !models.has(key):
    part(0,.46,0,.32,.68,.32,STEEL,1)
    part(.1,.18,0,.55,.27,.35,BLACK)
    part(.17,.46,0,.22,.3,.32,EDGE,2)
-  var foot=finish(parent,"boot")
+  var foot=finish(parent,key)
   foot.position.z=s*.25
   feet.append(foot)
  return [torso,feet[0],feet[1],weapon]
@@ -239,11 +234,11 @@ func tower(parent,x,z,style):
   parent.obstacle(pos+Vector2(side*3.48,4.75),Vector2(4.04,.5),true)
   parent.obstacle(pos+Vector2(side*5.32,4),Vector2(.36,1.5),true)
 func district(parent):
- for x in [-43,-27,-11,11,27,43]:
-  for z in [-25,-11,11,25]:
+ for x in [-97,-43,-27,-11,11,27,43,97]:
+  for z in ([-30,-15,15,30] if abs(x)>90 else [-25,-11,11,25]):
    tower(parent,x,z,posmod(int(x/4)+int(z/7),3))
- for x in [-43,-27,-11,11,27,43]:
-  for z in [-25,-11,11,25]:
+ for x in [-97,-43,-27,-11,11,27,43,97]:
+  for z in ([-30,-15,15,30] if abs(x)>90 else [-25,-11,11,25]):
    part(x,.08,z,11.12,.16,10.12,STEEL)
    part(x,.17,z,10.7,.04,9.7,BLACK)
    for s in [-1,1]:
@@ -261,8 +256,8 @@ func district(parent):
      part(x+j,1.04,z,.72,.045,.12,ICE)
      part(x+j,.44,z+.54,.57,.15,.04,Color("ff9234"))
   for i in range(-13,14):
-   part(i*4,.64,s*34,3.94,1.28,1,STEEL)
-   part(i*4,1.3,s*34,3.52,.08,.19,GOLD)
+   part(i*4,.64,s*42,3.94,1.28,1,STEEL)
+   part(i*4,1.3,s*42,3.52,.08,.19,GOLD)
   for x in [19,35]:
    for j in range(-4,5):
     part(s*x,.012,j*.7,3,.02,.33,EDGE)
@@ -274,7 +269,7 @@ func vehicle(parent,style):
   var paint=[Color("286480"),Color("923867"),Color("bf772d")][style]
   part(0,.04,0,3.72,.04,1.49,BLACK)
   part(0,.39,0,3.65,.42,1.45,paint)
-  part(-.23,.69,0,2.23,.38,1.31,BLACK)
+  pilot.pad(Vector3(-.23,.612,0),Vector3(2.72,.674,1.395),BLACK,Basis.IDENTITY,24)
   part(-.32,.91,0,1.45,.1,1.23,paint)
   for s in [-1,1]:
    part(1.84,.52,.45*s,.1,.15,.43,Color.WHITE)
@@ -326,14 +321,12 @@ func upgrades(torso,weapon):
  part(2.13,1.19,.35,.16,.38,.38,GOLD,1,1)
  part(.88,1.52,.35,.49,.22,.22,GOLD,1,1)
  pieces.append(finish(weapon,"orbita"))
- for s in [-1,1]:
-  part(.01,1.42,s*.54,.64,.25,.44,STEEL,2)
-  part(.01,1.55,s*.54,.42,.06,.15,ICE)
- pieces.append(finish(torso,"carbono"))
- for s in [-1,1]:
-  part(0,1.4,s*.58,.64,.34,.46,EDGE)
-  part(0,1.59,s*.58,.51,.06,.15,GOLD)
- pieces.append(finish(torso,"titanio"))
+ for tier in 2:
+  for s in [-1,1]:
+   var tilt=Basis(Vector3.RIGHT,-s*.36)
+   pilot.pad(Vector3(-.01,1.467,.39*s),Vector3(.438,.288,.364),STEEL if tier==0 else EDGE,tilt,18)
+   pilot.pad(Vector3(.013,1.489,.567*s),Vector3(.18,.055,.044),ICE if tier==0 else GOLD,tilt)
+  pieces.append(finish(torso,"carbono" if tier==0 else "titanio"))
  return pieces
 
 func interior(parent,style,neon):

@@ -25,7 +25,7 @@ func setup(world):
  shard.radial_segments=6
  shard.rings=2
  mesh.mesh=shard
- mesh.custom_aabb=AABB(Vector3(-96,-3,-45),Vector3(192,20,90))
+ mesh.custom_aabb=AABB(Vector3(-115,-3,-47),Vector3(230,20,94))
  cloud.multimesh=mesh
  cloud.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  var mat=StandardMaterial3D.new()

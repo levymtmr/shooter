@@ -25,7 +25,7 @@ func at(p,h=0.):
 var city=preload("res://city.gd").new()
 var streets=AStarGrid2D.new()
 var frontier=preload("res://frontier.gd").new()
-const LIMIT=Vector2(89,33)
+const LIMIT=Vector2(109,41)
 const YAW=PI*.25
 var arsenal=preload("res://arsenal.gd").new()
 var offset=Vector3.ZERO
@@ -113,7 +113,7 @@ func _ready():
  city.setup(self,kit)
  skyline.setup(self,kit)
  frontier.build(self,kit)
- streets.region=Rect2i(-89,-33,179,67)
+ streets.region=Rect2i(-Vector2i(LIMIT),Vector2i(LIMIT)*2+Vector2i.ONE)
  streets.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
  streets.update()
  for w in walls:

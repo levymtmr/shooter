@@ -10,9 +10,9 @@ func build(w,k):
   var c=k.GOLD if !i else k.ICE
   # A sunken freight entrance at the end of the arterial road.
   for t in [-1,1]:
-   for j in 10:
-    k.part(side*(54+j*4),.67,t*34,3.94,1.34,1,k.BLACK)
-    k.part(side*(54+j*4),1.4,t*34,3.63,.1,.18,c)
+   for j in 15:
+    k.part(side*(54+j*4),.67,t*42,3.94,1.34,1,k.BLACK)
+    k.part(side*(54+j*4),1.4,t*42,3.63,.1,.18,c)
    w.obstacle(Vector2(side*65,t*2.45),Vector2(9,.62),true)
    k.part(side*65,.18,t*2.45,9,1.6,.62,k.STEEL)
    k.part(side*65,1.,t*2.45,9,.1,.2,c)
@@ -30,13 +30,9 @@ func build(w,k):
   k.part(side*68.46,.25,0,.14,4.4,3.86,k.STEEL)
   for j in 12:k.part(side*68.33,-1.6+j*.34,0,.12,.21,3.8,k.BLACK)
   k.part(side*68.2,2.76,0,.32,.14,5,c)
-  for j in range(-8,9):
-   k.part(side*90,.7,j*4,1,1.4,3.96,k.STEEL)
-   k.part(side*90,1.45,j*4,.12,.07,3.6,c)
-  for j in range(-8,9):
-   for s in [-1,1]:
-    k.part(side*(70+j*2),.015,3.65*s,1.83,.025,.28,k.STEEL)
-    k.part(side*(70+j*2),.036,3.65*s,1.23,.014,.08,c)
+  for j in range(-10,11):
+   k.part(side*110,.7,j*4,1,1.4,3.96,k.STEEL)
+   k.part(side*110,1.45,j*4,.12,.07,3.6,c)
   k.finish(w,"descent"+str(i))
   var signboard=Label3D.new()
   signboard.billboard=BaseMaterial3D.BILLBOARD_ENABLED
