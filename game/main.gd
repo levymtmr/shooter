@@ -42,6 +42,7 @@ var impacts=preload("res://impacts.gd").new()
 const Motion=preload("res://motion.gd")
 var ending=""
 var finish_time=0.
+var outfit=preload("res://outfit.gd").new()
 var attachments=[]
 var loot=preload("res://loot.gd").new()
 var pad=preload("res://gamepad.gd").new()
@@ -136,6 +137,7 @@ func _ready():
  kit.part(.16,1.96,0,.6,.14,.7,kit.ICE)
  dungeon.specter=kit.finish(actors[15].parts[0],"specter")
  attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
+ outfit.setup(self,kit)
  arsenal.setup(self,kit)
  gear.apply(self)
  hp=gear.growth.life()
@@ -296,6 +298,7 @@ func move(a,v,dt):
 func hit(a,damage,source_point=null):
  if a.hp<=0:return
  var dir=(actors[0].p if source_point==null else source_point).direction_to(a.p)
+ if gear.bonus[1]>0 and randf()*100.<gear.bonus[1]:damage*=2
  readout.add(self,a,damage)
  a.hp-=damage
  a.motion.push=dir*minf(7.,2.+damage)
@@ -365,7 +368,7 @@ func _physics_process(dt):
   if i==4 and cd[i]>0 and cd[i]<=dt:ammo=gear.capacity()
   cd[i]=maxf(0.,cd[i]-dt)
  var me=actors[0]
- move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed*(1.+.02*gear.growth.stats[1]))*dt,dt)
+ move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed*(1.+.02*gear.growth.stats[1]+.01*gear.bonus[2]))*dt,dt)
  var p=me.p
  follow(p,dt)
  gear.tick(self,dt)

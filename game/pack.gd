@@ -1,4 +1,5 @@
 extends RefCounted
+const Relic=preload("res://relic.gd")
 const BOUNDS=Rect2i(0,0,10,6)
 const CELL=55
 var layout={}
@@ -13,6 +14,7 @@ var ghost=Vector2.ZERO
 var held=false
 
 func dims(id):
+ if Relic.valid(id):return [Vector2i(2,2),Vector2i(2,1),Vector2i(2,1),Vector2i(2,2),Vector2i.ONE,Vector2i.ONE][Relic.kind(id)]
  if id in [6,7,8]:return Vector2i.ONE
  if id in [3,4,5,10,12,14,16,18]:return Vector2i(2,2)
  if id in [15,20,21,22]:return Vector2i(4,2)
@@ -39,14 +41,14 @@ func insert(id,grid):
 func overflow(g):
  var extra=[]
  for id in g.owned:
-  if id not in layout and (id not in g.equipped or g.counts.get(id,1)>1):extra.append(id)
+  if id not in layout and (!g.wearing(id) or g.counts.get(id,1)>1):extra.append(id)
  return extra
 
 func rebuild(g):
  for id in layout.keys():
-  if id not in g.owned or (id in g.equipped and g.counts.get(id,1)==1):layout.erase(id)
+  if id not in g.owned or (g.wearing(id) and g.counts.get(id,1)==1):layout.erase(id)
  for id in g.owned:
-  if id not in g.equipped or g.counts.get(id,1)>1:insert(id,layout)
+  if !g.wearing(id) or g.counts.get(id,1)>1:insert(id,layout)
 
 func swap_in(g,id):
  var grid=layout.duplicate()
@@ -70,7 +72,7 @@ func organize(g):
  var ids=g.owned.duplicate()
  ids.sort_custom(func(a,b):return dims(a).x*dims(a).y>dims(b).x*dims(b).y)
  for id in ids:
-  if id in g.equipped and g.counts.get(id,1)==1:continue
+  if g.wearing(id) and g.counts.get(id,1)==1:continue
   if !insert(id,grid):
    g.notice="Sem espaço para organizar"
    return
@@ -84,7 +86,7 @@ func origin(m):
 func item_rect(m,id):
  return Rect2(origin(m)+Vector2(layout[id])*CELL,Vector2(dims(id))*CELL).grow(-2)
 func slot_rect(m,i):
- return Rect2(m+Vector2(106+184*i,-146),Vector2(173,116))
+ return Rect2(m+Vector2(102+124*(i%3),-187+int(i/3)*73),Vector2(117,67))
 func button(m,i):
  return Rect2(m+Vector2([-465,-176,107,296][i],213),Vector2([270,255,176,167][i],54))
 func tabs(m,i):
@@ -97,7 +99,9 @@ func cell_id(pos):
 func activate(w):
  var g=w.gear
  if selected<0:return
- if selected in g.equipped:
+ if Relic.valid(selected):
+  g.wear(w,selected)
+ elif g.wearing(selected):
   var base=g.slot_of(selected)*3
   if selected==base:
    g.notice="Equipamento básico"
@@ -131,7 +135,9 @@ func input(w,e):
   if drag==e.index:
    if held:
     var slot=g.slot_of(selected)
-    if slot<2 and slot_rect(m,slot).has_point(p):g.select(w,selected)
+    if Relic.valid(selected) and (slot_rect(m,slot).has_point(p) or (slot==6 and slot_rect(m,8).has_point(p))):
+     g.wear(w,selected,8 if slot_rect(m,8).has_point(p) else slot)
+    elif slot<2 and slot_rect(m,slot).has_point(p):g.select(w,selected)
     else:place(w,Vector2i(((p-origin(m))/CELL-Vector2(dims(selected))*.5).round()))
    drag=-1
    held=false
@@ -149,9 +155,12 @@ func input(w,e):
   for i in 12:
    if g.growth.rect(m,i).has_point(p):g.growth.spend(w,i)
   return
- for i in 2:
+ for i in 9:
   if slot_rect(m,i).has_point(p):
-   selected=g.equipped[i]
+   if g.slots()[i]<0:
+    if selected in layout and Relic.valid(selected):g.wear(w,selected,i)
+    return
+   selected=g.slots()[i]
    g.notice=""
    moving=false
    return
@@ -186,14 +195,14 @@ func discard(w):
   return
  if g.pending!=selected:
   g.pending=selected
-  g.notice="Confirme para desmontar por %d CR"%int(g.price(selected)/3)
+  g.notice="Confirme a venda por %d CR"%g.price(selected) if !g.nearby.is_empty() else "Confirme para desmontar por %d CR"%int(g.price(selected)/3)
   return
  g.pending=-1
- g.credits+=int(g.price(selected)/3)
+ g.credits+=g.price(selected) if !g.nearby.is_empty() else int(g.price(selected)/3)
  g.remove_one(selected)
  selected=g.equipped[0]
  moving=false
- g.notice="Peça desmontada"
+ g.notice="Peça vendida" if !g.nearby.is_empty() else "Peça desmontada"
  g.flush()
 
 func pad(w,b):
@@ -217,7 +226,11 @@ func pad(w,b):
   if moving:place(w,cursor)
   else:activate(w)
  elif b==JOY_BUTTON_X and selected in layout:moving=!moving
- elif b==JOY_BUTTON_Y:selected=g.equipped[1 if selected==g.equipped[0] else 0]
+ elif b==JOY_BUTTON_Y:
+  var items=g.slots().filter(func(id):return id>=0)
+  selected=items[(items.find(selected)+1)%items.size()]
+  moving=false
+  g.notice=""
  elif b==JOY_BUTTON_RIGHT_STICK:organize(g)
  elif b==JOY_BUTTON_LEFT_STICK:discard(w)
 
@@ -254,27 +267,33 @@ func paint(w):
   h.draw_rect(r,Color("060d19"))
   g.sprite(h,id,r.grow(-2))
   h.draw_rect(r,w.Y if id==selected else col,false,3 if id==selected else 1.)
-  var count=g.counts.get(id,1)-int(id in g.equipped)
+  var count=g.counts.get(id,1)-int(g.wearing(id))
   if count>1:w.label(r.end-Vector2(18,14),"×%d"%count,16)
  if w.pad.active:h.draw_rect(Rect2(origin(m)+Vector2(cursor)*CELL,Vector2.ONE*CELL),Color.WHITE,false,3)
- for i in 2:
+ var slots=g.slots()
+ for i in 9:
   var r=slot_rect(m,i)
-  var id=g.equipped[i]
-  w.label(r.get_center()-Vector2(0,84),["ARMA","COLETE"][i],16,w.C)
-  h.draw_rect(r,Color("040913"))
-  g.sprite(h,id,r.grow(-4))
-  h.draw_rect(r,w.Y if id==selected else g.color(id),false,2.)
- var center=m+Vector2(285,0)
- w.label(center,g.title(selected),23,g.color(selected))
- w.label(center+Vector2(0,33),g.description(selected),16,g.FAINT)
- w.label(center+Vector2(0,70),g.comparison(selected),16,w.C)
- w.label(center+Vector2(0,106),"%d × %d   •   %s"%[dims(selected).x,dims(selected).y,g.rarity(selected)],17,g.color(selected))
- w.label(center+Vector2(0,152),g.notice if g.notice else "Dano %d    •    Vida %d    •    Defesa %d"%[g.damage,growth.life(),7-g.incoming],15,w.Y)
+  var id=slots[i]
+  h.draw_rect(r,Color("040913") if id>=0 else g.TILE)
+  if id>=0:g.sprite(h,id,Rect2(r.position+Vector2(2,1),r.size-Vector2(4,18)))
+  h.draw_rect(r,w.Y if id==selected else (g.color(id) if id>=0 else Color("344965")),false,2.)
+  w.label(r.get_center()+Vector2(0,21 if id>=0 else 0),Relic.SLOTS[i],13,g.FAINT if id<0 else Color.WHITE)
+ var center=m+Vector2(285,49)
+ w.label(center,g.title(selected),20,g.color(selected))
+ if Relic.valid(selected):
+  var lines=Relic.lines(selected)
+  for j in lines.size():
+   w.label(center+Vector2(-90+180*(j%2),54+24*int(j/2)),lines[j],15,w.C)
+ else:
+  w.label(center+Vector2(0,54),g.description(selected),16,g.FAINT)
+  w.label(center+Vector2(0,78),g.comparison(selected),16,w.C)
+ w.label(center+Vector2(0,25),"%d × %d   •   %s"%[dims(selected).x,dims(selected).y,g.rarity(selected)],15,g.color(selected))
+ w.label(center+Vector2(0,122),g.notice if g.notice else "Dano %d    •    Vida %d    •    Crítico %d%%"%[g.damage,growth.life(),g.bonus[1]],15,w.Y)
  for i in 4:
   var r=button(m,i)
   h.draw_rect(r,w.C if i==2 else g.TILE)
-  var action="DESEQUIPAR" if selected in g.equipped else "EQUIPAR"
+  var action="DESEQUIPAR" if g.wearing(selected) else "EQUIPAR"
   if selected in [6,7,8]:action="INSTALADO"
-  w.label(r.get_center(),["ORGANIZAR","TOQUE NO DESTINO" if moving else "MOVER",action,"DESMONTAR"][i],17,g.BG if i==2 else w.C)
+  w.label(r.get_center(),["ORGANIZAR","TOQUE NO DESTINO" if moving else "MOVER",action,"VENDER" if !g.nearby.is_empty() else "DESMONTAR"][i],17,g.BG if i==2 else w.C)
  if held:g.sprite(h,selected,Rect2(ghost-Vector2(80,60),Vector2(160,120)))
  if w.pad.active:w.label(m+Vector2(0,286),"LB/RB abas   A equipar   X mover   Y slots   L3 desmontar   R3 organizar   B sair",16)

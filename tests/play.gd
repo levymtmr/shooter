@@ -247,6 +247,10 @@ func run():
   a._input(touch)
   assert(a.dungeon.index==room)
   for level in range(1,11):
+   # Free space for independent randomized drops before the next arena.
+   for owned_id in g.owned.duplicate():
+    if g.Relic.valid(owned_id):g.remove_one(owned_id)
+   g.pack.organize(g)
    assert(a.wave==level)
    assert((a.actors[15].hp>0)==(level%5==0))
    for j in range(1,16):
@@ -306,14 +310,16 @@ func run():
  loot.tick(a,loot.pos,.1)
  assert(loot.total==count)
  for n in 100:
-  assert(loot.roll(a,true)<15 and loot.roll(a,false)<15)
+  for cache in [true,false]:
+   var rolled=loot.roll(a,cache)
+   assert(rolled in range(9,15) or (g.Relic.valid(rolled) and g.Relic.tier(rolled)<3))
  for wave in [5,10]:
   a.wave=wave
   a.spawn()
   a.hit(a.actors[15],1000)
   assert(loot.total==0 and loot.drops[0].id>=15)
   loot.tick(a,a.actors[15].p,.8)
-  assert(loot.total==1 and loot.last.begins_with("LENDÁRIO"))
+  assert(loot.total==2 and loot.last.begins_with("LENDÁRIO"))
   assert(g.owned.has(15) or g.owned.has(16))
  assert(g.owned.has(17) or g.owned.has(18))
  press(a,JOY_BUTTON_START)
@@ -456,6 +462,10 @@ func run():
  a.actors[15].hp=17
  a.loot.opened=true
  a.city.stage=[1,2,0]
+ # Free some space from the weapon purchase fixture before testing pickups.
+ for item in g.owned.duplicate():
+  if item not in [0,3] and !g.wearing(item):g.remove_one(item)
+ g.pack.organize(g)
  var backup_grid=g.pack.layout
  var full={}
  for id in [15,20,21,22,19,0,1,2,9,11,13,17,4,5,6,7,8]:g.pack.insert(id,full)
@@ -467,6 +477,40 @@ func run():
  g.pack.layout=backup_grid
  a.loot.tick(a,Vector2.ZERO,.4)
  assert(a.loot.drops[0].id==-1 and g.counts.get(16,0)==before+1)
+ # Equipment rolls, two rings, visuals, removal and persistence.
+ for id in g.owned.duplicate():
+  if g.Relic.valid(id):g.remove_one(id)
+ g.pack.organize(g)
+ for kind in 6:
+  for tier in 4:
+   var roll_id=g.Relic.roll(kind,tier)
+   assert(g.Relic.kind(roll_id)==kind and g.Relic.tier(roll_id)==tier)
+   assert(g.Relic.lines(roll_id).size()==tier+1)
+   for value in g.Relic.bonuses(roll_id):
+    assert(value==0 or value>=tier*2+1)
+ var old_life=g.growth.life()
+ var old_interval=g.interval
+ var previous_dash=a.times[1]
+ var old_hp=a.hp
+ for kind in [0,1,2,3,4,5,4]:
+  var gear_id=g.Relic.roll(kind,3)
+  assert(g.collect(gear_id))
+  g.select(a,gear_id)
+  assert(g.wearing(gear_id) and gear_id not in g.pack.layout)
+ assert(g.worn[4]!=g.worn[6] and g.worn[6]>0)
+ assert(g.growth.life()>old_life and g.interval<old_interval and a.times[1]<previous_dash)
+ for variants in a.outfit.pieces:assert(variants[3][0].visible and !variants[0][0].visible)
+ var kit=g.worn.duplicate()
+ var effects=g.bonus.duplicate()
+ for gear_id in kit:
+  g.select(a,gear_id)
+  assert(!g.wearing(gear_id) and gear_id in g.pack.layout)
+ assert(g.growth.life()==old_life and a.hp==old_hp and g.interval==old_interval)
+ for gear_id in kit:g.select(a,gear_id)
+ assert(g.worn==kit and effects==g.bonus)
+ var saved_hp=a.hp
+ var ground_id=g.Relic.roll(5,2)
+ a.loot.drop(a,ground_id,Vector2(2,0))
  var money=g.credits
  g.growth.gain(a,600)
  var tokens=g.growth.tokens
@@ -482,6 +526,7 @@ func run():
  var check=load("res://gear.gd").new()
  check.path=g.path
  check.restore()
+ assert(check.worn==kit)
  assert(check.growth.snapshot()==profile and check.pack.layout==grid)
  a.screen("pause")
  touch.position=a.tile(5).get_center()
@@ -495,8 +540,10 @@ func run():
  touch.position=a.tile(4).get_center()
  a._input(touch)
  assert(a.state=="play" and a.wave==5 and a.actors[15].hp==17)
- assert(a.gear.credits==money and a.loot.opened and a.hp==54)
+ assert(a.gear.credits==money and a.loot.opened and a.hp==saved_hp)
  assert(a.actors[0].n.position.y==2. and a.city.stage==[1,2,0])
+ assert(a.gear.worn==kit and a.gear.bonus==effects)
+ assert(a.loot.drops[0].id==ground_id and a.loot.drops[0].n.visible)
  assert(a.levels.current==2)
  assert(a.gear.growth.snapshot()==profile and a.gear.pack.layout==grid)
  assert(a.frontier.clusters[0][0].position.is_equal_approx(terrain))

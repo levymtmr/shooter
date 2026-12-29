@@ -4,6 +4,7 @@ const NODES=[
  ["BALÍSTICA","+1 dano por tiro"],["SOBRECARGA","+3 dano da nova"],["RECUPERAÇÃO","+2 vida por abate"],
  ["GATILHO","10% menos intervalo"],["PULSO","EMP dura 4 s"],["PROPULSÃO","−20% tempo do dash"],
  ["PERFURAÇÃO","+2 dano por tiro"],["DETONADOR","+5 dano da granada"],["FORTALEZA","+25 vida máxima"]]
+var extra_life=0
 var level=1
 var xp=0
 var stats=[0,0,0]
@@ -15,7 +16,7 @@ var hint=""
 func threshold():
  return level*40+60
 func life():
- return 100+stats[0]*5+(25 if 8 in skills else 0)
+ return 100+extra_life+stats[0]*5+(25 if 8 in skills else 0)
 func snapshot():
  return [level,xp,stats,skills,points,tokens]
 func restore(data):

@@ -1,4 +1,5 @@
 extends RefCounted
+const Relic=preload("res://relic.gd")
 const TIERS=["COMUM","RARO","ÉPICO","LENDÁRIO"]
 const COLORS=[Color("d1deeb"),Color("4dcaff"),Color("d085ff"),Color("ffc54c")]
 # Name, sale price, damage (weapon) or incoming damage (armor), fire interval.
@@ -34,7 +35,7 @@ func setup(w,kit):
  kit.part(0,.24,.52,1.34,.06,.25,kit.GOLD)
  lid=kit.finish(chest,"cache_lid")
  lid.position=Vector3(0,.77,-.52)
- for i in 16:
+ for i in 17:
   if i==0:
    kit.part(0,.14,0,.56,.28,.49,kit.BLACK)
    kit.part(0,.33,0,.44,.11,.4,kit.ICE)
@@ -63,6 +64,8 @@ func reset(w):
 func roll(w,cache):
  var r=randf()
  var tier=2 if r<(.3 if cache else .07) else (1 if r<(.79 if cache else .35) else 0)
+ if randf()<(.65 if cache else .46):
+  return Relic.roll(randi_range(0,5),tier)
  return 9+tier*2+randi_range(0,1)
 
 func grant(w,id):
@@ -71,14 +74,15 @@ func grant(w,id):
   time=1.
   return false
  total+=1
- last=TIERS[tier_of(id)]+"  •  "+DATA[id-9][0]
- if id>=15:legendary=last
+ last=TIERS[tier_of(id)]+"  •  "+w.gear.title(id)
+ if tier_of(id)==3:legendary=last
  notice=last
- if time<=0. or id>=15:w.mixer.cue("cash",-15.,1.+tier_of(id)*.1)
+ if time<=0. or tier_of(id)==3:w.mixer.cue("cash",-15.,1.+tier_of(id)*.1)
  time=2.5
  return true
 
 static func tier_of(id):
+ if Relic.valid(id):return Relic.tier(id)
  return mini(3,int((id-9)/2))
 
 func death(w,a):
@@ -89,6 +93,13 @@ func death(w,a):
   var id=base+randi_range(0,1)
   if w.gear.owned.has(id):id=base+1-(id-base)
   drop(w,id,a.p)
+  var point=a.p
+  for dir in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
+   var q=a.p+dir*1.25
+   if q==q.clamp(-w.limit,w.limit) and !w.blocked(a.p,q,false):
+    point=q
+    break
+  drop(w,Relic.roll(randi_range(0,5),3),point)
  elif randf()<.32:drop(w,roll(w,false),a.p)
 
 func drop(w,id,point):

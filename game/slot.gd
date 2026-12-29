@@ -19,7 +19,7 @@ func path(w):
 
 func save_run(w):
  var d=w.dungeon
- var data={schema=1,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
+ var data={schema=1,worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
   room=capture(d,ROOM),loot=capture(w.loot,LOOT),stage=w.city.stage,progress=w.city.progress,
   bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
  for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
@@ -47,6 +47,7 @@ func load_run(w):
  d.switch(w,data.zone)
  apply(d,data.room,ROOM)
  apply(g,data.bag,BAG)
+ g.worn=data.get("worn",g.Relic.EMPTY.duplicate())
  g.world_seed=data.get("seed",g.world_seed)
  g.found=data.get("found",[])
  w.frontier.generate(w)

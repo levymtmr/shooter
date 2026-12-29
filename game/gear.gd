@@ -1,5 +1,40 @@
 extends RefCounted
 
+const Relic=preload("res://relic.gd")
+var worn=Relic.EMPTY.duplicate()
+var bonus=[0,0,0,0,0,0]
+func wearing(id):
+ return id>=0 and (id in equipped or id in worn)
+func slots():
+ return equipped+worn
+func wear(w,id,target=-1):
+ if !Relic.valid(id) or !owned.has(id):return
+ var index=Relic.kind(id)
+ var taking_off=id in worn
+ var grid=pack.layout.duplicate()
+ if taking_off:
+  index=worn.find(id)
+  if !pack.insert(id,grid):
+   notice="Sem espaço na mochila"
+   return
+ else:
+  if index==4:
+   if target==8 or (target<0 and worn[4]>=0 and worn[6]<0):index=6
+  if target>=0 and target!=index+2:return
+  grid.erase(id)
+  if worn[index]>=0 and !pack.insert(worn[index],grid):
+   notice="Sem espaço para a troca"
+   return
+ worn[index]=-1 if taking_off else id
+ pack.layout=grid
+ apply(w)
+ w.hp=mini(w.hp,growth.life())
+ pending=-1
+ notice="Guardado" if taking_off else "Equipado"
+ dirty=true
+ flush()
+ w.mixer.cue("reload",-16.,1.4)
+
 const SPECIAL=[
  ["Escopeta • Brasa","7 fragmentos × 2  /  8 cartuchos",180,.65,2,8,1.55],
  ["Metralhadora • Turbina","2 dano  /  15 tiros/s  /  60 balas",260,.067,2,60,2.15],
@@ -28,6 +63,9 @@ var growth=preload("res://growth.gd").new()
 var pack=preload("res://pack.gd").new()
 const ART=preload("res://items.svg")
 func sprite(h,id,r):
+ if Relic.valid(id):
+  Relic.icon(h,id,r,color(id))
+  return
  var gun=slot_of(id)==0
  var crop=Rect2((id%5)*240,int(id/5)*192,240,192)
  if gun:
@@ -38,10 +76,13 @@ func sprite(h,id,r):
  var size=Vector2(width,width/ratio)
  h.draw_texture_rect_region(ART,Rect2(r.get_center()-size*.5,size),crop)
 func color(id):
+ if Relic.valid(id):return Loot.COLORS[Relic.tier(id)]
  return Loot.COLORS[Loot.tier_of(id)] if id>=9 and id<19 else (Color("ffbb53") if id>=19 else Color("60e4e3"))
 func rarity(id):
+ if Relic.valid(id):return Loot.TIERS[Relic.tier(id)]
  return Loot.TIERS[Loot.tier_of(id)] if id>=9 and id<19 else ("ESPECIAL" if id>=19 else "URBANO")
 func description(id):
+ if Relic.valid(id):return "  •  ".join(Relic.lines(id))
  if id>=19:return SPECIAL[id-19][1]
  if id<9:return ITEMS[id][1]
  var info=Loot.DATA[id-9]
@@ -78,6 +119,7 @@ var damage=1
 var incoming=7
 
 func slot_of(id):
+ if Relic.valid(id):return 2+Relic.kind(id)
  if id>=19:return 0
  return int(id/3) if id<9 else (id-9)%2
 
@@ -96,13 +138,14 @@ func item_at(i):
  return id if id<19 else -1
 
 func price(id):
+ if Relic.valid(id):return [25,70,145,310][Relic.tier(id)]
  if id>=19:return int(SPECIAL[id-19][2]/2)
  return Loot.DATA[id-9][1] if id>=9 else int(ITEMS[id][2]/2)
 
 func sell(w,id):
  if w.state!="shop" or nearby.is_empty() or !owned.has(id) or id in [0,3,6,7,8]:return
  var amount=counts.get(id,1)
- if equipped.has(id) and amount==1:
+ if wearing(id) and amount==1:
   notice="Equipe outra peça antes de vender."
   return
  if pending!=id:
@@ -126,6 +169,7 @@ func remove_one(id):
  pack.rebuild(self)
  dirty=true
 func title(id):
+ if Relic.valid(id):return Relic.NAMES[Relic.kind(id)]+" "+Relic.SERIES[Relic.tier(id)]
  if id>=19:return SPECIAL[id-19][0]
  return ITEMS[id][0] if id<9 else Loot.DATA[id-9][0]
 
@@ -148,7 +192,7 @@ func restore():
  growth.restore(cfg.get_value("gear","growth",[]))
  credits=maxi(0,cfg.get_value("gear","credits",0))
  for id in cfg.get_value("gear","owned",[]):
-  if id in range(23) and !owned.has(id):owned.append(id)
+  if (id in range(23) or Relic.valid(id)) and !owned.has(id):owned.append(id)
  var saved=cfg.get_value("gear","counts",{})
  for id in owned:
   if id>=9 and id<19:counts[id]=maxi(1,saved.get(id,1))
@@ -156,6 +200,7 @@ func restore():
   var id=cfg.get_value("gear",str(slot),slot*3)
   if owned.has(id) and slot_of(id)==slot:equipped[slot]=id
 
+ worn=cfg.get_value("gear","worn",Relic.EMPTY.duplicate())
  pack.layout=cfg.get_value("gear","layout",{})
  pack.rebuild(self)
 
@@ -165,6 +210,7 @@ func flush():
  cfg.set_value("gear","seed",world_seed)
  cfg.set_value("gear","found",found)
  cfg.set_value("gear","growth",growth.snapshot())
+ cfg.set_value("gear","worn",worn)
  cfg.set_value("gear","layout",pack.layout)
  cfg.set_value("gear","credits",credits)
  cfg.set_value("gear","owned",owned)
@@ -202,6 +248,13 @@ func capacity():
  return 45 if owned.has(6) else 30
 
 func apply(w):
+ bonus.fill(0)
+ for id in worn:
+  if id<0:continue
+  var values=Relic.bonuses(id)
+  for i in 6:bonus[i]+=values[i]
+ growth.extra_life=bonus[0]
+ w.outfit.refresh(worn)
  var gun=equipped[0]
  var armor=equipped[1]
  incoming=[7,5,3][armor-3] if armor<9 else Loot.DATA[armor-9][2]
@@ -216,12 +269,17 @@ func apply(w):
   model=gun if gun<9 else (2 if interval>=.14 else 1)
  damage+=int(0 in growth.skills)+2*int(6 in growth.skills)
  if 3 in growth.skills:interval*=.9
+ interval/=1.+bonus[4]*.01
  w.arsenal.equip(model)
  var suit=armor if armor<9 else (4 if incoming>3 else 5)
  for i in 4:w.attachments[i].visible=[1,2,4,5][i] in [model,suit]
  w.times[4]=(SPECIAL[gun-19][6] if gun>=19 else 1.2)*(.625 if owned.has(7) else 1.)
  w.times[4]*=1.-growth.stats[2]*.02
  w.times[1]=(1.4 if owned.has(8) else 2.)*(.8 if 5 in growth.skills else 1.)
+
+ w.times[4]*=1.-bonus[3]*.01
+ w.times[1]*=1.-bonus[5]*.01
+ for i in [1,4]:w.cd[i]=minf(w.cd[i],w.times[i])
 
 func bag(w):
  return Rect2(w.size.x-435,10,234,55)
@@ -271,6 +329,9 @@ func touch(w,p):
  return true
 
 func select(w,id):
+ if Relic.valid(id):
+  wear(w,id)
+  return
  pending=-1
  if id<0:return
  if id>=9 and id<19 and !owned.has(id):
