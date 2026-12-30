@@ -5,7 +5,7 @@ const RADIUS=4.7
 const HALF_LENGTH=97.
 const HALF=2.*HALF_LENGTH+PI*RADIUS
 const LENGTH=2.*HALF
-const COUNT=14
+const COUNT=7
 var cars=[]
 var distances=[]
 var speeds=[]
@@ -60,7 +60,23 @@ func drive(dt,p,raised):
   var desired=5. if abs(here.x)>HALF_LENGTH-2. else 7.
   speeds[i]=move_toward(speeds[i],minf(desired,maxf(0.,gap*1.6)),dt*8.)
   d=fposmod(d+minf(speeds[i]*dt,maxf(0.,gap)),LENGTH)
+  if !raised and here.distance_squared_to(p)<16.:
+   var rel=(p-point(d)).rotated(-(point(d+.15)-point(d-.15)).angle())
+   if absf(rel.x)<2.35 and absf(rel.y)<1.37:d=distances[i]
   distances[i]=d
   var pos=point(d)
   cars[i].position=Vector3(pos.x,0.,pos.y)
   cars[i].rotation.y=-(point(d+.15)-point(d-.15)).angle()
+
+# Oriented body plus clearance for the player's radius. Sweep the dash as well.
+const BODY=AABB(Vector3(-2.34,-1.,-1.36),Vector3(4.68,2.,2.72))
+func blocks(start,end):
+ for car in cars:
+  var origin=Vector2(car.position.x,car.position.z)
+  if origin.distance_to(start)>3.+start.distance_to(end):continue
+  var a=(start-origin).rotated(car.rotation.y)
+  var b=(end-origin).rotated(car.rotation.y)
+  if BODY.intersects_segment(Vector3(a.x,0,a.y),Vector3(b.x,0,b.y))!=null:
+   if absf(a.x)<=2.34 and absf(a.y)<=1.36 and b.length_squared()>a.length_squared():continue
+   return true
+ return false

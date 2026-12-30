@@ -10,8 +10,11 @@ var shapes=[]
 var batch=SurfaceTool.new()
 var models={}
 var material=ShaderMaterial.new()
+var suit=ShaderMaterial.new()
 var pilot
 func _init(lighting):
+ suit.shader=preload("res://fabric.gdshader")
+ suit.set_shader_parameter("grain",lighting.surface_map)
  pilot=preload("res://operator.gd").new(self)
  material.shader=preload("res://alloy.gdshader")
  material.set_shader_parameter("surface_map",lighting.surface_map)
@@ -54,6 +57,7 @@ func finish(parent,key):
   batch.begin(Mesh.PRIMITIVE_TRIANGLES)
  var node=MeshInstance3D.new()
  node.mesh=models[key]
+ if key.begins_with("body") or key.begins_with("walker") or key.begins_with("relic_") or key in ["operator_leg","shoe","carbono","titanio"]:node.material_override=suit
  if key=="shadow":node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(node)
  return node
@@ -61,62 +65,10 @@ func actor(parent,kind):
  var c=[ICE,PINK,GOLD,Color("50ffa6"),Color("bf6eff"),GOLD][kind]
  var armor=[Color("647883"),Color("91394e"),Color("d88031"),Color("098765"),Color("9151bf"),Color("c93439")][kind]
  var body="body"+str(kind)
- if kind==0 and !models.has(body):pilot.body()
- elif !models.has(body):
-  part(0,.86,0,.67,.73,.77,BLACK,2)
-  part(.025,1.12,0,.78,.64,.96,armor,2)
-  part(-.32,1.06,0,.3,.73,.66,BLACK)
-  for side in [-1,1]:
-   part(-.44,1.12,.21*side,.2,.62,.18,STEEL,1)
-   part(-.44,1.44,.21*side,.16,.06,.16,c,1)
-   part(.05,1.15,.5*side,.54,.51,.42,BLACK,2)
-   part(.01,1.29,.53*side,.55,.35,.45,armor,2)
-   part(.02,1.46,.54*side,.29,.04,.11,c)
-   part(.34,1.02,.48*side,.58,.26,.27,STEEL,1,1)
-   part(.6,1.03,.45*side,.26,.29,.29,BLACK,2)
-  part(.08,1.57,0,.66,.62,.68,BLACK,2)
-  part(.01,1.72,0,.63,.39,.68,armor,2)
-  part(.31,1.67,0,.24,.14,.59,c,2)
-  part(.36,1.5,0,.2,.21,.34,STEEL)
-  part(-.16,1.88,0,.18,.055,.38,c)
-  # Segmented helmet, ear cups, webbing and instrument pack.
-  part(.03,1.91,0,.39,.055,.17,BLACK)
-  part(.04,1.944,0,.23,.02,.048,c)
-  part(-.47,1.11,0,.13,.5,.32,STEEL)
-  for s in [-1,1]:
-   part(.04,1.63,.34*s,.22,.25,.09,STEEL,1,2)
-   part(.04,1.63,.39*s,.13,.13,.04,c,1,2)
-   part(.17,1.455,.52*s,.075,.065,.24,BLACK)
-   part(-.14,1.455,.52*s,.06,.06,.24,EDGE)
-   part(-.04,.66,.36*s,.34,.23,.16,Color("694747"))
-   part(.38,1.05,.49*s,.09,.295,.295,BLACK,1,1)
-  for i in 3:
-   part(-.55,.99+.11*i,0,.04,.045,.21,c if i==2 else BLACK)
-  if kind==4:
-   part(1.85,1.18,.35,1.2,.13,.13,EDGE)
-   part(.9,1.55,.35,.49,.25,.25,BLACK,1,1)
-  if kind==5:
-   for signum in [-1,1]:
-    part(-.12,1.47,signum*.69,.94,.45,.53,STEEL)
-    part(-.12,1.72,signum*.69,.81,.09,.38,PINK)
-  if kind in [2,5]:
-   part(-.39,1.62,0,.45,.34,1.2,BLACK)
-   for i in 5:part(-.39,1.8,(i-2)*.22,.29,.04,.1,c)
+ if !models.has(body):pilot.body(kind,armor,c)
  var torso=finish(parent,body)
  var firearm="gun"+str(kind)
- if kind==0 and !models.has(firearm):pilot.rifle()
- elif !models.has(firearm):
-  part(.88,1.18,.35,1.28,.29,.27,BLACK)
-  part(.92,1.33,.35,.86,.11,.24,EDGE)
-  part(.86,1.4,.35,.48,.06,.09,c)
-  part(1.62,1.19,.35,.53,.14,.14,STEEL,1,1)
-  part(1.86,1.19,.35,.16,.21,.21,c,1,1)
-  # Receiver vents, sight rail and muzzle collar.
-  part(1.44,1.2,.35,.14,.32,.31,STEEL)
-  part(1.71,1.19,.35,.13,.22,.22,BLACK,1,1)
-  part(.55,1.43,.35,.18,.17,.19,BLACK)
-  part(.49,1.45,.35,.04,.09,.2,c)
-  for i in 4:part(1.03+i*.095,1.394,.35,.045,.04,.23,BLACK)
+ if !models.has(firearm):pilot.rifle(c)
  var weapon=finish(torso,firearm)
  if !models.has("shadow"):
   part(0,.025,0,1.54,.018,1.36,Color("060817"),1)
@@ -125,13 +77,8 @@ func actor(parent,kind):
  if kind==0:shadow.scale=Vector3(.75,1.,.69)
  var feet=[]
  for s in [-1,1]:
-  var key="operator_leg" if kind==0 else "boot"
-  if kind==0 and !models.has(key):pilot.leg()
-  elif !models.has(key):
-   part(0,.46,0,.32,.68,.32,STEEL,1)
-   part(.1,.18,0,.55,.27,.35,BLACK)
-   part(.17,.46,0,.22,.3,.32,EDGE,2)
-  var foot=finish(parent,key)
+  if !models.has("operator_leg"):pilot.leg()
+  var foot=finish(parent,"operator_leg")
   foot.position.z=s*.25
   feet.append(foot)
  return [torso,feet[0],feet[1],weapon]
@@ -291,22 +238,14 @@ func citizen(parent,style):
  if !models.has(key):
   var coat=[Color("9358d6"),Color("24ba9b"),Color("e3b741")][style]
   part(0,.04,0,.7,.05,.66,BLACK,1)
-  for s in [-1,1]:
-   part(0,.89,.33*s,.19,.53,.18,coat,1)
-  part(0,.85,0,.49,.78,.55,coat,1)
-  part(0,1.32,0,.48,.54,.49,BLACK,2)
-  part(.03,1.49,0,.52,.31,.56,coat,2)
-  part(-.25,.92,0,.19,.43,.39,STEEL)
-  part(-.35,.97,0,.04,.06,.32,ICE)
-  part(0,1.16,0,.55,.13,.59,STEEL,1)
-  part(.23,.87,0,.05,.57,.06,BLACK)
-  part(.21,1.4,0,.09,.085,.38,ICE)
-  for s in [-1,1]:part(0,.9,s*.34,.22,.08,.22,EDGE,1)
+  pilot.civilian(style,coat)
  var walker=finish(parent,key)
  for side in [-1,1]:
   if !models.has("shoe"):
-   part(0,-.28,0,.21,.55,.2,BLACK)
-   part(.045,-.53,0,.31,.15,.21,STEEL)
+   pilot.sleeve(Vector3.ZERO,Vector3(.05,-.267,0),.117,.097,pilot.CLOTH)
+   pilot.sleeve(Vector3(.05,-.267,0),Vector3(-.022,-.55,0),.093,.071,pilot.CLOTH)
+   pilot.pad(Vector3(.045,-.526,0),Vector3(.338,.156,.186),BLACK)
+   pilot.pad(Vector3(.045,-.582,0),Vector3(.347,.055,.193),STEEL)
   var leg=finish(walker,"shoe")
   leg.position=Vector3(0,.61,side*.14)
   leg.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

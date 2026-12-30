@@ -49,6 +49,7 @@ var pad=preload("res://gamepad.gd").new()
 var gear=preload("res://gear.gd").new()
 var readout=preload("res://readout.gd").new()
 var record=ConfigFile.new()
+var lang=preload("res://language.gd").new()
 var slot=preload("res://slot.gd").new()
 var state="menu"
 var hp=100
@@ -94,6 +95,7 @@ func _ready():
  Input.joy_connection_changed.connect(_joy_connection)
  gear.restore()
  record.load("user://stats.cfg")
+ lang.english=record.get_value("ui","english",false)
  readout.setup(self)
  add_child(mixer)
  mixer.set_mode(record.get_value("audio","mode",0))
@@ -170,9 +172,9 @@ func follow(p,dt):
  if dungeon.index>=0:
   for i in 2:
    var lamp=lighting.lamps[i]
-   lamp.position=Vector3(-6 if i==0 else 6,1.65,0)
+   lamp.position=Vector3(-5 if i==0 else 5,2.15,-4 if i==0 else 4)
    lamp.light_color=dungeon.COLORS[dungeon.index]
-   lamp.light_energy=3.
+   lamp.light_energy=1.8
  else:lighting.update(self,p)
  focus=focus.lerp(p,1.-exp(-10.*dt))
  var lane=dungeon.index<0 and abs(p.x)>5. and abs(p.y)>5.
@@ -289,6 +291,7 @@ func slide(a,v):
   for w in walls:
    if skyline.active>=0 and !w[1]:continue
    if w[3].has_point(q):ok=false
+  if ok and dungeon.index<0 and skyline.active<0 and city.avenue.blocks(a.p,q):continue
   if ok and (dungeon.index>=0 or skyline.allows(a.p,q)):a.p=q
  a.n.position=at(a.p)
 func move(a,v,dt):
@@ -512,7 +515,8 @@ func tile(i):
  return Rect2(Vector2(62+204*(i%2),170+int(i/2)*72),Vector2(193,60))
 func audio_rect():
  if state=="upgrade":return Rect2(size*.5+Vector2(-152,178),Vector2(304,58))
- return Rect2(62,460,397,55)
+ return Rect2(62,460,217,55)
+func language_rect():return Rect2(286,460,173,55)
 func city_exit():
  return dungeon.back(size*.5) if state=="upgrade" else Rect2(62,525,397,55)
 func menu():
@@ -525,6 +529,8 @@ func menu():
   hud.draw_rect(tile(i),C if !i else Color("1a304e"))
   label(tile(i).get_center(),options()[i],17,D if !i else C)
  hud.draw_rect(audio_rect(),Color("11243a"))
+ hud.draw_rect(language_rect(),Color("17384a"))
+ label(language_rect().get_center(),"PT-BR  /  ENGLISH",15,Y)
  label(audio_rect().get_center(),["MÚSICA + EFEITOS","SÓ EFEITOS","SEM SOM"][mixer.mode],17,C)
  if dungeon.index>=0 and state=="pause":
   hud.draw_rect(city_exit(),Y)
@@ -545,6 +551,13 @@ func _input(e):
   return
  var p=e.position
  if e is InputEventScreenTouch and e.pressed:
+  if state in ["menu","pause","dead"] and language_rect().has_point(p):
+   lang.english=!lang.english
+   record.set_value("ui","english",lang.english)
+   record.save("user://stats.cfg")
+   for i in frontier.signs.size():frontier.signs[i].text="▼  "+lang.localize(dungeon.NAMES[i])
+   hud.queue_redraw()
+   return
   if state=="map":
    screen("play")
    return
@@ -617,7 +630,7 @@ func _input(e):
      screen("play")
     elif i==1 and Engine.has_singleton("AndroidRuntime"):
      var bridge=Engine.get_singleton("JavaClassWrapper").wrap("com.levymtmr.shooter.Updater")
-     if bridge:bridge.launch(Engine.get_singleton("AndroidRuntime").getActivity())
+     if bridge:bridge.launch(Engine.get_singleton("AndroidRuntime").getActivity(),lang.english)
     elif i==2:
      eco=!eco
      impacts.eco=eco
@@ -643,7 +656,7 @@ func _input(e):
    axis[i]=Vector2.ZERO
   else:axis[i]=to_world(((p-origin[i])/80.).limit_length())
 func label(p,t,n=20,c=Color.WHITE):
- hud.draw_string(ThemeDB.fallback_font,p+Vector2(-300,n*.34),t,HORIZONTAL_ALIGNMENT_CENTER,600,n,c)
+ hud.draw_string(ThemeDB.fallback_font,p+Vector2(-300,n*.34),lang.localize(t),HORIZONTAL_ALIGNMENT_CENTER,600,n,c)
 func paint():
  var mid=size*.5
  if state=="map":

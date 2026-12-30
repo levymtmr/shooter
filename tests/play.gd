@@ -8,6 +8,32 @@ func run():
  root.add_child(a)
  await process_frame
  var road=a.city.avenue
+ var player_car_test=a.actors[0]
+ var parked=road.distances[0]
+ road.distances[0]=road.HALF_LENGTH
+ road.drive(0.,Vector2.ZERO,false)
+ player_car_test.p=Vector2.ZERO
+ a.slide(player_car_test,Vector2(0.,3.4))
+ assert(player_car_test.p==Vector2.ZERO)
+ road.distances[0]=parked
+ road.drive(0.,Vector2.ZERO,false)
+ var lang=preload("res://language.gd").new()
+ assert(lang.localize("ATUALIZAR")=="ATUALIZAR")
+ lang.english=true
+ assert(lang.localize("ATUALIZAR")=="UPDATE")
+ assert(lang.localize("ONDA  03  /  17 ABATES")=="WAVE  03  /  17 KILLS")
+ assert(lang.localize("LENDÁRIO  •  Luvas")== "LEGENDARY  •  Gloves")
+ assert(road.cars.size()==7)
+ for car in road.cars:
+  var center=Vector2(car.position.x,car.position.z)
+  var lateral=Vector2.DOWN.rotated(-car.rotation.y)*2.
+  assert(road.blocks(center-lateral,center+lateral))
+  assert(road.blocks(center+lateral,center))
+ for i in a.skyline.SPANS.size():
+  a.skyline.update(a,a.skyline.SPANS[i],.25)
+  var deck=a.skyline.decks[i]
+  assert(deck.visible and deck.get_meta("fade")>.9)
+ a.skyline.update(a,Vector2.ZERO,.25)
  for j in ceili(road.LENGTH*4):
   var d=j*.25
   var pos=road.point(d)

@@ -7,7 +7,6 @@ var fall=-1.
 var tilt=0.
 
 func pose(a,delta,dt):
- var player=a.role=="player"
  var local=delta.rotated(a.n.rotation.y)
  var pace=minf(8.,local.length()/dt)
  var running=smoothstep(2.5,5.6,pace)
@@ -20,18 +19,17 @@ func pose(a,delta,dt):
   var swing=sin(phase)*side
   var lift=maxf(0.,cos(phase)*side)*weight
   var travel=stride*swing*(.27+.2*running)
-  foot.position=Vector3(travel.x,lift*(.13+.16*running),side*(.172 if player else .25)+travel.y*.52)
-  foot.rotation.z=(1. if player else -1.)*swing*.32*stride.x
-  foot.rotation.x=(-1. if player else 1.)*swing*.24*stride.y
+  foot.position=Vector3(travel.x,lift*(.13+.16*running),side*.157+travel.y*.52)
+  foot.rotation.z=swing*.32*stride.x
+  foot.rotation.x=-swing*.24*stride.y
  var torso=a.parts[0]
  torso.position=Vector3(-kick*.08,abs(sin(phase))*(.055+.06*running)*weight,sin(phase)*weight*.045)
  torso.rotation=Vector3(stride.y*.14,sin(phase)*weight*.1,kick*.08-stride.x*(.08+.09*running))
  var gun=a.parts[3]
  gun.rotation.z=kick*.145
  gun.position=Vector3(-.16*kick,0,0)
- if player:
-  gun.scale=Vector3(.76,.69,.69)
-  gun.position+=Vector3(.11,.49,.007)
+ gun.scale=Vector3(.76,.69,.69)
+ gun.position+=Vector3(.11,.49,.007)
  kick=maxf(0.,kick-dt*8.5)
  push=push.move_toward(Vector2.ZERO,dt*24.)
 

@@ -323,7 +323,7 @@ func industrial(k,c):
    k.part(j*.92,3.5+.005*j*j,side*12.7,.96,.067,.065,k.BLACK)
    k.part(side*17.9,3.2+.004*j*j,j*.69,.074,.075,.72,k.BLACK)
   k.part(6*side,.31,0,.88,.62,.88,k.BLACK,1)
-  k.part(6*side,.65,0,.76,.08,.76,c,1)
+  k.part(6*side,.65,0,.76,.08,.76,k.STEEL,1)
   k.part(6*side,.7,0,.53,.09,.53,k.BLACK,1)
 
 var vents=[]
@@ -333,15 +333,15 @@ func atmosphere(w,k):
   var mat=ShaderMaterial.new()
   mat.shader=preload("res://vapor.gdshader")
   mat.set_shader_parameter("grain",w.lighting.surface_map)
-  mat.set_shader_parameter("tint",Color("dda476") if i%2==0 else Color("77abbd"))
+  mat.set_shader_parameter("tint",Color("879da6"))
   for side in [-1,1]:
    var steam=MeshInstance3D.new()
    steam.mesh=QuadMesh.new()
-   steam.mesh.size=Vector2(2.8,4.4)
+   steam.mesh.size=Vector2(1.45,2.1)
    steam.material_override=mat
    steam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    rooms[i].node.add_child(steam)
-   steam.position=Vector3(side*6,2.45,0)
+   steam.position=Vector3(side*6,1.69,0)
    vents.append(steam)
  k.part(0,0,0,4,.82,1.6,k.STEEL)
  k.part(.4,.56,0,2.3,.46,1.44,k.BLACK)

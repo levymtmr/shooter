@@ -60,8 +60,11 @@ final class UpdatePanel extends Dialog {
         return b;
     }
 
-    UpdatePanel(Activity activity) {
+    private final boolean english;
+
+    UpdatePanel(Activity activity, boolean english) {
         super(activity, android.R.style.Theme_Material_Dialog_NoActionBar);
+        this.english = english;
         Window window = getWindow();
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.setDimAmount(0.78f);
@@ -74,7 +77,7 @@ final class UpdatePanel extends Dialog {
         title.setTypeface(Typeface.create("sans-serif-black", Typeface.ITALIC));
         title.setLetterSpacing(0.07f);
         card.addView(title);
-        TextView section = label("ATUALIZAÇÕES",12,GOLD);
+        TextView section = label(english ? "UPDATES" : "ATUALIZAÇÕES",12,GOLD);
         section.setLetterSpacing(0.18f);
         section.setPadding(0,0,0,dp(9));
         card.addView(section);
@@ -118,7 +121,7 @@ final class UpdatePanel extends Dialog {
         LinearLayout buttons = new LinearLayout(getContext());
         buttons.setGravity(Gravity.END);
         buttons.setPadding(0,dp(10),0,0);
-        close = button("Fechar",false);
+        close = button(english ? "Close" : "Fechar",false);
         close.setOnClickListener(v -> dismiss());
         buttons.addView(close);
         accept = button("",true);
@@ -138,7 +141,7 @@ final class UpdatePanel extends Dialog {
         progress.setVisibility(percent == -2 ? View.GONE : View.VISIBLE);
         progress.setIndeterminate(percent == -1);
         if (percent >= 0) progress.setProgress(percent);
-        close.setText(percent == -2 ? "Fechar" : "Cancelar");
+        close.setText(english ? (percent == -2 ? "Close" : "Cancel") : (percent == -2 ? "Fechar" : "Cancelar"));
         accept.setVisibility(action == null ? View.GONE : View.VISIBLE);
         accept.setText(actionLabel);
         accept.setOnClickListener(action == null ? null : v -> {

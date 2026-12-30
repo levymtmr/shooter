@@ -87,6 +87,7 @@ func handle(w,e):
   JOY_BUTTON_A:tap(w,w.tile(cursor).get_center())
   JOY_BUTTON_B,JOY_BUTTON_START:
    if w.state=="pause":w.screen("play")
+  JOY_BUTTON_RIGHT_SHOULDER:tap(w,w.language_rect().get_center())
   JOY_BUTTON_Y:tap(w,w.audio_rect().get_center())
   JOY_BUTTON_X:
    if w.state in ["pause","upgrade"] and w.dungeon.index>=0:tap(w,w.city_exit().get_center())
@@ -100,5 +101,6 @@ func paint(w):
  elif w.state not in ["bag","shop"]:
   w.hud.draw_rect(w.tile(cursor).grow(4),w.Y,false,3.)
   var hint="← → escolher    A confirmar    Y áudio"
+  if w.state!="upgrade":hint+="    RB idioma"
   if w.state in ["pause","upgrade"] and w.dungeon.index>=0:hint+="    X voltar à cidade"
   w.label(mid+Vector2(0,265),hint,17)

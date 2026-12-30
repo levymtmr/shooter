@@ -94,8 +94,9 @@ func setup(w,k):
   if hazards.is_empty():
    for j in 16:
     var v=Vector2.from_angle(j*TAU/16)*1.13
-    k.part(v.x,.12,v.y,.23,.09,.23,k.PINK)
-   for j in 5:k.part(j*.32-.64,.49,0,.09,.93,1.45,k.PINK)
+    k.part(v.x,.12,v.y,.23,.09,.23,k.GOLD)
+   for j in 3:
+    for side in [-1,1]:k.part((j-1)*.36,.095,side*.6,.22,.075,.085,k.GOLD)
   var n=k.finish(w,"pulse")
   n.position=w.xyz(p,.08)
   n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

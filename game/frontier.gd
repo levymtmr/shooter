@@ -1,4 +1,5 @@
 extends RefCounted
+var signs=[]
 var clusters=[]
 var caches=[]
 const POINTS=[Vector2(-84,-27),Vector2(-84,27),Vector2(84,-27),Vector2(84,27)]
@@ -37,7 +38,8 @@ func build(w,k):
   var signboard=Label3D.new()
   signboard.billboard=BaseMaterial3D.BILLBOARD_ENABLED
   signboard.position=Vector3(side*66,3.56,0)
-  signboard.text="▼  "+w.dungeon.NAMES[i]
+  signs.append(signboard)
+  signboard.text="▼  "+w.lang.localize(w.dungeon.NAMES[i])
   signboard.modulate=c
   signboard.font_size=54
   signboard.pixel_size=.012

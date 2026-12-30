@@ -33,14 +33,10 @@ void fragment(){
   base=mix(base,vec3(.009,.012,.014)+bars*vec3(.14,.154,.16),drain);
   float oil=smoothstep(.58,.66,grit)*wet;
   base*=1.-.41*oil;
-  vec2 source=abs(p+ripple)-vec2(6.,0.);
-  float pool=1./(1.+dot(source,source)*1.32);
-  vec2 streak=vec2(source.x-source.y,source.x+source.y)*vec2(2.8,.45);
-  float flare=1./(1.+dot(streak,streak));
   vec2 strip=abs(p+ripple*1.7)-vec2(5.,4.);
   float shine=1./(1.+dot(strip*vec2(.52,3.8),strip*vec2(.52,3.8)));
   float wall=1./(1.+4.*pow(abs(a.y-9.85+ripple.y),2.));
-  lights=tint*(.24*pool+.65*flare+.41*shine+wall*.38+drain*(1.-bars)*(.015+.085*pool));
+  lights=tint*(.41*shine+wall*.38);
   lights+=vec3(.12,.32,.44)*(.09+.26*wet)/(1.+.3*abs(a.x-8.));
   vec2 cover=abs(a-(forge?vec2(5.,4.):vec2(4.,3.)))-(forge?vec2(2.5,.5):vec2(1.));
   ao=.17+.83*smoothstep(0.,.85,length(max(cover,vec2(0.))));

@@ -25,21 +25,28 @@ public final class Updater {
     private int lastPercent = -1;
     private long lastBytes;
 
-    public static void launch(Activity activity) {
+    public static void launch(Activity activity, boolean english) {
         activity.runOnUiThread(() -> {
             if (activity.isDestroyed() || activity.isFinishing()) return;
             if (visible != null && visible.isShowing()) return;
-            new Updater(activity).check();
+            new Updater(activity, english).check();
         });
     }
 
-    private Updater(Activity a) {
+    private final boolean english;
+
+    private String ui(String pt, String en) {
+        return english ? en : pt;
+    }
+
+    private Updater(Activity a, boolean english) {
+        this.english = english;
         activity = a;
         pkg = a.getPackageName();
         pm = a.getPackageManager();
         prefs = a.getSharedPreferences("updater", Context.MODE_PRIVATE);
         apk = new File(a.getFilesDir(), "shooter-update.apk");
-        dialog = new UpdatePanel(a);
+        dialog = new UpdatePanel(a, english);
         dialog.setOnDismissListener(d -> {
             closed = true;
             if (visible == dialog) visible = null;
@@ -60,7 +67,7 @@ public final class Updater {
     }
 
     private void check() {
-        show("Consultando a versão publicada…", "", null, -1);
+        show(ui("Consultando a versão publicada…", "Checking for updates…"), "", null, -1);
         JOBS.execute(() -> {
             try {
                 PackageInfo self = pm.getPackageInfo(pkg, 0);
@@ -76,20 +83,20 @@ public final class Updater {
                 String version = info.getString("version");
                 ReleaseFiles.folder(version);
                 if (info.getLong("code") <= code(self)) {
-                    show("Você já está na versão mais recente (" + self.versionName + ").", "", null);
+                    show(ui("Você já está na versão mais recente (", "You already have the latest version (") + self.versionName + ").", "", null);
                     return;
                 }
-                show("Versão instalada  " + self.versionName + "\nNova versão  " + version +
-                     "\n\nO jogo baixa e verifica o APK. O Android pede sua confirmação antes de instalar.",
-                     "Baixar", () -> fetch(info));
+                show(ui("Versão instalada  ", "Installed version  ") + self.versionName + ui("\nNova versão  ", "\nNew version  ") + version +
+                     ui("\n\nO jogo baixa e verifica o APK. O Android pede sua confirmação antes de instalar.", "\n\nThe game will download and verify the APK. Android will ask for confirmation before installing."),
+                     ui("Baixar", "Download"), () -> fetch(info));
             } catch (Exception e) {
-                show("Não foi possível consultar o GitHub. Verifique sua conexão.", "Tentar de novo", this::check);
+                show(ui("Não foi possível consultar o GitHub. Verifique sua conexão.", "Could not reach GitHub. Check your connection."), ui("Tentar de novo", "Retry"), this::check);
             }
         });
     }
 
     private void fetch(JSONObject info) {
-        show("Preparando download…", "", null, -1);
+        show(ui("Preparando download…", "Preparing download…"), "", null, -1);
         lastPercent = -1;
         lastBytes = 0;
         JOBS.execute(() -> {
@@ -105,19 +112,19 @@ public final class Updater {
                     lastPercent = percent;
                     String amount = String.format(java.util.Locale.forLanguageTag("pt-BR"),
                         "%.1f", bytes / 1048576.0);
-                    show("Baixando a versão " + version + (percent < 0 ? "" : "   ·   " + percent + "%") +
-                        "\n" + amount + " MB recebidos", "", null, percent);
+                    show(ui("Baixando a versão ", "Downloading version ") + version + (percent < 0 ? "" : "   ·   " + percent + "%") +
+                        "\n" + amount + ui(" MB recebidos", " MB received"), "", null, percent);
                 });
-                show("Verificando integridade e assinatura…", "", null, -1);
+                show(ui("Verificando integridade e assinatura…", "Verifying file integrity and signature…"), "", null, -1);
                 validate(part, info);
                 if (closed) return;
                 if (!part.renameTo(apk)) throw new IOException();
                 prefs.edit().putString("ready", info.toString()).commit();
                 ready(info);
             } catch (SecurityException e) {
-                show("APK recusado. A integridade, a versão ou a assinatura não confere.", "Consultar", this::check);
+                show(ui("APK recusado. A integridade, a versão ou a assinatura não confere.", "APK rejected. The checksum, version or signature did not match."), ui("Consultar", "Check"), this::check);
             } catch (Exception e) {
-                show("Download incompleto. Confira a conexão e o espaço disponível.", "Tentar de novo", this::check);
+                show(ui("Download incompleto. Confira a conexão e o espaço disponível.", "Download incomplete. Check your connection and free storage."), ui("Tentar de novo", "Retry"), this::check);
             } finally { part.delete(); }
         });
     }
@@ -150,16 +157,16 @@ public final class Updater {
     }
 
     private void ready(JSONObject info) {
-        show("Versão " + info.optString("version") + " verificada e pronta para instalar.\nSeu recorde será mantido.",
-            "Instalar", () -> {
-                show("Conferindo o arquivo…", "", null, -1);
+        show(ui("Versão ", "Version ") + info.optString("version") + ui(" verificada e pronta para instalar.\nSeu recorde será mantido.", " verified and ready to install.\nYour high score will be kept."),
+            ui("Instalar", "Install"), () -> {
+                show(ui("Conferindo o arquivo…", "Checking file…"), "", null, -1);
                 JOBS.execute(() -> {
                     try {
                         validate(apk, info);
                         activity.runOnUiThread(() -> install(info));
                     } catch (Exception e) {
                         clear();
-                        show("O arquivo mudou. Baixe novamente.", "Consultar", this::check);
+                        show(ui("O arquivo mudou. Baixe novamente.", "The file changed. Download it again."), ui("Consultar", "Check"), this::check);
                     }
                 });
             });
@@ -168,14 +175,14 @@ public final class Updater {
     private void install(JSONObject info) {
         if (closed || activity.isDestroyed() || activity.isFinishing()) return;
         if (Build.VERSION.SDK_INT >= 26 && !pm.canRequestPackageInstalls()) {
-            show("O Android exige autorização para instalar a partir de Neon Rift. Depois de autorizar, volte ao jogo e toque em Instalar.",
-                "Abrir ajustes", () -> {
+            show(ui("O Android exige autorização para instalar a partir de Neon Rift. Depois de autorizar, volte ao jogo e toque em Instalar.", "Android requires permission to install from Neon Rift. Once granted, return to the game and tap Install."),
+                ui("Abrir ajustes", "Open settings"), () -> {
                     try {
                         activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                             Uri.parse("package:" + pkg)));
                         ready(info);
                     } catch (Exception e) {
-                        show("A autorização não está disponível neste aparelho.", "", null);
+                        show(ui("A autorização não está disponível neste aparelho.", "This permission is unavailable on this device."), "", null);
                     }
                 });
             return;
@@ -191,7 +198,7 @@ public final class Updater {
             activity.startActivity(install);
             ready(info);
         } catch (Exception e) {
-            show("Não foi possível abrir o instalador Android.", "Tentar de novo", () -> ready(info));
+            show(ui("Não foi possível abrir o instalador Android.", "Unable to open the Android installer."), ui("Tentar de novo", "Retry"), () -> ready(info));
         }
     }
 }

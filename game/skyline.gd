@@ -30,6 +30,8 @@ func setup(w,k):
       k.part(s*1.3,h+.08,z,.14,.16,.33,k.ICE)
   var deck=k.finish(root,"skywalk")
   deck.position=w.xyz(p)
+  deck.material_override=ShaderMaterial.new()
+  deck.material_override.shader=preload("res://bridge.gdshader")
   decks.append(deck)
  for i in 6:
   var key="air"+str(i%2)
@@ -84,7 +86,12 @@ func update(w,p,dt):
  lift=lerpf(lift,h,1.-exp(-12.*dt))
  for i in decks.size():
   var r=p-SPANS[i]
-  decks[i].visible=i==active or !(r.x> -3.6 and r.x<1.55 and abs(r.y)<4.62)
+  var target=0. if i==active else (1.-smoothstep(1.35,3.55,absf(r.x+.82)))*(1.-smoothstep(4.4,6.,absf(r.y)))
+  var deck=decks[i]
+  var fade=move_toward(deck.get_meta("fade",0.),target,dt*5.)
+  if fade!=deck.get_meta("fade",0.):
+   deck.set_meta("fade",fade)
+   deck.material_override.set_shader_parameter("cutaway",fade)
  for i in flights.size():
   var ship=flights[i]
   var dir=1 if i%2 else -1
