@@ -99,6 +99,7 @@ func compatible(g,i):
  return i==slot or (i==8 and slot==6)
 
 func button(m,i):
+ if i in [0,1,4]:return Rect2(m+Vector2(-573+186*(2 if i==4 else i),199),Vector2(178,50))
  return Rect2(m+Vector2(-573+280*(i%2),199+58*int(i/2)),Vector2(270,50))
 func tabs(m,i):
  return Rect2(m+Vector2(-466+206*i,-277),Vector2(198,59))
@@ -205,7 +206,7 @@ func input(w,e):
    g.notice=""
    moving=false
    return
- for i in 4:
+ for i in 5:
   if button(m,i).has_point(p):
    match i:
     0:organize(g)
@@ -214,6 +215,7 @@ func input(w,e):
      else:g.notice="Escolha uma peça na mochila"
     2:activate(w)
     3:discard(w)
+    4:toss(w)
    return
  var pos=Vector2i(((p-origin(m))/CELL).floor())
  if !BOUNDS.has_point(pos):return
@@ -229,6 +231,30 @@ func input(w,e):
  drag=e.index
  anchor=p
  held=false
+
+func toss(w):
+ var g=w.gear
+ if from_menu or w.skyline.active>=0:
+  g.notice="Largue no solo durante a partida"
+  return
+ if selected not in layout or selected in [0,3,6,7,8]:
+  g.notice="Só itens guardados e negociáveis"
+  return
+ if g.pending!=-2-selected:
+  w.fitting.trial=-1
+  g.pending=-2-selected
+  g.notice="Largar? Some ao trocar de área ou onda"
+  return
+ if !w.loot.drop(w,selected,w.actors[0].p,true):
+  g.notice="Sem espaço no chão"
+  return
+ g.pending=-1
+ g.remove_one(selected)
+ selected=g.equipped[0]
+ moving=false
+ w.fitting.trial=-1
+ g.notice="Afaste-se e volte para recolher"
+ g.flush()
 
 func discard(w):
  var g=w.gear
@@ -375,14 +401,14 @@ func paint(w):
   else:info="PRÉVIA  •  "+g.title(g.equipped[g.slot_of(selected)])+"  →  "+g.title(selected)
  elif g.notice:info=g.notice
  w.label(center+Vector2(0,85),info,13 if info.length()>54 else 16,w.Y)
- for i in 4:
+ for i in 5:
   var r=button(m,i)
-  var locked=(i==3 and (selected not in layout or selected in [0,3,6,7,8])) or (i==2 and (selected in [6,7,8] or (selected in [0,3] and g.wearing(selected))))
+  var locked=(i in [3,4] and (selected not in layout or selected in [0,3,6,7,8])) or (i==2 and (selected in [6,7,8] or (selected in [0,3] and g.wearing(selected))))
   h.draw_rect(r,w.C if i==2 and !locked else g.TILE)
   var action="DESEQUIPAR" if g.wearing(selected) else "EQUIPAR"
   if selected in [0,3] and g.wearing(selected):action="EQUIPAMENTO BASE"
   if selected in [6,7,8]:action="INSTALADO"
   var sale="VENDER" if !g.nearby.is_empty() else "DESMONTAR"
-  w.label(r.get_center(),["ORGANIZAR","TOQUE NO DESTINO" if moving else "MOVER",action,"CONFIRMAR" if g.pending==selected else sale][i],17,Color("8293a9") if locked else (g.BG if i==2 else w.C))
+  w.label(r.get_center(),["ORGANIZAR","TOQUE NO DESTINO" if moving else "MOVER",action,"CONFIRMAR" if g.pending==selected else sale,"CONFIRMAR" if g.pending==-2-selected else "LARGAR"][i],15 if i==1 else 17,Color("8293a9") if locked else (g.BG if i==2 else w.C))
  if held:g.sprite(h,selected,Rect2(ghost-Vector2(80,60),Vector2(160,120)))
- if w.pad.active:w.label(m+Vector2(0,342),"LB/RB abas   A equipar   RT PROVAR   X mover   Y slots   L3 desmontar   R3 organizar   B sair",15)
+ if w.pad.active:w.label(m+Vector2(0,342),"LB/RB abas   A equipar   LT LARGAR   RT PROVAR   X mover   Y slots   L3 desmontar   R3 organizar   B sair",15)

@@ -20,6 +20,7 @@ func tap(w,point):
  event.index=99
  w._input(event)
 
+var toss_down=false
 func handle(w,e):
  if e is InputEventScreenTouch and e.pressed and e.index!=99:
   if active:w.axis.fill(Vector2.ZERO)
@@ -27,6 +28,11 @@ func handle(w,e):
   active=false
   return false
  if e is InputEventJoypadMotion:
+  if e.axis==JOY_AXIS_TRIGGER_LEFT:
+   var pressed=e.axis_value>.55
+   if pressed and !toss_down and w.state=="bag" and !w.gear.pack.tree:w.gear.pack.toss(w)
+   toss_down=pressed
+   return true
   if e.axis==JOY_AXIS_TRIGGER_RIGHT:
    var down=e.axis_value>.55
    if down and !trigger_down and w.state=="bag" and !w.gear.pack.tree:w.gear.pack.try_item(w)

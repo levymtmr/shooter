@@ -16,6 +16,7 @@ func map_scale():
  return minf(144./limit.x,94./limit.y)
 func map_frame():
  var extent=limit*map_scale()
+ if wings.root.visible:extent+=Vector2(10,10)
  glass.radar(self,Rect2(map_center-extent,extent*2))
 func floor_y(p):
  if dungeon.index>=0:return levels.height(p)
@@ -44,6 +45,7 @@ var ending=""
 var finish_time=0.
 var outfit=preload("res://outfit.gd").new()
 var attachments=[]
+var wings=preload("res://wings.gd").new()
 var loot=preload("res://loot.gd").new()
 var pad=preload("res://gamepad.gd").new()
 var fitting=preload("res://fitting.gd").new()
@@ -128,6 +130,7 @@ func _ready():
     if streets.is_in_boundsv(Vector2i(x,z)):streets.set_point_solid(Vector2i(x,z))
  frontier.plot(streets)
  dungeon.setup(self,kit,start)
+ wings.setup(self,kit)
  loot.setup(self,kit)
  ordnance.setup(self,kit)
  for i in 16:
@@ -222,7 +225,7 @@ func follow(p,dt):
    b[0].scale.y=lerpf(b[0].scale.y,height,1.-exp(-22.*dt))
 func street_cell(p):
  var cell=Vector2i(p.round())
- if !streets.is_point_solid(cell):return cell
+ if streets.is_in_boundsv(cell) and !streets.is_point_solid(cell):return cell
  for step in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
   if streets.is_in_boundsv(cell+step) and !streets.is_point_solid(cell+step):return cell+step
  return cell
@@ -293,10 +296,13 @@ func blocked(p,q,raised):
 func slide(a,v):
  for step in [Vector2(v.x,0),Vector2(0,v.y)]:
   var q=(a.p+step).clamp(-limit,limit)
+  if dungeon.index>=0 and abs(q.x)<26 and abs(q.y)>11:continue
   var ok=true
   for w in walls:
    if skyline.active>=0 and !w[1]:continue
-   if w[3].has_point(q):ok=false
+   if w[3].has_point(q):
+    ok=false
+    break
   if ok and dungeon.index<0 and skyline.active<0 and city.avenue.blocks(a.p,q):continue
   if ok and (dungeon.index>=0 or skyline.allows(a.p,q)):a.p=q
  a.n.position=at(a.p)
@@ -436,6 +442,7 @@ func _physics_process(dt):
    var end=at(p+aim*dist,1.35 if high else .8)
    if dist>2.:ordnance.trace(self,muzzle,end)
  if dungeon.index<0:
+  loot.tick(self,p,dt)
   city.tick(self,p,dt)
   frontier.tick(self,p)
   for mark in pools["mark"]:

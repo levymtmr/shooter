@@ -355,6 +355,10 @@ func run():
    if wave%5==0:
     assert(a.dungeon.specter.visible==(a.levels.current==3))
     assert(a.dungeon.titan.visible==(a.levels.current==2))
+   else:
+    assert(a.wings.centers.size() in range(12,19))
+    for center25 in a.wings.centers:
+     assert(!a.streets.get_id_path(Vector2i.ZERO,Vector2i(center25)).is_empty())
    assert(lod.works[a.levels.current].mesh==lod.pairs[lod.works_base])
    var modes={}
    var fire_count=0
@@ -379,7 +383,8 @@ func run():
   for level in range(1,11):
    # Free space for independent randomized drops before the next arena.
    for owned_id in g.owned.duplicate():
-    if g.Relic.valid(owned_id):g.remove_one(owned_id)
+    if owned_id in [0,3,6,7,8] or g.wearing(owned_id):continue
+    while owned_id in g.owned:g.remove_one(owned_id)
    g.pack.organize(g)
    assert(a.wave==level)
    assert((a.actors[15].hp>0)==(level%5==0))
@@ -394,6 +399,8 @@ func run():
     if d.id>=0:
      g.pack.organize(g)
      a.loot.tick(a,d.p,.8)
+   for remaining25 in a.loot.drops:
+    if remaining25.id>=0:print("Unexpected drop ",remaining25.id," at ",remaining25.p," ",a.loot.notice)
    a.loot.advance(a)
    assert(a.state=="upgrade")
    assert(a.loot.opened and a.loot.total>=1)
@@ -716,6 +723,33 @@ func run():
  for tick24 in 20:a._physics_process(1./60.)
  assert(player24.n.scale==Vector3.ONE and player24.motion.raised>.9)
  assert(player24.motion.layers[0].size()==3)
+ a.dungeon.switch(a,0)
+ g=a.gear
+ var rooms25=a.wings.centers.duplicate()
+ var walls25=a.walls.duplicate(true)
+ var money25=g.credits
+ var item25=g.Relic.roll(0,2)
+ g.pack.organize(g)
+ assert(g.collect(item25))
+ a.screen("bag")
+ g.pack.selected=item25
+ touch.position=g.pack.button(mid,4).get_center()
+ touch.pressed=true
+ a._input(touch)
+ assert(g.owned.has(item25))
+ a._input(touch)
+ assert(!g.owned.has(item25) and a.loot.drops[17].id==item25)
+ a.screen("play")
+ a.slot.save_run(a)
+ a.dungeon.switch(a,1)
+ assert(rooms25!=a.wings.centers)
+ a.slot.load_run(a)
+ assert(rooms25==a.wings.centers and walls25==a.walls)
+ a.loot.tick(a,Vector2.ZERO,1.)
+ assert(!g.owned.has(item25))
+ a.loot.tick(a,Vector2(3,0),1.)
+ a.loot.tick(a,Vector2.ZERO,1.)
+ assert(g.owned.has(item25) and g.credits==money25 and a.loot.total==0)
  DirAccess.remove_absolute(ProjectSettings.globalize_path(a.slot.path(a)))
  DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
  a.screen("pause")

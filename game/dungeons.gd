@@ -7,6 +7,8 @@ var index=-1
 var city_nodes=[]
 var city_walls=[]
 var city_grid
+var expedition=0
+var wings
 var rooms=[]
 var arrival=Vector2.ZERO
 var base_power=1
@@ -18,6 +20,7 @@ var titan
 var specter
 
 func setup(w,kit,start):
+ wings=w.wings
  for j in range(start,w.get_child_count()):city_nodes.append(w.get_child(j))
  city_walls=w.walls
  city_grid=w.streets
@@ -83,6 +86,7 @@ func cover(w,k,p,d,tall,c):
 
 func switch(w,id):
  if id>=0:
+  expedition=Time.get_ticks_usec()
   arrival=w.actors[0].p
   base_power=w.power
   base_speed=w.speed
@@ -110,6 +114,7 @@ func gate(p):
 
 func position(i):
  if !i:return arrival if index<0 else Vector2.ZERO
+ if i>=6 and i<15 and i-6<wings.spawns.size():return wings.spawns[i-6]
  if i==15:return Vector2(-8,0)
  return Vector2(14 if i%2 else -14,-9+int((i-1)/2)*3)
 
@@ -157,6 +162,8 @@ func paint(w):
  var center=w.map_center
  var scale=w.map_scale()
  w.map_frame()
+ if wings.root.visible:
+  for pt in wings.centers:w.hud.draw_rect(Rect2(center+(pt-Vector2(7,7))*scale,Vector2(14,14)*scale),Color("153953"))
  for side in [-1,1]:
   w.hud.draw_rect(Rect2(center+Vector2(14.25*side-1.75,-11)*scale,Vector2(3.5,22)*scale),Color("226287b8"))
   for z in [-9.7,0.,9.7]:
@@ -193,6 +200,7 @@ func shelter(w,a,p):
   if absf(delta)<1.5:continue
   var dest=r.get_center()+axis*signf(delta)*1.42
   var cost=a.p.distance_to(dest)+absf(dest.distance_to(p)-8.)*.5
+  if abs(a.p.x)>26. and a.p.distance_to(dest)>10.:continue
   if cost>=best or w.blocked(dest,p,true):continue
   var taken=false
   for b in w.actors:
@@ -206,6 +214,9 @@ func shelter(w,a,p):
 func decide(w,a,j,p):
  var delta=p-a.p
  var dist=delta.length()
+ if dist>22. and abs(a.p.x)>26.:
+  a.v=Vector2.ZERO
+  return
  var unit=delta.normalized()
  var dest=p
  var pace=3.2
@@ -233,7 +244,7 @@ func decide(w,a,j,p):
   pace=4.6
   if !assault:
    var side=1. if role=="left" else -1.
-   dest=(p+w.aim.orthogonal()*side*(6.+j%3)-w.aim*2.).clamp(-BOUNDS,BOUNDS)
+   dest=(p+w.aim.orthogonal()*side*(6.+j%3)-w.aim*2.).clamp(-w.limit,w.limit)
    a.mode="flank"
   elif !blocked and dist<4.:dest=a.p
  elif role=="heavy":
@@ -248,7 +259,7 @@ func decide(w,a,j,p):
  a.motion.lift_target=1. if raised else 0.
  a.n.rotation.y=lerp_angle(a.n.rotation.y,-delta.angle(),.55)
  var waypoint=w.street_cell(dest)
- if w.streets.is_point_solid(waypoint):dest=p
+ if !w.streets.is_in_boundsv(waypoint) or w.streets.is_point_solid(waypoint):dest=p
  # Stagger path queries across 15 physics ticks.
  if a.p.distance_to(dest)<.32:
   a.v=Vector2.ZERO

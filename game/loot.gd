@@ -35,13 +35,13 @@ func setup(w,kit):
  kit.part(0,.24,.52,1.34,.06,.25,kit.GOLD)
  lid=kit.finish(chest,"cache_lid")
  lid.position=Vector3(0,.77,-.52)
- for i in 17:
+ for i in 33:
   if i==0:
    kit.part(0,.14,0,.56,.28,.49,kit.BLACK)
    kit.part(0,.33,0,.44,.11,.4,kit.ICE)
   var node=kit.finish(w,"drop")
   node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  drops.append({n=node,id=-1,p=Vector2.ZERO,age=0.,retry=0.})
+  drops.append({n=node,id=-1,p=Vector2.ZERO,age=0.,retry=0.,manual=false,locked=false})
 
 func reset(w):
  opened=false
@@ -53,7 +53,7 @@ func reset(w):
  last=""
  time=0.
  pos=Vector2(3 if w.wave%2 else -3,1)
- if w.dungeon.index>=0 and w.wave%5!=0:pos=Vector2(21 if (w.wave+w.dungeon.index)%2 else -21,0)
+ if w.dungeon.index>=0 and w.wave%5!=0:pos=w.wings.cache_point
  chest.position=w.at(pos)
  chest.visible=w.dungeon.index>=0
  lid.rotation.x=0.
@@ -83,7 +83,7 @@ func grant(w,id):
 
 static func tier_of(id):
  if Relic.valid(id):return Relic.tier(id)
- return mini(3,int((id-9)/2))
+ return clampi(int((id-9)/2),0,3)
 
 func death(w,a):
  if w.dungeon.index<0:return
@@ -102,16 +102,21 @@ func death(w,a):
   drop(w,Relic.roll(randi_range(0,5),3),point)
  elif randf()<.32:drop(w,roll(w,false),a.p)
 
-func drop(w,id,point):
- for d in drops:
+func drop(w,id,point,manual=false):
+ # Keep 17 places for kills and the cache even when unloading a full bag.
+ for i in range(17,33) if manual else range(17):
+  var d=drops[i]
   if d.id>=0:continue
+  d.manual=manual
+  d.locked=manual
   d.id=id
   d.p=point
   d.age=0.
   d.retry=0.
   d.n.position=w.at(point,.55)
   d.n.show()
-  return
+  return true
+ return false
 
 func advance(w):
  for d in drops:
@@ -127,31 +132,35 @@ func tick(w,p,dt):
  confirm=maxf(0.,confirm-dt)
  time=maxf(0.,time-dt)
  if opened:lid.rotation.x=move_toward(lid.rotation.x,-1.95,dt*5.)
- elif kills>=3 and p.distance_to(pos)<1.85 and !w.blocked(p,pos,true):
+ elif w.dungeon.index>=0 and kills>=3 and p.distance_to(pos)<1.85 and !w.blocked(p,pos,true):
   opened=true
   drop(w,roll(w,true),pos)
   w.impacts.burst(w.at(pos,.8),Vector3.UP,14,w.impacts.HOT)
  for d in drops:
   if d.id<0:continue
+  if d.locked and d.p.distance_to(p)>2.:d.locked=false
   d.age+=dt
   d.retry=maxf(0.,d.retry-dt)
   d.n.rotation.y+=dt*2.
   d.n.position.y=w.floor_y(d.p)+maxf(0.,.55+3.8*d.age-7.*d.age*d.age)
   if d.retry==0. and d.age>.7 and d.p.distance_to(p)<1.55 and !w.blocked(p,d.p,false):
-   if grant(w,d.id):
+   if d.locked:continue
+   if w.gear.collect(d.id) if d.manual else grant(w,d.id):
+    if d.manual:
+     notice=w.gear.title(d.id)
+     time=1.6
     d.id=-1
     d.n.hide()
    else:d.retry=.35
 
 func paint(w):
- if w.dungeon.index<0:return
  var hud=w.hud
  if cleared and w.state!="map":
   w.glass.panel(hud,w.gear.shop(w))
   w.label(w.gear.shop(w).get_center(),"AVANÇAR  ›" if confirm<=0 else "DEIXAR SAQUE?",19,Color.WHITE)
  for d in drops:
-  if d.id>=0:hud.draw_circle(w.map_center+d.p*w.map_scale(),4.,COLORS[tier_of(d.id)])
- if !opened:
+  if d.id>=0:hud.draw_circle(w.map_center+d.p*w.map_scale(),4.,w.gear.color(d.id))
+ if !opened and w.dungeon.index>=0:
   var marker=w.map_center+pos*w.map_scale()
   hud.draw_rect(Rect2(marker-Vector2(5,5),Vector2(10,10)),w.Y)
   if w.state=="map":return
@@ -160,10 +169,10 @@ func paint(w):
   w.label(pt,"BAÚ   %d / 3"%kills if kills<3 else "COLETAR",16,w.Y)
  if w.state=="map":return
  for d in drops:
-  if d.id>=0:
+  if d.id>=0 and w.cam.is_position_in_frustum(d.n.position):
    var pt=w.cam.unproject_position(d.n.position+Vector3.UP*.35)
    if !Rect2(Vector2.ZERO,w.size).grow(64).has_point(pt):continue
-   var tint=COLORS[tier_of(d.id)]
+   var tint=w.gear.color(d.id)
    hud.draw_line(pt,pt-Vector2(0,42),tint,3.)
    w.gear.sprite(hud,d.id,Rect2(pt-Vector2(30,24),Vector2(60,48)))
    if cleared or d.p.distance_to(w.actors[0].p)<5.:

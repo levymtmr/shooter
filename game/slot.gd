@@ -21,10 +21,10 @@ func save_run(w):
  var d=w.dungeon
  var data={schema=1,worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
   room=capture(d,ROOM),loot=capture(w.loot,LOOT),stage=w.city.stage,progress=w.city.progress,
-  bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
+  expedition=w.dungeon.expedition,bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
  for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
  for t in w.arsenal.tanks:data.tanks.append(t.hp)
- for drop in w.loot.drops:data.drops.append([drop.id,drop.p])
+ for drop in w.loot.drops:data.drops.append([drop.id,drop.p,drop.manual,drop.locked])
  var cfg=ConfigFile.new()
  cfg.set_value("run","snapshot",data)
  var file=ProjectSettings.globalize_path(path(w))
@@ -64,6 +64,7 @@ func load_run(w):
   var vendor=w.city.vendors[i]
   vendor.visible=data.stage[i]==0 or (data.stage[i]==1 and i!=2)
   if data.stage[i]==1:vendor.position=w.xyz(w.city.ROUTES[i][1])
+ w.dungeon.expedition=data.get("expedition",0)
  w.wave=data.player.wave
  w.spawn()
  apply(w,data.player,PLAYER)
@@ -89,6 +90,8 @@ func load_run(w):
   tank.n.visible=tank.hp>0
  for i in data.drops.size():
   var drop=w.loot.drops[i]
+  drop.manual=data.drops[i].size()>2 and data.drops[i][2]
+  drop.locked=drop.manual and data.drops[i][3]
   drop.age=1.
   drop.retry=0.
   drop.id=data.drops[i][0]

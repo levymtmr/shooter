@@ -32,9 +32,9 @@ func build(w,k,id,c):
     k.part(s*(18+j*1.47),2.94,5.92*t,1.25,1.12,.34,k.STEEL)
     k.part(s*(18+j*1.47),3.08,5.71*t,.85,.33,.09,c if j%2 else k.BLACK)
   k.part(21.13*s,1.76,0,9.26,.48,12,k.BLACK)
-  k.part(25.6*s,3.1,0,.4,2.2,12,k.STEEL)
+  if boss:k.part(25.6*s,3.1,0,.4,2.2,12,k.STEEL)
   for j in range(-5,6):
-   k.part(25.36*s,3.56,j,.12,.46,.68,c if j%3 else k.BLACK)
+   if boss:k.part(25.36*s,3.56,j,.12,.46,.68,c if j%3 else k.BLACK)
    k.part(21.12*s,2.,j,8.9,.035,.93,k.STEEL)
   for j in 15:
    var v=Vector2.from_angle(TAU*j/15)*1.8
@@ -112,9 +112,13 @@ func select_room(w):
  for n in hazards:n.hide()
  fired.fill(false)
  rise=0.
+ w.wings.root.visible=current in [0,1]
+ w.wings.spawns.clear()
  if current<0:return
+ w.limit=d.BOUNDS
  w.walls=d.rooms[current].walls
  w.streets=d.rooms[current].grid
+ if current<2:w.wings.build(w)
  w.lighting.floor_mat.set_shader_parameter("room",current%2)
 
 func tick(w,p):
