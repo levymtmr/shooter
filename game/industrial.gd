@@ -75,6 +75,6 @@ static func install(w,k):
    k.part(spot.x+cos(angle)*1.025,.103,spot.y+sin(angle)*1.025,.092,.075,.092,k.EDGE,1)
   for side in [-1,1]:
    k.part(spot.x+side*.92,.094,spot.y,.07,.071,1.07,k.STEEL)
- for i in 4:
+ for i in w.dungeon.rooms.size():
   var node=k.finish(w.dungeon.rooms[i].node,"works")
   node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

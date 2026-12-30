@@ -1,6 +1,13 @@
 extends RefCounted
 # Store the actual rolls in the item ID so drops survive saves without a side table.
 # Bits 0..2 type, 3..4 tier, 5..34 six 5-bit stats, 35..61 unique roll.
+const SIGNATURE=1<<62
+const TROPHIES={1:"Punhos da Forja",5:"Olho Espectral",2:"Passos da Hidra"}
+static func trophy(theme):
+ var slot=[1,5,2][theme]
+ var shift=5+5*PRIMARY[slot]
+ return (roll(slot,3)&~(31<<shift)) | (13<<shift) | SIGNATURE
+
 const MIN_ID=1<<35
 const EMPTY=[-1,-1,-1,-1,-1,-1,-1]
 const NAMES=["Capacete","Luvas","Botas","Calças","Anel","Amuleto"]

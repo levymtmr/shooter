@@ -45,6 +45,7 @@ var ending=""
 var finish_time=0.
 var outfit=preload("res://outfit.gd").new()
 var attachments=[]
+var encounter=preload("res://encounter.gd").new()
 var sector=preload("res://sector.gd").new()
 var wings=preload("res://wings.gd").new()
 var loot=preload("res://loot.gd").new()
@@ -142,6 +143,7 @@ func _ready():
   n.visible=false
  detail.setup(self,kit)
  sector.setup(self,kit)
+ encounter.setup(self,kit)
  attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
  forge.begin(kit)
  arsenal.setup(self,kit)
@@ -178,12 +180,6 @@ func to_world(v):
 func follow(p,dt):
  detail.update(self,p,dt)
  if sector.kind>=0:sector.light(self,p)
- elif dungeon.index>=0:
-  for i in 2:
-   var lamp=lighting.lamps[i]
-   lamp.position=Vector3(-5 if i==0 else 5,2.15,-4 if i==0 else 4)
-   lamp.light_color=dungeon.COLORS[dungeon.index]
-   lamp.light_energy=1.8
  else:lighting.update(self,p)
  focus=focus.lerp(p,1.-exp(-10.*dt))
  var lane=dungeon.index<0 and abs(p.x)>5. and abs(p.y)>5.
@@ -332,6 +328,7 @@ func hit(a,damage,source_point=null):
   loot.death(self,a)
   gear.earn(150 if a.role=="boss" else 10)
   if a.role=="boss":
+   encounter.hide()
    ordnance.explosion(self,at(a.p))
   fx("mark",a.p,Vector2.ZERO,8.,Vector3(.87,.012,.52),.022).rotation.y=randf()*PI
 func action(i):
@@ -461,6 +458,7 @@ func _physics_process(dt):
  loot.tick(self,p,dt)
  wings.explore(self,p)
  dungeon.elapsed+=dt
+ encounter.tick(self,p,dt)
  if !loot.cleared:levels.tick(self,p)
  dungeon.scenery(self)
  var alive=false

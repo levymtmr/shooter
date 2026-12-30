@@ -4,7 +4,7 @@ var hazards=[]
 var fired=[]
 var rise=0.
 const SITES=[Vector2(-5,0),Vector2(5,0),Vector2(0,3),Vector2(0,-3)]
-const TITLES=["FUNDIÇÃO","NÚCLEO","FORJA DO TITÃ","CÂMARA ESPECTRAL"]
+const TITLES=["FUNDIÇÃO","NÚCLEO","FORJA DO TITÃ","CÂMARA ESPECTRAL","CISTERNA DA HIDRA"]
 
 func height(p):
  return clampf((abs(p.x)-8.5)*.5,0.,2.)
@@ -70,16 +70,18 @@ func build(w,k,id,c):
     k.part(pos.x,3.14,pos.y,1.65,.08,1.65,c,1)
     k.part(pos.x,3.22,pos.y,1.39,.11,1.39,k.STEEL,1)
    if boss:
-    var point=Vector2(5*s,5*t) if id==2 else Vector2(5*s,3*t)
-    w.dungeon.cover(w,k,point,Vector2(3,1) if id==2 else Vector2(3,1),false,c)
+    var point=Vector2(5*s,[5,3,4][id-2]*t)
+    w.dungeon.cover(w,k,point,Vector2(1,3) if id==4 else Vector2(3,1),false,c)
    elif id==0:w.dungeon.cover(w,k,Vector2(5*s,4*t),Vector2(5,1),false,c)
    else:w.dungeon.cover(w,k,Vector2(4*s,3*t),Vector2(2,2),true,c)
   if id==1:w.dungeon.cover(w,k,Vector2(0,7*s),Vector2(5,1),false,c)
-  if boss:w.dungeon.cover(w,k,Vector2(0,s*6) if id==3 else Vector2(0,s*7),Vector2(1,2) if id==3 else Vector2(2,2),true,c)
+  if id==4:
+   w.dungeon.cover(w,k,Vector2(s*3,7*s),Vector2(2,2),true,c)
+  elif boss:w.dungeon.cover(w,k,Vector2(0,s*6) if id==3 else Vector2(0,s*7),Vector2(1,2) if id==3 else Vector2(2,2),true,c)
  if boss:
   for j in 64:
    var v=Vector2.from_angle(TAU*j/64)
-   var p=v*7.6/(maxf(abs(v.x),abs(v.y)) if id==2 else 1.)
+   var p=v*(6.5+1.45*cos(j*TAU*3/64) if id==4 else 7.6)/(maxf(abs(v.x),abs(v.y)) if id==2 else 1.)
    k.part(p.x,.035,p.y,.42,.05,.42,c,1)
   for j in range(-3,4):
    var h=4.8-abs(j)*.7
@@ -105,12 +107,16 @@ func setup(w,k):
   fired.append(false)
 
 func title(w):
- return w.sector.TITLES[w.sector.kind] if w.sector.kind>=0 else TITLES[current]
+ return w.sector.TITLES[w.sector.kind] if current in [0,1] else TITLES[current]
 
 func select_room(w):
  var d=w.dungeon
  current=d.index
- if current>=0 and w.wave%5==0:current=2+posmod(current+int(w.wave/5)-1,2)
+ if current>=0 and w.wave%5==0:
+  current=2+posmod(current+int(w.wave/5)-1,3)
+  if w.encounter.saved_room in [2,3,4]:current=w.encounter.saved_room
+ w.encounter.saved_room=-1
+ w.encounter.reset(current)
  for j in d.rooms.size():d.rooms[j].node.visible=j==current
  for n in hazards:n.hide()
  fired.fill(false)
@@ -128,19 +134,4 @@ func select_room(w):
  w.lighting.floor_mat.set_shader_parameter("room",current%2)
 
 func tick(w,p):
- if w.sector.kind>=0:
-  w.sector.tick(w,p)
-  return
- var period=3.4
- for i in SITES.size():
-  var phase=fposmod(w.dungeon.elapsed+i*period/4.,period)
-  var live=phase>period-.48
-  var n=hazards[i]
-  n.visible=phase>period-1.65
-  n.scale.y=1.7 if live else .07+.05*sin(phase*25.)
-  if !live:fired[i]=false
-  elif !fired[i] and p.distance_squared_to(SITES[i])<1.44 and w.cd[1]<w.times[1]-.19:
-   fired[i]=true
-   w.hp-=w.gear.incoming*2
-   w.impacts.burst(w.xyz(p,.55),Vector3.UP,14,w.impacts.HOT)
-   w.mixer.cue("blast",-14.,1.32)
+ w.sector.tick(w,p)

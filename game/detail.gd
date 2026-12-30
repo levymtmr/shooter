@@ -65,12 +65,11 @@ func setup(w,k):
  for room in w.dungeon.rooms:
   for child in room.node.get_children():
    if child is MeshInstance3D and child.mesh==k.models["works"]:works.append(child)
- for mode in 2:
+ for mode in 3:
   boss(k,mode)
   var node=k.finish(w.actors[15].parts[0],"regalia"+str(mode))
   node.material_override=k.suit
-  if mode==0:w.dungeon.titan=node
-  else:w.dungeon.specter=node
+  w.encounter.armor.append(node)
 
 func update(w,pos,dt):
  elapsed-=dt
@@ -176,9 +175,44 @@ func soldier(k,i):
 
 func boss(k,mode):
  var p=k.pilot
- var led=k.GOLD if mode==0 else k.ICE
+ var led=[k.GOLD,k.ICE,Color("95ff45")][mode]
+ p.head=true
+ p.pad(Vector3(.06,1.9,0),Vector3(.53,.24,.49),[BRONZE,WHITE,MOSS][mode],Basis.IDENTITY,24)
+ if mode==1:
+  p.pad(Vector3(.31,1.774,0),Vector3(.16,.24,.45),GASKET)
+  p.pad(Vector3(.39,1.78,0),Vector3(.045,.19,.041),led)
+ elif mode==2:
+  for s in [-1,1]:
+   collar(k,Vector3(.32,1.65,.142*s),Vector3.RIGHT,.105,.18,GASKET)
+   collar(k,Vector3(.41,1.65,.142*s),Vector3.RIGHT,.067,.027,led)
+ else:
+  for i in 5:p.pad(Vector3(.343,1.69,(i-2)*.054),Vector3(.079,.19,.035),BRONZE)
+ p.head=false
+ if mode==2:
+  # Three segmented necks with independent jaw plates and intake filters.
+  for s in [-1,0,1]:
+   var base=Vector3(-.38,1.13,.33*s)
+   var tip=Vector3(.17,2.41-.43*abs(s),.87*s)
+   for j in 8:
+    var t=(j+1.)/8.
+    var pt=Vector3(-.38,1.13,.33*s).lerp(tip,t)+Vector3(-.47,.16,.14*s)*sin(t*PI)
+    p.sleeve(base,pt,.147,.139,MOSS)
+    collar(k,pt,(pt-base).normalized(),.157,.065,BRONZE if j%2 else GASKET,16)
+    base=pt
+   p.pad(tip,Vector3(.69,.36,.42),MOSS,Basis.IDENTITY,24)
+   p.pad(tip+Vector3(.07,-.21,0),Vector3(.56,.15,.32),ALLOY,Basis.IDENTITY,20)
+   collar(k,tip+Vector3(.35,0,0),Vector3.RIGHT,.124,.13,GASKET)
+   collar(k,tip+Vector3(.42,0,0),Vector3.RIGHT,.083,.035,led)
+   for z in [-1,1]:
+    collar(k,tip+Vector3(.17,.06,.185*z),Vector3.BACK,.073,.07,led)
+    p.sleeve(tip+Vector3(-.15,.08,z*.11),tip+Vector3(-.43,.34,z*.28),.095,.009,BRONZE)
+  return
  for s in [-1,1]:
   if mode==0:
+   for i in 5:
+    var pt=Vector3(-.13,1.32+i*.13,.78*s)
+    p.pad(pt,Vector3(.61,.095,.16),BRONZE,Basis(Vector3.BACK,.26),16)
+    collar(k,pt+Vector3(.29,.07,0),Vector3.RIGHT,.053,.061,k.GOLD,16)
    # Twin exhaust stacks and hydraulic shoulder yokes.
    var pos=Vector3(-.285,1.801,.512*s)
    collar(k,pos,Vector3.UP,.169,.752,BRONZE,40)
@@ -191,6 +225,10 @@ func boss(k,mode):
    collar(k,Vector3(.313,1.732,s*.118),Vector3.RIGHT,.097,.115,GASKET)
    collar(k,Vector3(.374,1.732,s*.118),Vector3.RIGHT,.048,.024,led)
   else:
+   for j in 12:
+    var theta=(j+.5)*PI/12
+    var pt=Vector3(-.49,1.89+.65*cos(theta),.65*s*sin(theta))
+    collar(k,pt,Vector3.RIGHT,.072,.11,k.ICE if j%3 else ALLOY,16)
    for j in 5:
     var root=Vector3(-.254,1.174+j*.081,.362*s)
     var end=Vector3(-.558,1.438+j*.203,(1.162-.107*j)*s)

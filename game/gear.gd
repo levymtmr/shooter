@@ -169,6 +169,7 @@ func remove_one(id):
  pack.rebuild(self)
  dirty=true
 func title(id):
+ if Relic.valid(id) and id&Relic.SIGNATURE:return Relic.TROPHIES[Relic.kind(id)]
  if Relic.valid(id):return Relic.NAMES[Relic.kind(id)]+" "+Relic.SERIES[Relic.tier(id)]
  if id>=19:return SPECIAL[id-19][0]
  return ITEMS[id][0] if id<9 else Loot.DATA[id-9][0]

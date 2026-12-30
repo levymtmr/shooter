@@ -189,24 +189,32 @@ func setup(w,k):
 
 func select_room(w,id):
  for lamp in w.lighting.lamps:lamp.omni_range=8.
- kind=(w.wave-1+w.dungeon.index)%3 if id in [0,1] else -1
+ kind=((w.wave-1)%5+int((w.wave-1)/5)+w.dungeon.index)%3 if id in [0,1] else -1
  last=Vector2.INF
  sources.clear()
+ if id>=2:kind=id-2
  w.lighting.floor_mat.set_shader_parameter("sector",kind)
+ tinted.set_shader_parameter("sector",kind)
  for i in w.dungeon.rooms.size():
   w.dungeon.rooms[i].node.material_override=tinted if i==id and kind>=0 else null
  for n in props:
   n.visible=kind>=0
   if kind>=0:n.mesh=towers[kind]
  for n in packs:
-  n.visible=kind>=0
+  n.visible=id in [0,1]
   if kind>=0:n.mesh=gear[kind]
  for n in extra:n.hide()
  for i in w.levels.SITES.size():
   w.levels.hazards[i].transform=Transform3D(Basis.IDENTITY,w.xyz(w.levels.SITES[i],.08))
  for n in w.levels.hazards:n.mesh=plates[kind] if kind>=0 else original
  if kind<0:return
- tinted.set_shader_parameter("sector",kind)
+ for s in [-1,1]:
+  for z in [-1,1]:sources.append(Vector2(s*5,z*10.7))
+ for n in extra:n.mesh=pulses[kind]
+ if id>=2:
+  active=w.levels.SITES.size()
+  for i in active:extra[i].transform=w.levels.hazards[i].transform
+  return
  for suffix in ["","-1","1"]:w.wings.batches["rim"+suffix].mesh=walls[kind]
  for door in w.wings.doors:
   door.mesh=walls[kind]
@@ -215,9 +223,6 @@ func select_room(w,id):
  w.wings.batches.case.mesh=crates[kind]
  for n in w.wings.root.get_children():
   if n is MultiMeshInstance3D:n.material_override=tinted
- for s in [-1,1]:
-  for z in [-1,1]:sources.append(Vector2(s*5,z*10.7))
- for n in extra:n.mesh=pulses[kind]
 
 func layout(w):
  var l=w.levels
@@ -271,7 +276,7 @@ func light(w,p):
 func tick(w,p):
  var l=w.levels
  for i in active:
-  var period=4.6
+  var period=4.6 if w.encounter.kind<0 else 4.5-.35*w.encounter.phase(w)
   var phase=fposmod(w.dungeon.elapsed+i*period/4.,period)
   var live=phase>period-[.54,.38,1.46][kind]
   var n=l.hazards[i]

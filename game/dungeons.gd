@@ -17,17 +17,15 @@ var base_speed=6.
 var elapsed=0.
 var boss_hp=0
 var boss_name=""
-var titan
-var specter
 
 func setup(w,kit,start):
  wings=w.wings
  for j in range(start,w.get_child_count()):city_nodes.append(w.get_child(j))
  city_walls=w.walls
  city_grid=w.streets
- for i in 4:
+ for i in 5:
   w.walls=[]
-  var color=[kit.GOLD,kit.ICE,kit.PINK,kit.ICE][i]
+  var color=[kit.GOLD,kit.ICE,kit.GOLD,kit.ICE,Color("95ff45")][i]
   for side in [-1,1]:
    kit.part(side*17,.7,0,1,1.4,24,kit.STEEL)
    kit.part(side*16.55,1.45,0,.16,.11,24,color)
@@ -131,14 +129,12 @@ func configure(w,a,i):
  if i==15 and boss:
   a.role="boss"
   boss_hp=36+8*w.wave
-  boss_name=["TITÃ","ESPECTRO"][posmod(index+int(w.wave/5)-1,2)]
+  boss_name=w.encounter.NAMES[w.encounter.kind]
   a.hp=boss_hp
-  specter.visible=boss_name=="ESPECTRO"
-  titan.visible=!specter.visible
-  a.motion.spectral=specter.visible
-  a.n.scale=Vector3.ONE*(1.42 if specter.visible else 1.64)
+  a.motion.spectral=w.encounter.kind==1
+  a.n.scale=Vector3.ONE*[1.74,1.52,1.62][w.encounter.kind]
  elif i<=mini(14,7+w.wave+index*2)-(4 if boss else 0):
-  if w.sector.kind>=0 and i in w.sector.UNITS:
+  if !boss and i in w.sector.UNITS:
    a.role=w.sector.ROLES[w.sector.kind]
    a.n.scale=Vector3.ONE*[1.23,1.06,.91][w.sector.kind]
   a.hp=3+w.wave+(4 if a.role in ["heavy","smelter"] else 0)
@@ -194,7 +190,11 @@ func paint(w):
  if boss.hp>0 and w.readout.bars:
   w.hud.draw_rect(Rect2(mid.x-170,w.size.y-65,340,39),w.D)
   w.hud.draw_rect(Rect2(mid.x-170,w.size.y-32,340.*boss.hp/boss_hp,6),w.R)
-  w.label(Vector2(mid.x,w.size.y-49),boss_name+"   "+str(boss.hp),18)
+  var duel=w.encounter
+  var headline=duel.SKILLS[duel.kind] if duel.warning>0. else boss_name
+  w.label(Vector2(mid.x,w.size.y-49),headline+"   •   FASE %d   •   %d"%[duel.phase(w),boss.hp],16,duel.COLORS[duel.kind])
+  for j in [1,2]:
+   w.hud.draw_rect(Rect2(mid.x-171+340.*j/3.,w.size.y-32,2,6),w.D)
 
 # Choose the protected side of an unoccupied barricade.
 func shelter(w,a,p):
@@ -271,7 +271,7 @@ func decide(w,a,j,p):
   pace=2.15
   if !blocked and dist<6.:dest=a.p
  else:
-  pace=2.6 if boss_name=="TITÃ" else 4.15
+  pace=[2.6,4.15,3.35][w.encounter.kind]+.42*(w.encounter.phase(w)-1)
   raised=true
   if !w.blocked(a.p,p,true) and dist<7.:dest=a.p
  var hiding=a.mode=="hide"
@@ -312,9 +312,10 @@ func decide(w,a,j,p):
    velocity=8.5
    a.wait=1.05
   "boss":
-   spread=3 if boss_name=="TITÃ" else 2
-   velocity=12. if boss_name=="TITÃ" else 16.
-   a.wait=1.35 if a.hp>boss_hp*.5 else .88
+   var phase=w.encounter.phase(w)
+   spread=[2,0,1][w.encounter.kind]+phase-1
+   velocity=[11.,16.,8.][w.encounter.kind]+phase
+   a.wait=[1.85,1.45,1.7][w.encounter.kind]-.24*phase
   "heavy":
    spread=1
    a.wait=2.8
@@ -376,7 +377,7 @@ func industrial(k,c):
 var vents=[]
 var shuttle
 func atmosphere(w,k):
- for i in 4:
+ for i in rooms.size():
   var mat=ShaderMaterial.new()
   mat.shader=preload("res://vapor.gdshader")
   mat.set_shader_parameter("grain",w.lighting.surface_map)

@@ -21,7 +21,7 @@ func save_run(w):
  var d=w.dungeon
  var data={schema=1,worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
   room=capture(d,ROOM),loot=capture(w.loot,LOOT),stage=w.city.stage,progress=w.city.progress,
-  survey=w.wings.snapshot(),expedition=w.dungeon.expedition,bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
+  arena=w.levels.current,duel=capture(w.encounter,w.encounter.STATE),survey=w.wings.snapshot(),expedition=w.dungeon.expedition,bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
  for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
  for t in w.arsenal.tanks:data.tanks.append(t.hp)
  for drop in w.loot.drops:data.drops.append([drop.id,drop.p,drop.manual,drop.locked])
@@ -68,6 +68,8 @@ func load_run(w):
  w.wave=data.player.wave
  var survey=data.get("survey",{})
  w.wings.legacy_wave=survey.get("legacy",w.wave)
+ if d.index>=0 and w.wave%5==0:
+  w.encounter.saved_room=data.get("arena",2+posmod(d.index+int(w.wave/5)-1,2))
  w.spawn()
  w.wings.restore(survey)
  apply(w,data.player,PLAYER)
@@ -101,6 +103,9 @@ func load_run(w):
   drop.p=data.drops[i][1]
   drop.n.position=w.at(drop.p)
   drop.n.visible=drop.id>=0
+ if w.encounter.kind>=0 and w.actors[15].hp>0 and data.has("duel"):
+  apply(w.encounter,data.duel,w.encounter.STATE)
+  if w.encounter.warning>0. or w.encounter.active>0.:w.encounter.draw(w)
  w.focus=w.actors[0].p
  w.follow(w.focus,1.)
  w.screen("play")

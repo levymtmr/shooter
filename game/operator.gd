@@ -17,7 +17,7 @@ func contour(rows,col,origin=Vector3.ZERO,rot=Basis.IDENTITY,segments=20):
  var surface=k.batch
  var tag=Vector2(k.joint,0)
  var c=col.srgb_to_linear()
- c.a=1. if col in [k.ICE,k.PINK,k.GOLD,Color.WHITE] else 0.
+ c.a=1. if col in [k.ICE,k.PINK,k.GOLD,Color.WHITE,Color("95ff45")] else 0.
  var data=[]
  for row in rows:
   var band=PackedVector3Array()

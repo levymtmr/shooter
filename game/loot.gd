@@ -92,6 +92,7 @@ func death(w,a):
   var base=15 if w.dungeon.boss_name=="TITÃ" else 17
   var id=base+randi_range(0,1)
   if w.gear.owned.has(id):id=base+1-(id-base)
+  if w.encounter.kind==2:id=Relic.roll(4,3)
   drop(w,id,a.p)
   var point=a.p
   for dir in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
@@ -99,7 +100,7 @@ func death(w,a):
    if q==q.clamp(-w.limit,w.limit) and !w.blocked(a.p,q,false):
     point=q
     break
-  drop(w,Relic.roll(randi_range(0,5),3),point)
+  drop(w,Relic.trophy(w.encounter.kind),point)
  elif randf()<.32:drop(w,roll(w,false),a.p)
 
 func drop(w,id,point,manual=false):
@@ -164,9 +165,10 @@ func paint(w):
   var marker=w.map_center+pos*w.map_scale()
   hud.draw_rect(Rect2(marker-Vector2(5,5),Vector2(10,10)),w.Y)
   if w.state=="map":return
-  var pt=w.cam.unproject_position(w.at(pos,1.7))
-  hud.draw_rect(Rect2(pt-Vector2(63,15),Vector2(126,30)),w.D)
-  w.label(pt,"BAÚ   %d / 3"%kills if kills<3 else "COLETAR",16,w.Y)
+  if w.actors[15].hp<=0 or (w.encounter.warning<=0. and w.encounter.active<=0.):
+   var pt=w.cam.unproject_position(w.at(pos,1.7))
+   hud.draw_rect(Rect2(pt-Vector2(63,15),Vector2(126,30)),w.D)
+   w.label(pt,"BAÚ   %d / 3"%kills if kills<3 else "COLETAR",16,w.Y)
  if w.state=="map":return
  for d in drops:
   if d.id>=0 and w.cam.is_position_in_frustum(d.n.position):

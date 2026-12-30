@@ -8,7 +8,7 @@ func run():
  root.add_child(a)
  await process_frame
  var lod=a.detail
- assert(lod.pairs.size()==15 and lod.units.size()==15 and lod.works.size()==4)
+ assert(lod.pairs.size()==15 and lod.units.size()==15 and lod.works.size()==5)
  for base in lod.pairs:
   var detailed=lod.pairs[base]
   assert(detailed.get_surface_count()==1)
@@ -353,8 +353,8 @@ func run():
    a.spawn()
    assert((a.actors[15].hp>0)==(wave%5==0))
    if wave%5==0:
-    assert(a.dungeon.specter.visible==(a.levels.current==3))
-    assert(a.dungeon.titan.visible==(a.levels.current==2))
+    assert(a.encounter.kind==a.levels.current-2)
+    for variant in 3:assert(a.encounter.armor[variant].visible==(a.encounter.kind==variant))
    else:
     assert(a.wings.centers.size() in range(12,19))
     for center25 in a.wings.centers:
@@ -725,6 +725,37 @@ func run():
  assert(player24.motion.layers[0].size()==3)
  a.dungeon.switch(a,0)
  g=a.gear
+ for theme28 in 3:
+  a.wave=5*(theme28+1)
+  a.spawn()
+  var duel=a.encounter
+  var chief=a.actors[15]
+  assert(duel.kind==theme28 and a.levels.current==theme28+2)
+  for phase28 in [1,2,3]:
+   chief.hp=[a.dungeon.boss_hp,int(a.dungeon.boss_hp/2),1][phase28-1]
+   assert(duel.phase(a)==phase28)
+   duel.cast(a,Vector2.ZERO)
+   assert(duel.power==phase28 and duel.inside(a,Vector2.ZERO) and !duel.inside(a,Vector2(14,0)))
+   a.hp=100
+   duel.tick(a,Vector2.ZERO,.3)
+   assert(a.hp==100 and duel.warning>0.)
+   if phase28==3:
+    var timer28=duel.warning
+    a.slot.save_run(a)
+    a.slot.load_run(a)
+    assert(is_equal_approx(duel.warning,timer28) and duel.marks[0].visible)
+   duel.tick(a,Vector2.ZERO,1.6)
+   assert(a.hp<100 and duel.active>0.)
+   duel.tick(a,Vector2(14,0),3.)
+   assert(!duel.marks[0].visible)
+  a.hit(chief,1000)
+  var prize28=a.loot.drops[1].id
+  assert(prize28&g.Relic.SIGNATURE and g.Relic.tier(prize28)==3)
+  assert(g.title(prize28)==g.Relic.TROPHIES[[1,5,2][theme28]])
+  assert(g.Relic.bonuses(prize28)[[4,3,2][theme28]]==13)
+  a.slot.save_run(a)
+  a.slot.load_run(a)
+  assert(a.loot.drops[1].id==prize28 and !duel.marks[0].visible)
  for theme in 3:
   a.wave=theme+1
   a.spawn()
@@ -745,7 +776,7 @@ func run():
   assert(after<prior27 and a.hp==after)
  a.wave=5
  a.spawn()
- assert(a.sector.kind<0 and !a.sector.props[0].visible and !a.sector.extra[0].visible)
+ assert(a.sector.kind==0 and a.sector.props[0].visible and !a.sector.extra[0].visible)
  a.wave=1
  a.spawn()
  var rooms25=a.wings.centers.duplicate()
