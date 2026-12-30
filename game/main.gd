@@ -47,6 +47,7 @@ var attachments=[]
 var loot=preload("res://loot.gd").new()
 var pad=preload("res://gamepad.gd").new()
 var fitting=preload("res://fitting.gd").new()
+var detail=preload("res://detail.gd").new()
 var forge=preload("res://forge.gd").new()
 var gear=preload("res://gear.gd").new()
 var readout=preload("res://readout.gd").new()
@@ -135,11 +136,7 @@ func _ready():
   var pieces=kit.actor(n,0 if !i else ([1,3,3,4,2][(i-1)%5] if i<15 else 5))
   actors.append({motion=Motion.new(),parts=pieces,goal=Vector2.ZERO,n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
   n.visible=false
- for side in [-1,1]:
-  kit.part(-.3,1.88,side*.83,.38,.96,.15,kit.ICE)
-  kit.part(-.28,1.95,side*.61,.4,.5,.14,kit.STEEL)
- kit.part(.16,1.96,0,.6,.14,.7,kit.ICE)
- dungeon.specter=kit.finish(actors[15].parts[0],"specter")
+ detail.setup(self,kit)
  attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
  forge.begin(kit)
  arsenal.setup(self,kit)
@@ -174,6 +171,7 @@ func to_world(v):
  return Vector2(v.x,v.y/sin(deg_to_rad(elevation))).normalized().rotated(-YAW)*amount
 
 func follow(p,dt):
+ detail.update(self,p,dt)
  if dungeon.index>=0:
   for i in 2:
    var lamp=lighting.lamps[i]
@@ -261,6 +259,7 @@ func spawn():
   a.n.position=at(a.p)
   a.n.rotation.y=PI if a.p.x>0 else 0.
   a.motion.pose(a,Vector2.ZERO,1./60)
+ detail.update(self,focus,1.)
  ammo=gear.capacity()
  cd.fill(0.)
 func fx(k,p,v,life,dims,h):
@@ -647,6 +646,7 @@ func _input(e):
      if bridge:bridge.launch(Engine.get_singleton("AndroidRuntime").getActivity(),lang.english)
     elif i==2:
      eco=!eco
+     detail.update(self,actors[0].p,1.)
      impacts.eco=eco
      lighting.quality(eco)
      get_viewport().scaling_3d_scale=.6 if eco else .75

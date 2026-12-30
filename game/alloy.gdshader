@@ -3,19 +3,29 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D surface_map : repeat_enable, filter_linear_mipmap;
 uniform sampler2D plates : repeat_enable, filter_linear_mipmap;
 uniform float wear_strength : hint_range(0.0,1.0)=.65;
+varying vec3 local_pos;
+void vertex(){local_pos=VERTEX;}
 void fragment(){
  vec4 plate=texture(plates,UV*.55);
  float n=texture(surface_map,UV*.23).r;
+ // Offset the grime from the panel UVs to break up repeating modules.
+ vec2 dirt_uv=vec2(local_pos.x+local_pos.z*.78,local_pos.y*.34+local_pos.z*.13);
+ float dirt=texture(surface_map,dirt_uv*.22).r;
  float led=COLOR.a;
  float cavity=smoothstep(.15,.62,plate.a);
- float rust=smoothstep(.55,.72,plate.b*.63+n*.37)*wear_strength;
+ float bare=smoothstep(.57,.73,plate.b*.47+n*.32+dirt*.21);
+ float rust=smoothstep(.50,.73,n*.42+dirt*.58)*wear_strength*(1.-bare*.58);
  float edge=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
- vec3 pigment=mix(COLOR.rgb,vec3(.173,.061,.028),rust);
- ALBEDO=(pigment*(.44+.89*plate.b)+vec3(.017,.024,.028))*(.32+.68*cavity)*(1.-led);
- ROUGHNESS=clamp(.24+.38*plate.b+.29*rust,.22,.89);
- METALLIC=(.67-.45*rust)*(1.-led);
+ float enamel=smoothstep(.038,.24,max(COLOR.r,COLOR.b)-min(COLOR.r,COLOR.b));
+ float grease=(1.-smoothstep(.24,.44,dirt))*(1.-cavity*.59);
+ vec3 paint=COLOR.rgb*(.55+.81*plate.b)+vec3(.014,.021,.025);
+ vec3 pigment=mix(paint,vec3(.32,.374,.398),bare*.71);
+ pigment=mix(pigment,vec3(.182,.062,.022)*(.54+dirt),rust);
+ ALBEDO=pigment*(.32+.68*cavity)*(1.-.53*grease)*(1.-led);
+ ROUGHNESS=clamp(.27+.32*plate.b+.33*rust-.21*bare-.19*grease,.16,.89);
+ METALLIC=clamp(.61-.31*enamel+.28*bare-.54*rust,.07,.94)*(1.-led);
  NORMAL_MAP=vec3(plate.rg,1.);
- NORMAL_MAP_DEPTH=.69*(1.-led);
+ NORMAL_MAP_DEPTH=(.62+.19*rust)*(1.-led);
  AO=.37+.63*cavity;
  vec3 lamp=mix(COLOR.rgb,vec3(1.),.065);
  EMISSION=lamp*led*1.13+vec3(.035,.064,.075)*edge*(1.-led);

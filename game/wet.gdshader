@@ -13,6 +13,7 @@ void fragment(){
  float grit=texture(grain,p*.061).r;
  float erosion=sheet.b*.6+.4*grit;
  float wet=smoothstep(.526,.547,n*.64+grit*.27+sheet.b*.09);
+ float exposed=smoothstep(.56,.73,sheet.b*.57+grit*.43);
  float seam=1.-smoothstep(.21,.61,sheet.a);
  float rust=smoothstep(.605,.75,erosion)*wear_strength;
  vec3 base=mix(vec3(.082,.109,.129),vec3(.18,.065,.027),rust);
@@ -65,10 +66,14 @@ void fragment(){
  lights=neon*reflection+vec3(.01,.36,.45)*pool;
  ao=.15+.85*smoothstep(0.,.85,min(length(max(abs(delta)-vec2(2.5,.52),vec2(0.))),dist));
  }
+ // Worn edges catch light along the grooves; fine debris stays in the seams.
+ float lip=(1.-smoothstep(.03,.145,abs(sheet.a-.63)))*exposed;
+ base=mix(base,vec3(.31,.34,.36),lip*.65);
+ base*=1.-.41*seam*grit;
  ALBEDO=base*(1.-.76*seam)*(1.-.64*wet);
  AO=ao;
- ROUGHNESS=mix(.56+erosion*.35,.093+.11*sheet.b,wet);
- METALLIC=.37+.22*wet;
+ ROUGHNESS=mix(.56+erosion*.35-lip*.26,.093+.11*sheet.b,wet);
+ METALLIC=.37+.22*wet+.23*lip;
  NORMAL_MAP=vec3(sheet.rg,1.);
  NORMAL_MAP_DEPTH=.84-.66*wet;
  EMISSION=ao*lights*(.039+grit*(.107+wet*.41))*reflection_strength;

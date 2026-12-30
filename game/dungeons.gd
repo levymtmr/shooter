@@ -14,6 +14,7 @@ var base_speed=6.
 var elapsed=0.
 var boss_hp=0
 var boss_name=""
+var titan
 var specter
 
 func setup(w,kit,start):
@@ -126,6 +127,7 @@ func configure(w,a,i):
   boss_name=["TITÃ","ESPECTRO"][posmod(index+int(w.wave/5)-1,2)]
   a.hp=boss_hp
   specter.visible=boss_name=="ESPECTRO"
+  titan.visible=!specter.visible
   a.n.scale=Vector3.ONE*(1.42 if specter.visible else 1.64)
  elif i<=mini(14,7+w.wave+index*2)-(4 if boss else 0):
   a.hp=3+w.wave+(4 if a.role=="heavy" else 0)

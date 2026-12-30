@@ -7,6 +7,24 @@ func run():
  a.gear.path="user://test-gear-%d.cfg"%Time.get_ticks_usec()
  root.add_child(a)
  await process_frame
+ var lod=a.detail
+ assert(lod.pairs.size()==15 and lod.units.size()==15 and lod.works.size()==4)
+ for base in lod.pairs:
+  var detailed=lod.pairs[base]
+  assert(detailed.get_surface_count()==1)
+  assert(detailed.surface_get_array_index_len(0)>base.surface_get_array_index_len(0))
+ var citizen=lod.streets[0]
+ var pos_lod=Vector2(citizen[0].position.x,citizen[0].position.z)
+ lod.update(a,pos_lod,1.)
+ assert(citizen[0].mesh==citizen[2])
+ lod.update(a,pos_lod+Vector2(9.5,0),1.)
+ assert(citizen[0].mesh==citizen[2])
+ lod.update(a,pos_lod+Vector2(12,0),1.)
+ assert(citizen[0].mesh==citizen[1])
+ a.eco=true
+ lod.update(a,pos_lod,1.)
+ assert(citizen[0].mesh==citizen[1])
+ a.eco=false
  var road=a.city.avenue
  var player_car_test=a.actors[0]
  var parked=road.distances[0]
@@ -334,6 +352,10 @@ func run():
    a.wave=wave
    a.spawn()
    assert((a.actors[15].hp>0)==(wave%5==0))
+   if wave%5==0:
+    assert(a.dungeon.specter.visible==(a.levels.current==3))
+    assert(a.dungeon.titan.visible==(a.levels.current==2))
+   assert(lod.works[a.levels.current].mesh==lod.pairs[lod.works_base])
    var modes={}
    var fire_count=0
    for j in 390:
