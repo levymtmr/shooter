@@ -4,6 +4,8 @@ var cache={}
 var pattern=RegEx.new()
 # Longest phrases win, including compound item names. Keep numeric values intact.
 const EN={
+ "Sem alteração":"No change","na reserva do save anterior • libere espaço":"from previous save • free up space",
+ "GIRAR":"ROTATE","PRÉVIA":"PREVIEW","PROVAR":"TRY ON","REVERTER":"REVERT","EQUIPAMENTO BASE":"BASE GEAR","Só itens guardados e negociáveis":"Only stored, tradable items",
  "escolher":"choose","confirmar":"confirm","áudio":"audio","voltar à cidade":"return to city","idioma":"language",
  "PAUSA":"PAUSE","SINAL PERDIDO":"SIGNAL LOST","CONTINUAR":"RESUME","JOGAR":"PLAY","ATUALIZAR":"UPDATE","NOVO JOGO":"NEW GAME","CARREGAR":"LOAD","SALVAR":"SAVE","PERSONAGEM":"CHARACTER","VIDA INIMIGA":"ENEMY HP","DANO":"DAMAGE","MÚSICA + EFEITOS":"MUSIC + SFX","SÓ EFEITOS":"SFX ONLY","SEM SOM":"MUTE","VOLTAR À CIDADE":"RETURN TO CITY","RECORDE":"BEST","ABATES":"KILLS","Use o mapa para encontrar as descidas.":"Find dungeon entrances on the map.","A confirmar    Y áudio    X voltar à cidade":"A select    Y audio    X return to city","Confirme para zerar mochila e nível. Save mantido.":"Confirm level and bag reset. Save kept.","DISTRITO":"DISTRICT","NORTE":"NORTH","Você":"You","branco":"white","Toque ou B para fechar":"Tap or press B to close","ESCOLHA UM MOD":"CHOOSE A MOD","ONDA":"WAVE","SAQUE":"LOOT","CAR":"MAG","ALTA":"HIGH","REC":"RLD","GRAN":"FRAG","VELOCIDADE":"SPEED","REPARO TOTAL":"FULL REPAIR","NV":"LV",
  "Erro ao salvar a partida":"Could not save game","Partida salva":"Game saved","Distrito":"District","Nenhuma partida salva":"No saved game","Save incompatível":"Incompatible save",

@@ -227,6 +227,39 @@ func run():
  touch.position=g.pack.button(mid,2).get_center()
  a._input(touch)
  assert(g.equipped[0]==0 and 1 in g.pack.layout)
+ var old_grid=g.pack.layout.duplicate()
+ var old_slots=g.slots()
+ var old_pose=a.actors[0].n.transform
+ g.pack.selected=1
+ g.pack.try_item(a)
+ a.fitting.refresh(a)
+ assert(a.fitting.copies[a.attachments[0]].visible and !a.attachments[0].visible)
+ assert(g.pack.layout==old_grid and old_slots==g.slots())
+ g.pack.try_item(a)
+ a.fitting.refresh(a)
+ assert(!a.fitting.copies[a.attachments[0]].visible)
+ touch.position=g.pack.stage(mid).get_center()
+ a._input(touch)
+ drag.relative=Vector2(100,0)
+ drag.position=touch.position+drag.relative
+ a._input(drag)
+ touch.pressed=false
+ a._input(touch)
+ a.fitting.refresh(a)
+ assert(absf(a.fitting.angle+1.03)>.5 and a.actors[0].n.transform==old_pose)
+ for equip in [true,false]:
+  touch.pressed=true
+  touch.position=g.pack.item_rect(mid,1).get_center() if equip else g.pack.slot_rect(mid,0).get_center()
+  a._input(touch)
+  drag.position=g.pack.stage(mid).get_center() if equip else g.pack.origin(mid)+Vector2(1.5,.5)*55.
+  a._input(drag)
+  touch.pressed=false
+  touch.position=drag.position
+  a._input(touch)
+  a.fitting.refresh(a)
+  assert(g.wearing(1)==equip and a.fitting.copies[a.attachments[0]].visible==equip)
+ assert(old_slots==g.slots())
+ touch.pressed=true
  g.select(a,2)
  assert(!g.owned.has(2))
  g.select(a,0)
@@ -544,6 +577,9 @@ func run():
  assert(g.worn[4]!=g.worn[6] and g.worn[6]>0)
  assert(g.growth.life()>old_life and g.interval<old_interval and a.times[1]<previous_dash)
  for variants in a.outfit.pieces:assert(variants[3][0].visible and !variants[0][0].visible)
+ a.fitting.refresh(a)
+ for variants in a.outfit.pieces:
+  assert(a.fitting.copies[variants[3][0]].visible)
  var kit=g.worn.duplicate()
  var effects=g.bonus.duplicate()
  for gear_id in kit:

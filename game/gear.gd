@@ -247,6 +247,13 @@ func capacity():
   return size+ceili(size*.5) if owned.has(6) else size
  return 45 if owned.has(6) else 30
 
+func weapon_model(id):
+ if id>=19:return id-16
+ return id if id<9 else (2 if Loot.DATA[id-9][3]>=.14 else 1)
+
+func armor_model(id):
+ return id if id<9 else (4 if Loot.DATA[id-9][2]>3 else 5)
+
 func apply(w):
  bonus.fill(0)
  for id in worn:
@@ -262,17 +269,16 @@ func apply(w):
   var info=SPECIAL[gun-19]
   interval=info[3]
   damage=info[4]
-  model=gun-16
  else:
   interval=PERIOD[gun] if gun<9 else Loot.DATA[gun-9][3]
   damage=[1,1,4][gun] if gun<9 else Loot.DATA[gun-9][2]
-  model=gun if gun<9 else (2 if interval>=.14 else 1)
+ model=weapon_model(gun)
  damage+=int(0 in growth.skills)+2*int(6 in growth.skills)
  if 3 in growth.skills:interval*=.9
  interval/=1.+bonus[4]*.01
  w.arsenal.equip(model)
- var suit=armor if armor<9 else (4 if incoming>3 else 5)
- for i in 4:w.attachments[i].visible=[1,2,4,5][i] in [model,suit]
+ var suit=armor_model(armor)
+ for i in 4:w.attachments[i].visible=(model==i+1 if i<2 else suit==i+2)
  w.times[4]=(SPECIAL[gun-19][6] if gun>=19 else 1.2)*(.625 if owned.has(7) else 1.)
  w.times[4]*=1.-growth.stats[2]*.02
  w.times[1]=(1.4 if owned.has(8) else 2.)*(.8 if 5 in growth.skills else 1.)

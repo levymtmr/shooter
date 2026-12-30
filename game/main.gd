@@ -46,6 +46,7 @@ var outfit=preload("res://outfit.gd").new()
 var attachments=[]
 var loot=preload("res://loot.gd").new()
 var pad=preload("res://gamepad.gd").new()
+var fitting=preload("res://fitting.gd").new()
 var gear=preload("res://gear.gd").new()
 var readout=preload("res://readout.gd").new()
 var record=ConfigFile.new()
@@ -344,6 +345,9 @@ func _physics_process(dt):
  clock+=dt
  size=get_viewport().get_visible_rect().size
  hud.queue_redraw()
+ if state=="bag" and !gear.pack.tree:
+  if pad.active and absf(pad.sticks[1].x)>.2:fitting.rotate(-pad.sticks[1].x*dt*3.)
+  fitting.refresh(self)
  if state!="play":return
  readout.tick(dt)
  impacts.tick(dt)
@@ -491,6 +495,7 @@ func screen(s):
   record.save("user://stats.cfg")
  state=s
  if s=="bag":
+  fitting.reset()
   gear.pack.rebuild(gear)
   gear.pack.tree=false
   gear.pack.from_menu=false

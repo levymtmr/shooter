@@ -12,6 +12,7 @@ var drag=-1
 var anchor=Vector2.ZERO
 var ghost=Vector2.ZERO
 var held=false
+var from_slot=false
 
 func dims(id):
  if Relic.valid(id):return [Vector2i(2,2),Vector2i(2,1),Vector2i(2,1),Vector2i(2,2),Vector2i.ONE,Vector2i.ONE][Relic.kind(id)]
@@ -82,13 +83,23 @@ func organize(g):
  g.notice="Mochila organizada"
 
 func origin(m):
- return m+Vector2(-470,-143)
+ return m+Vector2(-573,-143)
 func item_rect(m,id):
  return Rect2(origin(m)+Vector2(layout[id])*CELL,Vector2(dims(id))*CELL).grow(-2)
 func slot_rect(m,i):
- return Rect2(m+Vector2(102+124*(i%3),-187+int(i/3)*73),Vector2(117,67))
+ var row=[2,1,0,1,4,3,2,0,3,4][i]
+ return Rect2(m+Vector2(22 if i in [0,1,2,4,5] else 476,-192+row*76),Vector2(100,69))
+func stage(m):return Rect2(m+Vector2(135,-192),Vector2(328,372))
+func can_try(g):return selected in layout and selected not in [6,7,8] and !g.wearing(selected)
+func try_item(w):
+ if can_try(w.gear):w.fitting.trial=-1 if w.fitting.trial==selected else selected
+func compatible(g,i):
+ if selected in [6,7,8]:return false
+ var slot=g.slot_of(selected)
+ return i==slot or (i==8 and slot==6)
+
 func button(m,i):
- return Rect2(m+Vector2([-465,-176,107,296][i],213),Vector2([270,255,176,167][i],54))
+ return Rect2(m+Vector2(-573+280*(i%2),199+58*int(i/2)),Vector2(270,50))
 func tabs(m,i):
  return Rect2(m+Vector2(-466+206*i,-277),Vector2(198,59))
 func cell_id(pos):
@@ -97,7 +108,9 @@ func cell_id(pos):
  return -1
 
 func activate(w):
+ w.fitting.trial=-1
  var g=w.gear
+ g.pending=-1
  if selected<0:return
  if Relic.valid(selected):
   g.wear(w,selected)
@@ -126,6 +139,10 @@ func input(w,e):
  var g=w.gear
  var m=w.size*.5
  var p=e.position
+ if w.fitting.pointer==e.index:
+  if e is InputEventScreenDrag:w.fitting.rotate(-e.relative.x*.013)
+  elif !e.pressed:w.fitting.pointer=-1
+  return
  if e is InputEventScreenDrag:
   if drag==e.index:
    ghost=p
@@ -133,21 +150,34 @@ func input(w,e):
   return
  if !e.pressed:
   if drag==e.index:
-   if held:
-    var slot=g.slot_of(selected)
-    if Relic.valid(selected) and (slot_rect(m,slot).has_point(p) or (slot==6 and slot_rect(m,8).has_point(p))):
-     g.wear(w,selected,8 if slot_rect(m,8).has_point(p) else slot)
-    elif slot<2 and slot_rect(m,slot).has_point(p):g.select(w,selected)
-    else:place(w,Vector2i(((p-origin(m))/CELL-Vector2(dims(selected))*.5).round()))
+   if held and !e.canceled:
+    var grid=Rect2(origin(m),Vector2(BOUNDS.size)*CELL)
+    if from_slot:
+     if grid.has_point(p):
+      activate(w)
+      if selected in layout and !g.wearing(selected):
+       var drop=Vector2i(((p-origin(m))/CELL-Vector2(dims(selected))*.5).round())
+       if fits(selected,drop,layout):place(w,drop)
+    elif grid.has_point(p):
+     place(w,Vector2i(((p-origin(m))/CELL-Vector2(dims(selected))*.5).round()))
+    elif stage(m).has_point(p) and can_try(g):activate(w)
+    else:
+     for i in 9:
+      if slot_rect(m,i).has_point(p) and compatible(g,i) and can_try(g):
+       if Relic.valid(selected):g.wear(w,selected,i)
+       else:g.select(w,selected)
+       break
    drag=-1
    held=false
   return
- if drag!=-1:return
+ if drag!=-1 and drag==e.index:drag=-1
+ if drag!=-1 or w.fitting.pointer!=-1:return
  if g.close_rect(m).has_point(p):
   w.screen("menu" if from_menu else "play")
   return
  for i in 2:
   if tabs(m,i).has_point(p):
+   w.fitting.trial=-1
    tree=i==1
    w.pad.cursor=0
    return
@@ -155,12 +185,23 @@ func input(w,e):
   for i in 12:
    if g.growth.rect(m,i).has_point(p):g.growth.spend(w,i)
   return
+ if stage(m).has_point(p):
+  w.fitting.pointer=e.index
+  return
+ if slot_rect(m,9).has_point(p):
+  try_item(w)
+  return
  for i in 9:
   if slot_rect(m,i).has_point(p):
    if g.slots()[i]<0:
-    if selected in layout and Relic.valid(selected):g.wear(w,selected,i)
+    if can_try(g) and compatible(g,i):g.wear(w,selected,i)
     return
    selected=g.slots()[i]
+   g.pending=-1
+   drag=e.index
+   from_slot=true
+   anchor=p
+   held=false
    g.notice=""
    moving=false
    return
@@ -184,6 +225,7 @@ func input(w,e):
  g.notice=""
  g.pending=-1
  selected=id
+ from_slot=false
  drag=e.index
  anchor=p
  held=false
@@ -212,6 +254,7 @@ func pad(w,b):
   if moving:moving=false
   else:w.screen("menu" if from_menu else "play")
  elif b in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+  w.fitting.trial=-1
   tree=!tree
   w.pad.cursor=0
  elif tree:
@@ -225,7 +268,8 @@ func pad(w,b):
  elif b==JOY_BUTTON_A:
   if moving:place(w,cursor)
   else:activate(w)
- elif b==JOY_BUTTON_X and selected in layout:moving=!moving
+ elif b==JOY_BUTTON_X:
+  if selected in layout:moving=!moving
  elif b==JOY_BUTTON_Y:
   var items=g.slots().filter(func(id):return id>=0)
   selected=items[(items.find(selected)+1)%items.size()]
@@ -240,7 +284,9 @@ func paint(w):
  var h=w.hud
  var growth=g.growth
  h.draw_rect(Rect2(Vector2.ZERO,w.size),Color("030713dd"))
- h.draw_rect(Rect2(m-Vector2(495,305),Vector2(990,610)),g.BG)
+ h.draw_rect(Rect2(m-Vector2(599,329),Vector2(1198,658)),Color("081424fa"))
+ h.draw_rect(Rect2(m-Vector2(599,329),Vector2(1198,658)),Color("29627c"),false,2.)
+ h.draw_line(m+Vector2(-580,-301),m+Vector2(-580,-222),w.C,4.)
  for i in 2:
   var r=tabs(m,i)
   h.draw_rect(r,w.C if tree==bool(i) else g.TILE)
@@ -258,7 +304,7 @@ func paint(w):
  var extra=overflow(g)
  var space="%d / 60 LIVRES    •    Arraste para mover ou equipar"%free
  if extra.size()>0:space="%d na reserva do save anterior • libere espaço"%extra.size()
- w.label(m+Vector2(-194,-173),space,17,g.FAINT)
+ w.label(m+Vector2(-298,-173),space,17,g.FAINT)
  for i in 60:
   h.draw_rect(Rect2(origin(m)+Vector2(i%10,int(i/10))*CELL,Vector2.ONE*(CELL-2)),Color("182b42"))
  for id in layout:
@@ -271,29 +317,72 @@ func paint(w):
   if count>1:w.label(r.end-Vector2(18,14),"×%d"%count,16)
  if w.pad.active:h.draw_rect(Rect2(origin(m)+Vector2(cursor)*CELL,Vector2.ONE*CELL),Color.WHITE,false,3)
  var slots=g.slots()
+ var stage_box=stage(m)
+ var pivot=stage_box.get_center()
+ h.draw_rect(stage_box,Color("0b1c30"))
+ for i in 11:
+  h.draw_line(stage_box.position+Vector2(0,16+i*33),stage_box.position+Vector2(328,16+i*33),Color("183249"))
+ for i in 9:
+  h.draw_line(stage_box.position+Vector2(32+i*33,0),stage_box.position+Vector2(32+i*33,372),Color("183249"))
+ for radius in [139,148]:
+  h.draw_arc(pivot,radius,.18,TAU-.18,80,Color("256080"),1.5,true)
+ for side in [-1,1]:
+  for y in [-1,1]:
+   var corner=pivot+stage_box.size*Vector2(side,y)*.5
+   h.draw_line(corner,corner-Vector2(side*22,0),w.C,2.)
+   h.draw_line(corner,corner-Vector2(0,y*22),w.C,2.)
  for i in 9:
   var r=slot_rect(m,i)
   var id=slots[i]
-  h.draw_rect(r,Color("040913") if id>=0 else g.TILE)
-  if id>=0:g.sprite(h,id,Rect2(r.position+Vector2(2,1),r.size-Vector2(4,18)))
-  h.draw_rect(r,w.Y if id==selected else (g.color(id) if id>=0 else Color("344965")),false,2.)
-  w.label(r.get_center()+Vector2(0,21 if id>=0 else 0),Relic.SLOTS[i],13,g.FAINT if id<0 else Color.WHITE)
- var center=m+Vector2(285,49)
- w.label(center,g.title(selected),20,g.color(selected))
+  var active=id>=0 and id==selected
+  var target=compatible(g,i) and can_try(g)
+  var col=g.color(id) if id>=0 else Color("37536c")
+  h.draw_rect(r,Color("1b3449") if target else Color("040d1a"))
+  if id>=0:g.sprite(h,id,Rect2(r.position+Vector2(2,1),r.size-Vector2(4,20)))
+  h.draw_rect(r,w.Y if active or target else col,false,3. if active else 1.5)
+  w.label(r.get_center()+Vector2(0,23 if id>=0 else 0),Relic.SLOTS[i],13,g.FAINT if id<0 else Color.WHITE)
+ if w.fitting.view!=null:h.draw_texture_rect(w.fitting.view.get_texture(),stage_box,false)
+ var trial=w.fitting.trial==selected
+ var toggle=slot_rect(m,9)
+ h.draw_rect(toggle,w.Y if trial else g.TILE)
+ w.label(toggle.get_center(),"REVERTER" if trial else "PROVAR",15,g.BG if trial else (w.C if can_try(g) else Color("647a91")))
+ w.label(pivot+Vector2(0,169),"‹    PRÉVIA    ›" if trial else "‹    GIRAR    ›",15,w.Y if trial else w.C)
+ var center=m+Vector2(299,205)
+ h.draw_rect(Rect2(m+Vector2(22,189),Vector2(554,122)),Color("101f32"))
+ w.label(center+Vector2(-83,5),g.title(selected),19,g.color(selected))
+ w.label(center+Vector2(167,5),"%s  •  %d×%d"%[g.rarity(selected),dims(selected).x,dims(selected).y],14,g.color(selected))
  if Relic.valid(selected):
   var lines=Relic.lines(selected)
   for j in lines.size():
-   w.label(center+Vector2(-90+180*(j%2),54+24*int(j/2)),lines[j],15,w.C)
+   w.label(center+Vector2(-129+258*(j%2),34+22*int(j/2)),lines[j],16,w.C)
  else:
-  w.label(center+Vector2(0,54),g.description(selected),16,g.FAINT)
-  w.label(center+Vector2(0,78),g.comparison(selected),16,w.C)
- w.label(center+Vector2(0,25),"%d × %d   •   %s"%[dims(selected).x,dims(selected).y,g.rarity(selected)],15,g.color(selected))
- w.label(center+Vector2(0,122),g.notice if g.notice else "Dano %d    •    Vida %d    •    Crítico %d%%"%[g.damage,growth.life(),g.bonus[1]],15,w.Y)
+  w.label(center+Vector2(0,34),g.description(selected),16,g.FAINT)
+  w.label(center+Vector2(0,56),g.comparison(selected),16,w.C)
+ var info="Dano %d    •    Vida %d    •    Crítico %d%%"%[g.damage,growth.life(),g.bonus[1]]
+ if trial:
+  if Relic.valid(selected):
+   var before=g.bonus
+   var after=[0,0,0,0,0,0]
+   for id in w.fitting.last.slice(2):
+    if id<0:continue
+    var stats=Relic.bonuses(id)
+    for j in 6:after[j]+=stats[j]
+   var changes=[]
+   var labels=["Vida","Crítico","movimento","recarga","cadência","dash"]
+   for j in 6:
+    if after[j]!=before[j]:changes.append("%s %+d%s"%[labels[j],(after[j]-before[j])*(-1 if j in [3,5] else 1),"" if j==0 else "%"])
+   info="   ".join(changes) if changes.size() else "Sem alteração"
+  else:info="PRÉVIA  •  "+g.title(g.equipped[g.slot_of(selected)])+"  →  "+g.title(selected)
+ elif g.notice:info=g.notice
+ w.label(center+Vector2(0,85),info,13 if info.length()>54 else 16,w.Y)
  for i in 4:
   var r=button(m,i)
-  h.draw_rect(r,w.C if i==2 else g.TILE)
+  var locked=(i==3 and (selected not in layout or selected in [0,3,6,7,8])) or (i==2 and (selected in [6,7,8] or (selected in [0,3] and g.wearing(selected))))
+  h.draw_rect(r,w.C if i==2 and !locked else g.TILE)
   var action="DESEQUIPAR" if g.wearing(selected) else "EQUIPAR"
+  if selected in [0,3] and g.wearing(selected):action="EQUIPAMENTO BASE"
   if selected in [6,7,8]:action="INSTALADO"
-  w.label(r.get_center(),["ORGANIZAR","TOQUE NO DESTINO" if moving else "MOVER",action,"VENDER" if !g.nearby.is_empty() else "DESMONTAR"][i],17,g.BG if i==2 else w.C)
+  var sale="VENDER" if !g.nearby.is_empty() else "DESMONTAR"
+  w.label(r.get_center(),["ORGANIZAR","TOQUE NO DESTINO" if moving else "MOVER",action,"CONFIRMAR" if g.pending==selected else sale][i],17,Color("8293a9") if locked else (g.BG if i==2 else w.C))
  if held:g.sprite(h,selected,Rect2(ghost-Vector2(80,60),Vector2(160,120)))
- if w.pad.active:w.label(m+Vector2(0,286),"LB/RB abas   A equipar   X mover   Y slots   L3 desmontar   R3 organizar   B sair",16)
+ if w.pad.active:w.label(m+Vector2(0,342),"LB/RB abas   A equipar   RT PROVAR   X mover   Y slots   L3 desmontar   R3 organizar   B sair",15)

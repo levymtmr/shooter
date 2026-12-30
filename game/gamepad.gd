@@ -2,6 +2,7 @@ extends RefCounted
 var active=false
 var cursor=0
 var device=-1
+var trigger_down=false
 var sticks=[Vector2.ZERO,Vector2.ZERO]
 
 func connection_changed(w,id,connected):
@@ -26,6 +27,11 @@ func handle(w,e):
   active=false
   return false
  if e is InputEventJoypadMotion:
+  if e.axis==JOY_AXIS_TRIGGER_RIGHT:
+   var down=e.axis_value>.55
+   if down and !trigger_down and w.state=="bag" and !w.gear.pack.tree:w.gear.pack.try_item(w)
+   trigger_down=down
+   return true
   if e.axis>JOY_AXIS_RIGHT_Y:return true
   var i=int(e.axis/2)
   sticks[i][e.axis%2]=e.axis_value
