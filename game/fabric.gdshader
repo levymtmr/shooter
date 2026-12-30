@@ -3,7 +3,35 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 varying vec3 pos;
-void vertex(){pos=VERTEX;}
+// UV2.x identifies vertices authored for a limb, including wearable layers.
+// The fitting room uses the same meshes with neutral instance parameters.
+instance uniform vec4 limb_a=vec4(0.);
+instance uniform vec4 limb_b=vec4(0.);
+void vertex(){
+ pos=VERTEX;
+ int joint=int(UV2.x+.5);
+ if(joint==1 || joint==2){
+  vec3 hand=joint==1?limb_a.xyz:limb_b.xyz;
+  float wrist=smoothstep(joint==1?.19:.045,joint==1?.702:.364,pos.x);
+  float elbow=1.-smoothstep(1.12,1.39,pos.y);
+  VERTEX+=hand*mix(.32*elbow,1.,wrist);
+ }else if(joint==3){
+  float a=limb_a.x*sign(pos.z);
+  float bend=1.-smoothstep(.94,1.09,pos.y);
+  float ang=a+bend*abs(a)*.46;
+  mat2 turn=mat2(vec2(cos(ang),sin(ang)),vec2(-sin(ang),cos(ang)));
+  VERTEX.xy=vec2(0.,1.27)+turn*(pos.xy-vec2(0.,1.27));
+  NORMAL.xy=turn*NORMAL.xy;
+ }else if(joint==4){
+  float shin=clamp((pos.y-.21)/.28,0.,1.);
+  float thigh=clamp((pos.y-.49)/.37,0.,1.);
+  VERTEX+=mix(limb_b.xyz*shin,limb_a.xyz,thigh);
+ }else if(joint==5){
+  float shin=1.-smoothstep(-.52,-.23,pos.y);
+  VERTEX.x+=limb_a.x*shin;
+  VERTEX.y+=limb_a.y*shin;
+ }
+}
 void fragment(){
  vec2 p=vec2(pos.x+.82*pos.z,pos.y+.27*pos.z);
  vec3 g=texture(grain,p*.81).rgb;

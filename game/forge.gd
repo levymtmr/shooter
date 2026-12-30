@@ -187,6 +187,7 @@ func trim(slot,side,tier,shell,glow):
      p.pad(Vector3(.208,1.69,.045*(j-2)),Vector3(.098,.115,.033),BRASS)
   1:
    for s in [-1,1]:
+    k.joint=1 if s<0 else 2
     var hand=p.hand_pos(s)
     var elbow=Vector3(.203 if s<0 else .046,1.092,s*.438)
     for j in count:

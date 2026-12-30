@@ -97,6 +97,8 @@ func refresh(w):
  model.rotation.y=angle
  w.forge.dress(w,slots,mods,copies)
  var gun=g.weapon_model(slots[0])
+ copies[w.arsenal.drum].visible=gun==4
+ copies[w.arsenal.drum].position=Vector3.ZERO
  for i in 4:
   copies[w.arsenal.weapons[i]].visible=gun==3+i
   copies[w.arsenal.moving[i]].visible=gun==3+i

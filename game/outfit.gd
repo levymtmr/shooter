@@ -13,8 +13,10 @@ func setup(w,k):
     var parent=actor.parts[0]
     if slot in [2,3]:parent=actor.parts[1 if side<0 else 2]
     elif side<0:continue
+    k.joint=4 if slot in [2,3] else (1 if slot==4 else (2 if slot==6 else 0))
     k.pilot.attachment(slot,side,shell,c)
     w.forge.trim(slot,side,tier,shell,c)
+    k.joint=0
     var n=k.finish(parent,"relic_%d_%d_%d"%[slot,tier,side])
     n.hide()
     nodes.append(n)

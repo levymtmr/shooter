@@ -6,6 +6,8 @@ var cycle=0.
 var heat=0.
 var model=0
 var spin=0.
+var loads=[]
+var drum
 
 func setup(w,k):
  setup_tanks(w,k)
@@ -24,11 +26,6 @@ func setup(w,k):
      for x in [1.53,2.18,2.36]:w.forge.barrel(x,x+.063,1.21,z,.133,k.EDGE)
      w.forge.barrel(2.46,2.49,1.21,z,.091,k.pilot.RUBBER)
    1:
-    k.part(.93,.98,.67,.72,.72,.42,k.STEEL,1,2)
-    k.part(.93,.98,.9,.49,.49,.08,k.BLACK,1,2)
-    for j in 12:
-     var a=TAU*j/12
-     k.part(.93+.185*cos(a),.98+.185*sin(a),.944,.049,.049,.03,c if j%3==0 else k.EDGE,1,2)
     w.forge.barrel(1.54,1.83,1.19,.35,.26,k.STEEL)
    2:
     w.forge.barrel(.71,1.76,1.63,.35,.135,k.BLACK,40)
@@ -64,6 +61,48 @@ func setup(w,k):
    2:k.part(0,0,0,.38,.14,.12,k.EDGE)
    3:k.part(0,0,0,.26,.73,.73,c,1,1)
   moving.append(k.finish(gun,"mechanism"+str(i)))
+ # Detached ammunition lives outside the static equipment preview.
+ k.part(.93,.98,.67,.72,.72,.42,k.STEEL,1,2)
+ k.part(.93,.98,.9,.49,.49,.08,k.BLACK,1,2)
+ for j in 12:
+  var a=TAU*j/12
+  k.part(.93+.185*cos(a),.98+.185*sin(a),.944,.049,.049,.03,k.PINK if j%3==0 else k.EDGE,1,2)
+ drum=k.finish(gun,"drum")
+ drum.material_override=k.suit
+ var holder=Node3D.new()
+ gun.add_child(holder)
+ for i in 7:
+  match i:
+   0,5:
+    k.part(0,0,0,.19,.35,.156,k.BLACK)
+    for j in 3:k.part(0,-.113+.087*j,0,.211,.032,.173,k.EDGE)
+    k.part(0,.162,0,.153,.071,.126,k.GOLD)
+   1,2:
+    k.part(0,0,0,.198,.372,.198,k.STEEL,1)
+    for y in [-.11,0.,.11]:k.part(0,y,0,.212,.048,.212,k.PINK if i==1 else k.GOLD,1)
+   3:
+    k.part(0,0,0,.32,.125,.125,Color("bb4423"),1,1)
+    k.part(-.14,0,0,.055,.144,.144,k.GOLD,1,1)
+   4:
+    loads.append(null)
+    continue
+   6:
+    k.part(0,0,0,1.09,.329,.329,k.STEEL,1,1)
+    k.part(-.51,0,0,.088,.377,.377,k.GOLD,1,1)
+    k.pilot.sleeve(Vector3(.49,0,0),Vector3(.799,0,0),.161,.015,Color("ae4121"))
+  var piece=k.finish(holder,"load"+str(i))
+  piece.material_override=k.suit
+  piece.hide()
+  loads.append(piece)
+ for i in range(1,w.actors.size()):
+  var soldier=w.actors[i]
+  var spare=MeshInstance3D.new()
+  spare.mesh=loads[2 if i==15 else 0].mesh
+  spare.material_override=k.suit
+  spare.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  soldier.parts[3].add_child(spare)
+  spare.hide()
+  soldier.spare=spare
  for i in 4:
   if !i:
    k.part(0,0,0,.8,.22,.22,k.STEEL,1,1)
@@ -73,7 +112,40 @@ func setup(w,k):
   n.hide()
   rockets.append({n=n,p=Vector2.ZERO,v=Vector2.ZERO,life=0.,damage=0,high=false})
 
+func reload_pose(t):
+ if t<=0.:
+  if model==4:drum.position=Vector3.ZERO
+  else:loads[model].hide()
+  return Vector3.ZERO
+ var active=t>.16 and t<.8
+ var feed=sin(PI*smoothstep(.18,.77,t))
+ var rack=sin(PI*smoothstep(.68,.94,t))
+ var part=loads[model]
+ if part!=null:part.visible=active
+ match model:
+  0:part.position=Vector3(.851,.983-.397*feed,.35)
+  1:part.position=Vector3(.858,1.249+.401*feed,.35)
+  2:part.position=Vector3(.918,1.134-.19*feed,.35-.479*feed)
+  3:
+   var shell=absf(sin(3.*PI*smoothstep(.16,.79,t)))
+   part.position=Vector3(1.21-.23*shell,1.103-.307*shell,.35)
+   moving[0].position.x-=.46*rack
+  4:drum.position=Vector3(0,-.378*feed,.279*feed)
+  5:
+   part.position=Vector3(.961,.999-.454*feed,.35)
+   moving[2].position.x-=.53*rack
+  6:
+   var insert=smoothstep(.27,.77,t)
+   part.position=Vector3(.62+.56*insert,1.28-.62*feed,.35-.52*feed)
+   moving[3].position.x-=.77*feed
+ if model==4:return drum.position+Vector3(.91,.93,.473)
+ return part.position+Vector3(0.,0.,-.086)
+
 func equip(id):
+ for piece in loads:
+  if piece:piece.hide()
+ drum.visible=id==4
+ drum.position=Vector3.ZERO
  model=id
  cycle=0.
  heat=0.
@@ -95,6 +167,9 @@ func animate(dt):
   6:moving[3].position=Vector3(1.81-.87*cycle,1.28,.35)
 
 func clear():
+ for piece in loads:
+  if piece:piece.hide()
+ drum.position=Vector3.ZERO
  for r in rockets:
   r.life=0.
   r.n.hide()

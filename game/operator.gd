@@ -15,6 +15,7 @@ func _init(kit):
 
 func contour(rows,col,origin=Vector3.ZERO,rot=Basis.IDENTITY,segments=20):
  var surface=k.batch
+ var tag=Vector2(k.joint,0)
  var c=col.srgb_to_linear()
  c.a=1. if col in [k.ICE,k.PINK,k.GOLD,Color.WHITE] else 0.
  var data=[]
@@ -35,6 +36,7 @@ func contour(rows,col,origin=Vector3.ZERO,rot=Basis.IDENTITY,segments=20):
     var along=(data[layer][(t+1)%segments]-data[layer][t-1]).normalized()
     var up=data[mini(layer+1,data.size()-1)][t]-data[maxi(layer-1,0)][t]
     var normal=up.cross(along).normalized()
+    surface.set_uv2(tag)
     surface.set_color(c)
     surface.set_normal(normal)
     surface.set_tangent(Plane(along,1.))
@@ -86,6 +88,7 @@ func arm(s,shell,led):
  var shoulder=Vector3(0,1.386,.345*s)
  var elbow=Vector3(.203 if s<0 else .046,1.092,s*.438)
  var hand=hand_pos(s)
+ k.joint=1 if s<0 else 2
  sleeve(shoulder,elbow,.138,.115,CLOTH)
  pad(elbow,Vector3(.25,.21,.261),RUBBER)
  sleeve(elbow,hand,.116,.079,PLATE)
@@ -93,6 +96,7 @@ func arm(s,shell,led):
   var t=.15+j*.095
   sleeve(elbow.lerp(hand,t),elbow.lerp(hand,t+.048),.123,.121,COPPER if j==1 else RUBBER)
  pad(hand,Vector3(.202,.187,.16),CLOTH)
+ k.joint=0
  var tilt=Basis(Vector3.RIGHT,s*.35)
  pad(shoulder,Vector3(.39,.295,.32),RUBBER,tilt)
  pad(shoulder+Vector3(-.017,.049,.017*s),Vector3(.391,.262,.323),PLATE,tilt,18)
@@ -154,6 +158,7 @@ func attachment(slot,side,shell,led):
   0:helmet(shell,led,true)
   1:
    for s in [-1,1]:
+    k.joint=1 if s<0 else 2
     var hand=hand_pos(s)
     pad(hand,Vector3(.226,.21,.185),shell)
     for j in 3:
@@ -216,10 +221,12 @@ func civilian(style,pigment):
  pad(Vector3(-.033,1.33,0),Vector3(.47,.187,.465),CLOTH)
  for s in [-1,1]:
   var e=Vector3(-.055,1.01,s*.344)
+  k.joint=3
   sleeve(Vector3(.01,1.285,.25*s),e,.114,.088,coat)
   sleeve(e,Vector3(.126,.77,s*.303),.098,.067,CLOTH)
   pad(Vector3(.141,.744,s*.303),Vector3(.137,.166,.122),RUBBER)
   sleeve(Vector3(.029,.904,s*.328),Vector3(.045,.879,s*.324),.099,.092,coat)
+  k.joint=0
   k.part(-.02,.888,s*.237,.181,.171,.063,RUBBER)
   k.part(-.02,.91,s*.277,.143,.035,.013,RIM)
   pad(Vector3(.056,1.51,.164*s),Vector3(.093,.144,.052),PLATE)
@@ -243,7 +250,9 @@ func harness(shell,led,kind):
   for j in 4:
    k.part(-.204+.067*j,1.15,.259*s,.05,.154,.065,CLOTH)
    k.part(-.204+.067*j,1.192,.294*s,.04,.018,.018,COPPER)
+   k.joint=1 if s<0 else 2
    pad(hand_pos(s)+Vector3(-.065+.043*j,.039,.069*s),Vector3(.041,.103,.051),RUBBER)
+   k.joint=0
   for j in 3:
    var a=Vector3(-.169+j*.105,1.516,.398*s)
    sleeve(a,a+Vector3(.048,-.095,.12*s),.014,.013,RUBBER)

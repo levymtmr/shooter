@@ -7,6 +7,7 @@ const GOLD=Color("ffa437")
 const ICE=Color("36efff")
 const PINK=Color("ff295b")
 var shapes=[]
+var joint=0
 var batch=SurfaceTool.new()
 var models={}
 var material=ShaderMaterial.new()
@@ -45,6 +46,7 @@ func part(x,y,z,w,h,d,col,shape=0,axis=0,orientation=null):
   var normal=(normal_basis*a[Mesh.ARRAY_NORMAL][i]).normalized()
   var tangent=normal.cross(Vector3.UP if abs(normal.y)<.95 else Vector3.BACK).normalized()
   var pos=Vector3(x,y,z)+b*a[Mesh.ARRAY_VERTEX][i]
+  batch.set_uv2(Vector2(joint,0))
   batch.set_color(c)
   batch.set_normal(normal)
   batch.set_tangent(Plane(tangent,1.))
@@ -81,7 +83,10 @@ func actor(parent,kind):
  if kind==0:shadow.scale=Vector3(.75,1.,.69)
  var feet=[]
  for s in [-1,1]:
-  if !models.has("operator_leg"):pilot.leg()
+  if !models.has("operator_leg"):
+   joint=4
+   pilot.leg()
+   joint=0
   var foot=finish(parent,"operator_leg")
   foot.position.z=s*.25
   feet.append(foot)
@@ -246,10 +251,12 @@ func citizen(parent,style):
  var walker=finish(parent,key)
  for side in [-1,1]:
   if !models.has("shoe"):
+   joint=5
    pilot.sleeve(Vector3.ZERO,Vector3(.05,-.267,0),.117,.097,pilot.CLOTH)
    pilot.sleeve(Vector3(.05,-.267,0),Vector3(-.022,-.55,0),.093,.071,pilot.CLOTH)
    pilot.pad(Vector3(.045,-.526,0),Vector3(.338,.156,.186),BLACK)
    pilot.pad(Vector3(.045,-.582,0),Vector3(.347,.055,.193),STEEL)
+  joint=0
   var leg=finish(walker,"shoe")
   leg.position=Vector3(0,.61,side*.14)
   leg.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -52,19 +52,36 @@ func animate(dt,player,raised=false):
  avenue.drive(dt,player,raised)
  for i in people.size():
   var person=people[i]
-  var t=elapsed*1.42+int(i/4)*16.+i%4*3.
+  var speed=1.23+.127*(i%5)
+  var t=elapsed*speed+int(i/4)*16.+i%4*3.
   var x=pingpong(t,96.)-48.
-  var step=sin(t*5.2)
-  person.get_child(0).rotation.z=.47*step
-  person.get_child(1).rotation.z=-.47*step
-  person.rotation.x=.04*step
+  var phase=t*(5.52+.18*(i%3))
+  var step=sin(phase)
+  var turn=fposmod(t,96.)
+  var weight=smoothstep(0.,.65,minf(turn,96.-turn))
+  var facing=0. if fposmod(t,192.)<96. else PI
+  var roll=.046*step*weight
   var lane=[-17.45,18.4,-5.32,5.32][i%4]
   if i%4>=2:
    var stairs=minf(abs(abs(x)-19.),abs(abs(x)-35.))
    if lane<0:stairs=minf(stairs,abs(x))
    lane-=signf(lane)*1.16*clampf(2.6-stairs,0.,1.)
-  person.position=Vector3(x,.032*abs(step),lane)
-  person.rotation.y=0. if fposmod(t,192.)<96. else PI
+  person.position=Vector3(x,.021*step*step*weight,lane)
+  person.rotation=Vector3(roll,lerp_angle(person.rotation.y,facing,1.-exp(-dt*8.) if dt else 1.)+roll*.17,-.045*weight)
+  if absf(player.x-x)>18. or absf(player.y-lane)>16.:continue
+  person.set_instance_shader_parameter(&"limb_a",Vector4(-.446*step*weight,0,0,0))
+  for j in 2:
+   var leg=person.get_child(j)
+   var side=1 if j else -1
+   var lift=maxf(0.,-cos(phase)*side)*weight
+   leg.rotation.z=-.392*step*side*weight+.133*lift
+   leg.set_instance_shader_parameter(&"limb_a",Vector4(-.155*lift,.097*lift,0,0))
+ for i in vendors.size():
+  var vendor=vendors[i]
+  var offset=player-Vector2(vendor.position.x,vendor.position.z)
+  var target=-offset.angle() if offset.length_squared()<12. else -PI*.5
+  vendor.rotation.y=lerp_angle(vendor.rotation.y,target,1.-exp(-dt*4.))
+  vendor.set_instance_shader_parameter(&"limb_a",Vector4(.076*sin(elapsed*2.+i),0,0,0))
 
 func tick(world,p,dt):
  animate(dt,p,world.actors[0].n.position.y>1.3)

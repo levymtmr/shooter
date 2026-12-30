@@ -259,6 +259,7 @@ func apply(w):
   for i in 6:bonus[i]+=values[i]
  growth.extra_life=bonus[0]
  w.outfit.refresh(worn)
+ w.actors[0].motion.bind(w.outfit)
  var gun=equipped[0]
  var armor=equipped[1]
  incoming=[7,5,3][armor-3] if armor<9 else Loot.DATA[armor-9][2]

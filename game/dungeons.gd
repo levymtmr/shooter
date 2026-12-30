@@ -128,11 +128,13 @@ func configure(w,a,i):
   a.hp=boss_hp
   specter.visible=boss_name=="ESPECTRO"
   titan.visible=!specter.visible
+  a.motion.spectral=specter.visible
   a.n.scale=Vector3.ONE*(1.42 if specter.visible else 1.64)
  elif i<=mini(14,7+w.wave+index*2)-(4 if boss else 0):
   a.hp=3+w.wave+(4 if a.role=="heavy" else 0)
   if a.role=="heavy":a.n.scale=Vector3.ONE*1.17
   if a.role=="sniper":a.n.scale=Vector3(.88,1.12,.88)
+ a.motion.weapon={"sniper":5,"heavy":4,"boss":1 if a.motion.spectral else 6,"left":1,"right":1}.get(a.role,0)
  a.wait=1.15+float(i%3)*.33
 
 func back(mid):
@@ -242,7 +244,8 @@ func decide(w,a,j,p):
   raised=true
   if !w.blocked(a.p,p,true) and dist<7.:dest=a.p
  var hiding=a.mode=="hide"
- a.n.scale.y=.58 if hiding else (1.19 if raised and role!="boss" else 1.)*a.n.scale.x
+ a.motion.duck_target=1. if hiding else 0.
+ a.motion.lift_target=1. if raised else 0.
  a.n.rotation.y=lerp_angle(a.n.rotation.y,-delta.angle(),.55)
  var waypoint=w.street_cell(dest)
  if w.streets.is_point_solid(waypoint):dest=p
@@ -279,7 +282,7 @@ func decide(w,a,j,p):
   "left","right":
    a.wait=1.32
  a.n.rotation.y=-delta.angle()
- a.motion.kick=1.
+ a.motion.fired(a)
  w.impacts.muzzle(a.parts[3].to_global(Vector3(1.96,1.19,.35)),w.xyz(unit),false)
  w.mixer.enemy(dist)
  for k in range(-spread,spread+1):

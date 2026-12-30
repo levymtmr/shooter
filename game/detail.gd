@@ -108,9 +108,11 @@ func civilian(k,i):
   collar(k,Vector3(.018,1.516,.229*s),normal,.032,.012,led)
   p.sleeve(Vector3(-.121,1.29,.21*s),Vector3(.089,1.169,.272*s),.032,.025,BRONZE)
   p.pad(Vector3(.006,1.245,s*.296),Vector3(.284,.206,.216),tint,Basis(Vector3.RIGHT,s*.38),22)
+  k.joint=3
   for j in 4:
    k.part(.03,1.191+j*.025,.392*s,.103,.011,.014,WHITE if j==0 else GASKET)
    p.pad(Vector3(.192,.707+j*.026,.318*s),Vector3(.066,.034,.094),GASKET,Basis.IDENTITY,8)
+  k.joint=0
   k.part(.044,.765,.241*s,.161,.136,.083,GASKET)
   k.part(.044,.806,.288*s,.167,.056,.026,tint)
   k.part(.044,.797,.305*s,.037,.029,.016,ALLOY)

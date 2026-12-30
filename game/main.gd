@@ -249,6 +249,8 @@ func spawn():
   a.p=dungeon.position(i)
   a.shelter=a.p
   a.motion=Motion.new()
+  a.motion.breath=i*1.47
+  if i==0:a.motion.bind(outfit)
   for part in a.parts:part.transform=Transform3D.IDENTITY
   a.n.scale=Vector3.ONE
   a.v=Vector2.ZERO
@@ -301,7 +303,8 @@ func slide(a,v):
 func move(a,v,dt):
  var old=a.p
  slide(a,v+a.motion.push*dt)
- a.motion.pose(a,a.p-old,dt)
+ if a.role!="player":a.motion.pose(a,a.p-old,dt)
+ return a.p-old
 func hit(a,damage,source_point=null):
  if a.hp<=0:return
  var dir=(actors[0].p if source_point==null else source_point).direction_to(a.p)
@@ -378,7 +381,7 @@ func _physics_process(dt):
   if i==4 and cd[i]>0 and cd[i]<=dt:ammo=gear.capacity()
   cd[i]=maxf(0.,cd[i]-dt)
  var me=actors[0]
- move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed*(1.+.02*gear.growth.stats[1]+.01*gear.bonus[2]))*dt,dt)
+ var moved=move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed*(1.+.02*gear.growth.stats[1]+.01*gear.bonus[2]))*dt,dt)
  var p=me.p
  follow(p,dt)
  gear.tick(self,dt)
@@ -388,12 +391,18 @@ func _physics_process(dt):
   if !w[1] and w[0].grow(.85).has_point(p):near=true
  if near and !covered:Input.vibrate_handheld(12,.3)
  covered=near
- me.n.scale.y=1.22 if high else (.64 if near else 1.)
+ me.motion.weapon=gear.model
+ me.motion.aim_target=1. if high or axis[1].length()>.1 else 0.
+ me.motion.duck_target=1. if near and !high else 0.
+ me.motion.lift_target=1. if high else 0.
+ me.motion.reload_progress=clampf(1.-cd[4]/times[4],0.,1.) if cd[4]>0. else 0.
  fire-=dt
  if axis[1].length()>.1:aim=axis[1].normalized()
  if axis[1].length()>.1:me.n.rotation.y=-aim.angle()
  elif axis[0].length()>.1:
   me.n.rotation.y=lerp_angle(me.n.rotation.y,-axis[0].angle(),1.-exp(-18.*dt))
+ me.motion.contact=arsenal.reload_pose(me.motion.reload_progress)
+ me.motion.pose(me,moved,dt)
  if axis[1].length()<=.35 or cd[4]>0:fire=maxf(fire,0.)
  if axis[1].length()>.35 and fire<=0 and cd[4]<=0:
   fire=maxf(-dt,fire)+gear.interval

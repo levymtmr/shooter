@@ -685,6 +685,37 @@ func run():
  assert(a.state=="map" and a.map_scale()>15.)
  a._input(touch)
  assert(a.state=="play")
+ # Exercise full reload windows without overwriting the saved test profile.
+ a.dungeon.switch(a,-1)
+ a.axis.fill(Vector2.ZERO)
+ a.high=false
+ var player24=a.actors[0]
+ var poses=[]
+ for gun_id in [0,1,2,19,20,21,22]:
+  a.gear.equipped[0]=gun_id
+  a.gear.apply(a)
+  a.spawn()
+  a.ammo=1
+  a.action(4)
+  var reload_time=a.times[4]
+  for frame24 in ceili(reload_time*60.)+2:
+   a._physics_process(1./60.)
+   assert(player24.parts[3].transform.is_finite())
+   if frame24==int(reload_time*30.):
+    assert(a.ammo==1 and player24.motion.reload_progress>.45)
+    if gun_id==20:assert(a.arsenal.drum.position.length()>.2)
+    else:assert(a.arsenal.loads[a.gear.model].visible)
+    var cant=player24.parts[3].rotation.x
+    for angle in poses:assert(absf(cant-angle)>.01)
+    poses.append(cant)
+  assert(a.ammo==a.gear.capacity() and player24.motion.reload_progress==0.)
+  for piece in a.arsenal.loads:
+   if piece:assert(!piece.visible)
+  assert(a.arsenal.drum.position==Vector3.ZERO)
+ a.high=true
+ for tick24 in 20:a._physics_process(1./60.)
+ assert(player24.n.scale==Vector3.ONE and player24.motion.raised>.9)
+ assert(player24.motion.layers[0].size()==3)
  DirAccess.remove_absolute(ProjectSettings.globalize_path(a.slot.path(a)))
  DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
  a.screen("pause")
