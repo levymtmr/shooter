@@ -235,6 +235,11 @@ func decide(w,a,j,p):
  var cycle=fposmod(elapsed,4.6)
  var assault=cycle>=2.6
  var role=a.role
+ if role=="boss" and w.encounter.warning>0.:
+  a.v=Vector2.ZERO
+  a.mode="cast"
+  a.n.rotation.y=lerp_angle(a.n.rotation.y,-(w.encounter.origin-a.p).angle(),.42)
+  return
  a.mode="advance"
  if role=="guard" or role=="sniper":
   if w.frame%15==j%15 or a.cover_id<0:
@@ -273,7 +278,14 @@ func decide(w,a,j,p):
  else:
   pace=[2.6,4.15,3.35][w.encounter.kind]+.42*(w.encounter.phase(w)-1)
   raised=true
-  if !w.blocked(a.p,p,true) and dist<7.:dest=a.p
+  if !w.blocked(a.p,p,true) and dist<7.:
+   dest=a.p
+   if w.encounter.kind==1:
+    dest=(a.p+unit.orthogonal()*(3. if cycle<2.3 else -3.)).clamp(-w.limit,w.limit)
+   elif w.encounter.kind==2 and dist>3. and cycle<1.2:
+    dest=p
+    pace*=1.48
+  if w.encounter.kind==0:pace*=.82+.3*absf(cos(a.motion.phase))
  var hiding=a.mode=="hide"
  a.motion.duck_target=1. if hiding else 0.
  a.motion.lift_target=1. if raised else 0.

@@ -735,6 +735,13 @@ func run():
    chief.hp=[a.dungeon.boss_hp,int(a.dungeon.boss_hp/2),1][phase28-1]
    assert(duel.phase(a)==phase28)
    duel.cast(a,Vector2.ZERO)
+   var rig29=duel.rig
+   for frame29 in 30:
+    rig29.prepare(a,chief,1./60.)
+    a.move(chief,Vector2.ZERO,1./60.)
+    rig29.animate(a,chief)
+   assert(rig29.stage==phase28 and is_equal_approx(rig29.progress,float(phase28)))
+   for layer29 in 2:assert(rig29.stages[theme28][layer29].visible==(phase28>layer29+1))
    assert(duel.power==phase28 and duel.inside(a,Vector2.ZERO) and !duel.inside(a,Vector2(14,0)))
    a.hp=100
    duel.tick(a,Vector2.ZERO,.3)
@@ -744,11 +751,23 @@ func run():
     a.slot.save_run(a)
     a.slot.load_run(a)
     assert(is_equal_approx(duel.warning,timer28) and duel.marks[0].visible)
+   duel.tick(a,Vector2.ZERO,duel.warning-.24)
+   rig29.prepare(a,chief,1./60.)
+   a.move(chief,Vector2.ZERO,1./60.)
+   rig29.animate(a,chief)
+   assert(rig29.bolts[theme28].visible and rig29.bolts[theme28].transform.is_finite())
+   if theme28!=1:
+    for side29 in 2:assert(rig29.auxiliary[theme28][side29].visible==(phase28>side29+1))
    duel.tick(a,Vector2.ZERO,1.6)
    assert(a.hp<100 and duel.active>0.)
    duel.tick(a,Vector2(14,0),3.)
    assert(!duel.marks[0].visible)
   a.hit(chief,1000)
+  for frame29 in 96:
+   duel.rig.death(a,chief,1./60.)
+   assert(chief.parts[0].transform.is_finite())
+   if frame29==55:assert(duel.rig.rims[theme28].visible)
+  assert(!chief.n.visible and !duel.rig.rims[theme28].visible)
   var prize28=a.loot.drops[1].id
   assert(prize28&g.Relic.SIGNATURE and g.Relic.tier(prize28)==3)
   assert(g.title(prize28)==g.Relic.TROPHIES[[1,5,2][theme28]])

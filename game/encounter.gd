@@ -17,12 +17,14 @@ var hits=[]
 var signs=[]
 var blasts=[]
 var armor=[]
+var rig=preload("res://boss_motion.gd").new()
 var saved_room=-1
 var guns=[]
 var torso_material
 var gun_node
 
 func setup(w,k):
+ rig.setup(w,k)
  torso_material=k.suit.duplicate()
  w.actors[15].parts[0].material_override=torso_material
  gun_node=w.actors[15].parts[3]
@@ -85,6 +87,7 @@ func setup(w,k):
 
 func reset(id):
  kind=id-2 if id>=2 else -1
+ rig.reset(kind)
  if kind>=0:
   torso_material.set_shader_parameter("boss_paint",COLORS[kind])
   gun_node.mesh=guns[kind]
@@ -170,6 +173,7 @@ func tick(w,p,dt):
   if boss.stun>0.:return
   warning=maxf(0.,warning-dt)
   if warning<=0.:
+   rig.recoil=1.
    active=DURATIONS[kind]
    draw(w)
    w.mixer.cue("blast",-9.,[.7,1.45,.95][kind])

@@ -66,7 +66,7 @@ func setup(w,k):
   for child in room.node.get_children():
    if child is MeshInstance3D and child.mesh==k.models["works"]:works.append(child)
  for mode in 3:
-  boss(k,mode)
+  boss(w,k,mode)
   var node=k.finish(w.actors[15].parts[0],"regalia"+str(mode))
   node.material_override=k.suit
   w.encounter.armor.append(node)
@@ -173,7 +173,7 @@ func soldier(k,i):
    collar(k,Vector3(.313,1.765,.103*s),Vector3.RIGHT,.043,.017,led)
  for j in 5:k.part(.313,1.622+j*.019,0,.033,.012,.09+j*.01,ALLOY if j%2 else GASKET)
 
-func boss(k,mode):
+func boss(w,k,mode):
  var p=k.pilot
  var led=[k.GOLD,k.ICE,Color("95ff45")][mode]
  p.head=true
@@ -188,6 +188,10 @@ func boss(k,mode):
  else:
   for i in 5:p.pad(Vector3(.343,1.69,(i-2)*.054),Vector3(.079,.19,.035),BRONZE)
  p.head=false
+ if mode!=2:
+  for j in 3:
+   collar(k,Vector3(.327+j*.03,1.37,0),Vector3.RIGHT,.158-.044*j,.059,[GASKET,ALLOY,led][j],36)
+ k.bake("regalia"+str(mode))
  if mode==2:
   # Three segmented necks with independent jaw plates and intake filters.
   for s in [-1,0,1]:
@@ -206,6 +210,7 @@ func boss(k,mode):
    for z in [-1,1]:
     collar(k,tip+Vector3(.17,.06,.185*z),Vector3.BACK,.073,.07,led)
     p.sleeve(tip+Vector3(-.15,.08,z*.11),tip+Vector3(-.43,.34,z*.28),.095,.009,BRONZE)
+   w.encounter.rig.joint(w,k,mode,s,Vector3(-.38,1.13,.33*s))
   return
  for s in [-1,1]:
   if mode==0:
@@ -237,8 +242,7 @@ func boss(k,mode):
    p.sleeve(Vector3(-.04,1.735,.137*s),Vector3(-.18,2.128,.284*s),.082,.014,ALLOY)
    for j in 4:
     p.pad(Vector3(-.084,1.461-j*.121,.563*s),Vector3(.38,.188,.137),GASKET,Basis(Vector3.BACK,.43),24)
- for j in 3:
-  collar(k,Vector3(.327+j*.03,1.37,0),Vector3.RIGHT,.158-.044*j,.059,[GASKET,ALLOY,led][j],36)
+  w.encounter.rig.joint(w,k,mode,s,Vector3(-.18,1.4,s*.34))
 
 func fan(k,center,radius,axis,led):
  var rot=Basis(Quaternion(Vector3.UP,axis))

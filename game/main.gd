@@ -254,6 +254,9 @@ func spawn():
   a.motion.breath=i*1.47
   if i==0:a.motion.bind(outfit)
   for part in a.parts:part.transform=Transform3D.IDENTITY
+  if i==15:
+   a.parts[1].show()
+   a.parts[2].show()
   a.n.scale=Vector3.ONE
   a.v=Vector2.ZERO
   a.goal=a.p
@@ -329,7 +332,7 @@ func hit(a,damage,source_point=null):
   gear.earn(150 if a.role=="boss" else 10)
   if a.role=="boss":
    encounter.hide()
-   ordnance.explosion(self,at(a.p))
+   encounter.rig.begin_death(self,a)
   fx("mark",a.p,Vector2.ZERO,8.,Vector3(.87,.012,.52),.022).rotation.y=randf()*PI
 func action(i):
  if cd[i]>0:return
@@ -369,7 +372,8 @@ func _physics_process(dt):
   if body.motion.fall>=0. and body.n.visible:
    slide(body,body.motion.push*dt)
    body.motion.push=body.motion.push.move_toward(Vector2.ZERO,dt*18.)
-   body.motion.collapse(body,dt)
+   if body.role=="boss":encounter.rig.death(self,body,dt)
+   else:body.motion.collapse(body,dt)
  if ending!="":
   finish_time-=dt
   if finish_time<=0.:
@@ -469,7 +473,9 @@ func _physics_process(dt):
   a.wait-=dt
   a.stun=maxf(0.,a.stun-dt)
   if j%3==frame%3 and a.stun<=0.:dungeon.decide(self,a,j,p)
+  if j==15:encounter.rig.prepare(self,a,dt)
   move(a,a.v*dt if a.stun<=0. else Vector2.ZERO,dt)
+  if j==15:encounter.rig.animate(self,a)
  for k in pools:
   for e in pools[k]:
    if e.life<=0:continue

@@ -106,6 +106,8 @@ func load_run(w):
  if w.encounter.kind>=0 and w.actors[15].hp>0 and data.has("duel"):
   apply(w.encounter,data.duel,w.encounter.STATE)
   if w.encounter.warning>0. or w.encounter.active>0.:w.encounter.draw(w)
+ if w.encounter.kind>=0 and w.actors[15].hp>0:
+  w.encounter.rig.restore(w,w.actors[15])
  w.focus=w.actors[0].p
  w.follow(w.focus,1.)
  w.screen("play")

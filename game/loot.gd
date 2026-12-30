@@ -177,6 +177,8 @@ func paint(w):
    var tint=w.gear.color(d.id)
    hud.draw_line(pt,pt-Vector2(0,42),tint,3.)
    w.gear.sprite(hud,d.id,Rect2(pt-Vector2(30,24),Vector2(60,48)))
+   var boss=w.actors[15]
+   if boss.n.visible and boss.motion.fall>=0. and boss.motion.fall<1.12 and d.p.distance_squared_to(boss.p)<4.:continue
    if cleared or d.p.distance_to(w.actors[0].p)<5.:
     hud.draw_rect(Rect2(pt-Vector2(85,63),Vector2(170,24)),w.D)
     w.label(pt-Vector2(0,51),w.gear.title(d.id),15,tint)

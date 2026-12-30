@@ -28,6 +28,9 @@ var recovery=0.
 var duration=1.
 var shots=0
 var spectral=false
+var brace=0.
+var barrel=0.
+var rock=0.
 var layers=[[],[],[]]
 
 func bind(outfit):
@@ -76,6 +79,9 @@ func pose(a,delta,dt):
  var float_step=.038*sin(breath*1.72) if spectral else (-.035*bob if heavy else 0.)
  var height=.011*sin(breath)+float_step-.31*duck-(.046+.049*running)*bob-.028*running
  var lean=stride.x*(.081+.099*running)*(1.-.58*sight)+.15*duck
+ if boss:
+  height+=brace
+  lean+=rock
  var torso=a.parts[0]
  torso.rotation=Vector3(stride.y*.094+.03*sway,sway*(.127-.107*sight),kick*.048-lean)
  var hip=Vector3(-.067*duck,height,(.064 if heavy else .039)*sway)
@@ -104,7 +110,7 @@ func pose(a,delta,dt):
  var feed=sin(PI*smoothstep(.19,.74,t)) if t>.19 else 0.
  if weapon==3:feed=absf(sin(3.*PI*smoothstep(.16,.79,t)))
  var gun=a.parts[3]
- var pitch=handling[0]*kick+handling[3]*load_pose+.055*rack
+ var pitch=barrel+handling[0]*kick+handling[3]*load_pose+.055*rack
  pitch+=raised*.064-(1.-sight)*(.061+.166*running)+lean*.59
  var rotation=Basis.from_euler(Vector3(handling[2]*load_pose,.24*load_pose-torso.rotation.y*sight,pitch))
  var offset=Vector3(-.082*kick-.066*load_pose,.117*sight+.14*raised+.061*load_pose-.069*running*(1.-sight),-.078*sight)
