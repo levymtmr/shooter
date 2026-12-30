@@ -82,6 +82,7 @@ func handle(w,e):
     cursor=posmod(cursor+(1 if button==JOY_BUTTON_DPAD_DOWN else -1),2 if g.page>=2 else 3)
     g.pending=-1
     g.notice=""
+   JOY_BUTTON_Y:w.fitting.compare(g,cursor)
    JOY_BUTTON_A:g.select(w,g.item_at(cursor))
    JOY_BUTTON_X:g.sell(w,g.item_at(cursor))
   return true

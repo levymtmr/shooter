@@ -181,7 +181,7 @@ func change_page(direction):
  page=order[posmod(order.find(page)+direction,order.size())]
 
 func arrow(mid,side):
- return Rect2(mid+Vector2(348*side-78,213),Vector2(156,55))
+ return Rect2(mid+Vector2(190+side*296-72,174),Vector2(144,51))
 
 
 func restore():
@@ -251,9 +251,6 @@ func weapon_model(id):
  if id>=19:return id-16
  return id if id<9 else (2 if Loot.DATA[id-9][3]>=.14 else 1)
 
-func armor_model(id):
- return id if id<9 else (4 if Loot.DATA[id-9][2]>3 else 5)
-
 func apply(w):
  bonus.fill(0)
  for id in worn:
@@ -277,8 +274,7 @@ func apply(w):
  if 3 in growth.skills:interval*=.9
  interval/=1.+bonus[4]*.01
  w.arsenal.equip(model)
- var suit=armor_model(armor)
- for i in 4:w.attachments[i].visible=(model==i+1 if i<2 else suit==i+2)
+ w.forge.dress(w,slots(),owned)
  w.times[4]=(SPECIAL[gun-19][6] if gun>=19 else 1.2)*(.625 if owned.has(7) else 1.)
  w.times[4]*=1.-growth.stats[2]*.02
  w.times[1]=(1.4 if owned.has(8) else 2.)*(.8 if 5 in growth.skills else 1.)
@@ -292,11 +288,37 @@ func bag(w):
 func shop(w):
  return Rect2(w.size.x*.5-126,w.size.y-92,252,65)
 func close_rect(mid):
- return Rect2(mid+Vector2(302,-260),Vector2(136,56))
+ return Rect2(mid+Vector2(302,-280),Vector2(136,52))
 func category(mid,i):
- return Rect2(mid+Vector2(-438+i*296,-178),Vector2(284,58))
+ return Rect2(mid+Vector2(-177+i*247,-226),Vector2(239,54))
 func row(mid,i):
- return Rect2(mid+Vector2(-438,-103+i*104),Vector2(876,92))
+ return Rect2(mid+Vector2(-177,-160+i*109),Vector2(733,102))
+
+func display(mid):return Rect2(mid+Vector2(-559,-226),Vector2(360,408))
+func buy_rect(mid):return Rect2(mid+Vector2(185,241),Vector2(371,58))
+func sell_rect(mid):return Rect2(mid+Vector2(-177,241),Vector2(345,58))
+func compare_rect(mid):return Rect2(mid+Vector2(-550,-216),Vector2(122,48))
+func inspect_input(w,e):
+ if w.fitting.pointer==e.index:
+  if e is InputEventScreenDrag:w.fitting.rotate(-e.relative.x*.013)
+  elif !e.pressed:w.fitting.pointer=-1
+  return true
+ if e is InputEventScreenTouch and e.pressed and display(w.size*.5).has_point(e.position):
+  if compare_rect(w.size*.5).has_point(e.position):
+   w.fitting.compare(self,w.pad.cursor)
+   return true
+  w.fitting.pointer=e.index
+  return true
+ return false
+
+func cost_of(id):
+ if id>=19:return SPECIAL[id-19][2]
+ return ITEMS[id][2] if id<9 else 0
+func active_item(id):return wearing(id) or (id in [6,7,8] and id in owned)
+func sellable(id):return id in owned and id not in [0,3,6,7,8] and (!wearing(id) or counts.get(id,1)>1)
+func source_label(id):
+ if id<15:return "DUNGEON"
+ return "TITÃ" if id<17 else "ESPECTRO"
 
 func touch(w,p):
  if w.state=="play":
@@ -310,17 +332,26 @@ func touch(w,p):
   tab=0
   notice=""
   return true
- if w.state not in ["shop","bag"]:return false
+ if w.state!="shop":return false
  var mid=w.size*.5
  if close_rect(mid).has_point(p):
   w.screen("play")
   return true
+ var chosen=item_at(w.pad.cursor)
+ if buy_rect(mid).has_point(p):
+  if chosen>=0:select(w,chosen)
+  return true
+ if sell_rect(mid).has_point(p):
+  if chosen>=0:sell(w,chosen)
+  return true
  for side in [-1,1]:
   if tab!=2 and arrow(mid,side).has_point(p):
+   w.pad.cursor=0
    change_page(side)
    return true
  for i in 3:
   if category(mid,i).has_point(p):
+   w.pad.cursor=0
    tab=i
    page=0
    pending=-1
@@ -329,8 +360,9 @@ func touch(w,p):
   if row(mid,i).has_point(p):
    var id=item_at(i)
    if id<0:break
-   if w.state=="shop" and p.x>mid.x+244 and owned.has(id):sell(w,id)
-   else:select(w,id)
+   w.pad.cursor=i
+   pending=-1
+   notice=""
    break
  return true
 
@@ -344,7 +376,7 @@ func select(w,id):
   notice="Item encontrado apenas nas dungeons."
   return
  var previous=equipped[0]
- var cost=ITEMS[id][2] if id<9 else (SPECIAL[id-19][2] if id>=19 else 0)
+ var cost=cost_of(id)
  if !owned.has(id):
   if w.state!="shop" or nearby.is_empty():
    notice="Visite uma loja para comprar este item."
@@ -388,14 +420,42 @@ func overlay(w):
 func paint(w):
  var hud=w.hud
  var mid=w.size*.5
- var buying=w.state=="shop"
- hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color("030819bb"))
- hud.draw_rect(Rect2(mid-Vector2(464,284),Vector2(928,568)),BG)
- hud.draw_line(mid-Vector2(464,284),mid+Vector2(464,-284),w.C,3)
- w.label(mid+Vector2(-252,-232),nearby if buying else "INVENTÁRIO",31)
- w.label(mid+Vector2(132,-232),"%d CR"%credits,25,w.Y)
+ var chosen=item_at(w.pad.cursor)
+ if chosen<0:
+  w.pad.cursor=0
+  chosen=item_at(0)
+ var panel=Rect2(mid-Vector2(580,320),Vector2(1160,640))
+ hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color("020610dc"))
+ hud.draw_rect(panel,Color("091629fa"))
+ hud.draw_rect(panel,Color("285473"),false,2.)
+ var accent=color(chosen)
+ hud.draw_line(panel.position,panel.position+Vector2(1160,0),w.C,3.)
+ w.label(mid+Vector2(-380,-274),nearby,27)
+ w.label(mid+Vector2(130,-275),"%d CR"%credits,24,w.Y)
  hud.draw_rect(close_rect(mid),TILE)
- w.label(close_rect(mid).get_center(),"VOLTAR",18)
+ w.label(close_rect(mid).get_center(),"VOLTAR",17)
+ var box=display(mid)
+ hud.draw_rect(box,Color("08101d"))
+ for j in 12:
+  hud.draw_line(box.position+Vector2(0,17+j*34),box.position+Vector2(360,17+j*34),Color("142840"))
+ for radius in [149,156]:
+  hud.draw_arc(box.get_center(),radius,.21,TAU-.21,84,Color(accent,.35),1.5,true)
+ hud.draw_rect(box,Color(accent,.51),false,2.)
+ if w.fitting.view!=null:hud.draw_texture_rect(w.fitting.view.get_texture(),box,false)
+ var current=w.fitting.current==chosen
+ hud.draw_rect(compare_rect(mid),w.Y if current else Color("142a41ed"))
+ w.label(compare_rect(mid).get_center(),"PRÉVIA" if current else "VER ATUAL",15,BG if current else w.C)
+ w.label(box.get_center()+Vector2(0,184),"EQUIPADO" if current else "‹    GIRAR    ›",14,w.Y if current else w.C)
+ w.label(mid+Vector2(-379,209),title(chosen),21,accent)
+ var detail=comparison(chosen)
+ if chosen>=19:detail="%.1f tiros/s   •   %.2f s recarga"%[1./SPECIAL[chosen-19][3],SPECIAL[chosen-19][6]]
+ elif page==2:detail=rarity(chosen)
+ w.label(mid+Vector2(-379,240),detail,17,FAINT)
+ var gap=maxi(0,cost_of(chosen)-credits)
+ var balance="Faltam %d CR para esta compra."%gap if gap else "Saldo após compra   %d CR"%(credits-cost_of(chosen))
+ if chosen in owned:balance="EQUIPADO" if active_item(chosen) else "NA MOCHILA"
+ elif chosen in range(9,19):balance="EXCLUSIVO   /   "+source_label(chosen)
+ w.label(mid+Vector2(-379,277),balance,16,w.Y)
  for i in 3:
   var button=category(mid,i)
   hud.draw_rect(button,w.C if tab==i else TILE)
@@ -404,44 +464,43 @@ func paint(w):
   if id<0:continue
   var line=row(mid,i)
   var y=line.get_center().y
-  var active=equipped.has(id) or (id in [6,7,8] and owned.has(id))
-  var tint=w.C if active else FAINT
-  var name=title(id)
-  var stats=""
-  var action=""
-  if id>=19:
-   stats=SPECIAL[id-19][1]
-   action="COMPRAR   %d CR"%SPECIAL[id-19][2] if buying else "NA LOJA   •   %d CR"%SPECIAL[id-19][2]
-   tint=w.Y
-  elif id>=9:
-   var info=Loot.DATA[id-9]
-   var tier=Loot.tier_of(id)
-   tint=Loot.COLORS[tier]
-   name+="  ×%d"%counts.get(id,0)
-   stats=Loot.TIERS[tier]+"  •  "
-   stats+=("%d dano  /  %.1f tiros/s"%[info[2],1./info[3]]) if tab==0 else ("%d dano recebido"%info[2])
-   action="DUNGEON" if tier<3 else ("TITÃ" if id<17 else "ESPECTRO")
-  else:
-   stats=ITEMS[id][1]
-   action="COMPRAR   %d CR"%ITEMS[id][2] if buying else "NA LOJA   •   %d CR"%ITEMS[id][2]
-  if owned.has(id):action="EQUIPAR"
-  if active:action="ATIVO" if tab==2 else "EQUIPADO"
-  hud.draw_rect(line,TILE)
-  hud.draw_rect(Rect2(line.position,Vector2(5,92)),tint)
-  sprite(hud,id,Rect2(mid.x-430,y-41,106,82))
-  w.label(Vector2(mid.x-168,y-14),name,19,tint)
-  w.label(Vector2(mid.x-168,y+16),stats,17,FAINT)
-  var can_sell=buying and owned.has(id) and id not in [0,3,6,7,8]
-  w.label(Vector2(mid.x+(148 if can_sell else 268),y),action,18,w.C if owned.has(id) else FAINT)
-  if can_sell:
-   hud.draw_rect(Rect2(mid.x+244,y-34,184,68),BG)
-   w.label(Vector2(mid.x+336,y),"CONFIRMAR" if pending==id else "VENDER %d CR"%price(id),16,w.Y)
-  if w.pad.active and w.pad.cursor==i:hud.draw_rect(line,w.Y,false,3.)
+  var col=color(id)
+  var selected=id==chosen
+  hud.draw_rect(line,Color("19334b") if selected else Color("101e33"))
+  hud.draw_rect(Rect2(line.position,Vector2(5,102)),col)
+  if selected:hud.draw_rect(line,col,false,2.)
+  sprite(hud,id,Rect2(mid.x-160,y-41,104,82))
+  w.label(Vector2(mid.x+135,y-21),title(id),19,col)
+  w.label(Vector2(mid.x+135,y+13),description(id),16,FAINT)
+  var status="%d CR"%cost_of(id)
+  if id>=9 and id<19:status=source_label(id)
+  if id in owned:status="EQUIPADO" if active_item(id) else "NA MOCHILA"
+  if counts.get(id,1)>1:status+="  ×%d"%counts[id]
+  w.label(Vector2(mid.x+445,y-16),status,17,w.Y if id not in owned else w.C)
+  w.label(Vector2(mid.x+445,y+16),rarity(id),14,col)
+ if item_at(2)<0:
+  var line=row(mid,2)
+  hud.draw_rect(line,Color("0e1a2a"))
+  var base=equipped[tab]
+  w.label(line.get_center()+Vector2(-190,-19),"EQUIPADO",14,w.C)
+  w.label(line.get_center()+Vector2(-190,14),title(base),18,FAINT)
+  w.label(line.get_center()+Vector2(156,-19),description(base),16,FAINT)
+  w.label(line.get_center()+Vector2(156,14),comparison(chosen),17,w.Y)
  if tab!=2:
   for side in [-1,1]:
    hud.draw_rect(arrow(mid,side),TILE)
-   w.label(arrow(mid,side).get_center(),"‹ ANTERIOR" if side<0 else "PRÓXIMA ›",17,w.C)
+   w.label(arrow(mid,side).get_center(),"‹ ANTERIOR" if side<0 else "PRÓXIMA ›",16,w.C)
  var hint=["CATÁLOGO   1/3","DUNGEON   2/3","CHEFES   3/3"][mini(page,2)] if tab!=2 else "Melhorias permanentes"
  if tab==0:hint=["ARMAS   1/5","DUNGEON   4/5","CHEFES   5/5","ARSENAL   2/5","ARSENAL   3/5"][page]
- w.label(mid+Vector2(0,241),notice if notice else hint,16,w.Y if notice else FAINT)
- if w.pad.active:w.label(mid+Vector2(0,308),"LB/RB abas    ← → páginas    ↑ ↓ item    A selecionar    X vender    B voltar",17)
+ w.label(mid+Vector2(190,199),notice if notice else hint,14 if notice.length()>39 else 16,w.Y if notice else FAINT)
+ var sale=sellable(chosen)
+ var action="COMPRAR   %d CR"%cost_of(chosen)
+ if chosen in owned:action="EQUIPADO" if active_item(chosen) else "EQUIPAR"
+ elif chosen in range(9,19):action=source_label(chosen)
+ var enabled=!active_item(chosen) and (chosen in owned or (cost_of(chosen)>0 and gap==0))
+ hud.draw_rect(buy_rect(mid),w.C if enabled else TILE)
+ w.label(buy_rect(mid).get_center(),action,18,BG if enabled else FAINT)
+ hud.draw_rect(sell_rect(mid),w.Y if pending==chosen else TILE)
+ var offer="VENDER %d CR"%price(chosen) if sale else "VENDER"
+ w.label(sell_rect(mid).get_center(),"CONFIRMAR" if pending==chosen else offer,17,BG if pending==chosen else (w.Y if sale else Color("8491a5")))
+ if w.pad.active:w.label(mid+Vector2(0,340),"LB/RB abas    ← → páginas    ↑ ↓ item    Y comparar    A comprar    X vender    B voltar",16)

@@ -5,9 +5,11 @@ var cam
 var model
 var copies={}
 var last=[]
+var installed=[]
 var angle=-1.03
 var pointer=-1
 var trial=-1
+var current=-1
 var dirty=true
 
 func setup(w):
@@ -56,7 +58,12 @@ func clone_branch(src,parent):
  for child in src.get_children():
   if child is MeshInstance3D:clone_branch(child,node)
 
+func compare(g,cursor):
+ var id=g.item_at(cursor)
+ current=-1 if current==id else id
+
 func reset():
+ current=-1
  trial=-1
  pointer=-1
  angle=-1.03
@@ -68,21 +75,29 @@ func rotate(amount):
 
 func refresh(w):
  var g=w.gear
- if trial!=g.pack.selected or g.wearing(trial) or trial not in g.pack.layout:trial=-1
+ var shop=w.state=="shop"
+ if shop:
+  trial=g.item_at(w.pad.cursor)
+  if current!=trial:current=-1
+  elif current>=0:trial=-1
+ elif trial!=g.pack.selected or g.wearing(trial) or trial not in g.pack.layout:trial=-1
  var slots=g.slots()
- if trial>=0:
+ var mods=[]
+ for id in [6,7,8]:
+  if id in g.owned or trial==id:mods.append(id)
+ if trial>=0 and trial not in [6,7,8]:
   var slot=g.slot_of(trial)
   if slot==6 and slots[6]>=0 and slots[8]<0:slot=8
   slots[slot]=trial
- if !dirty and last==slots:return
+ if !dirty and last==slots and installed==mods:return
+ installed=mods
  if view==null:setup(w)
  last=slots
  dirty=false
  model.rotation.y=angle
+ w.forge.dress(w,slots,mods,copies)
  var gun=g.weapon_model(slots[0])
- var suit=g.armor_model(slots[1])
  for i in 4:
-  copies[w.attachments[i]].visible=(gun==i+1 if i<2 else suit==i+2)
   copies[w.arsenal.weapons[i]].visible=gun==3+i
   copies[w.arsenal.moving[i]].visible=gun==3+i
   copies[w.arsenal.moving[i]].position=[Vector3(1.86,1.,.35),Vector3(2.13,1.19,.35),Vector3(1.39,1.32,.61),Vector3(1.81,1.28,.35)][i]

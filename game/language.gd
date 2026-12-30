@@ -4,6 +4,8 @@ var cache={}
 var pattern=RegEx.new()
 # Longest phrases win, including compound item names. Keep numeric values intact.
 const EN={
+ "VER ATUAL":"CURRENT","comparar":"compare",
+ "NA MOCHILA":"IN BAG","Saldo após compra":"After purchase","EXCLUSIVO":"EXCLUSIVE","comprar":"buy",
  "Sem alteração":"No change","na reserva do save anterior • libere espaço":"from previous save • free up space",
  "GIRAR":"ROTATE","PRÉVIA":"PREVIEW","PROVAR":"TRY ON","REVERTER":"REVERT","EQUIPAMENTO BASE":"BASE GEAR","Só itens guardados e negociáveis":"Only stored, tradable items",
  "escolher":"choose","confirmar":"confirm","áudio":"audio","voltar à cidade":"return to city","idioma":"language",

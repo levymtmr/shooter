@@ -184,6 +184,34 @@ func run():
  touch.position=g.row(mid,1).get_center()
  a._input(touch)
  assert(!g.owned.has(1))
+ a.fitting.refresh(a)
+ assert(a.fitting.last[0]==1 and g.equipped[0]==0)
+ assert(a.fitting.copies[a.actors[0].parts[3]].mesh==a.forge.guns[1])
+ touch.position=g.compare_rect(mid).get_center()
+ a._input(touch)
+ a.fitting.refresh(a)
+ assert(a.fitting.last[0]==0 and g.credits==0)
+ a._input(touch)
+ a.fitting.refresh(a)
+ assert(a.fitting.last[0]==1 and g.credits==0)
+ var shapes={}
+ for id in range(23):
+  var mesh
+  if id>=19:mesh=a.arsenal.weapons[id-19].mesh
+  elif id in [6,7,8]:mesh=a.forge.modules[id].mesh
+  elif g.slot_of(id)==1:mesh=a.forge.armor[id].mesh
+  else:mesh=a.forge.guns[id]
+  assert(mesh!=null and mesh.get_surface_count()==1 and !shapes.has(mesh))
+  shapes[mesh]=true
+ for variants in a.outfit.pieces:
+  var sizes=[]
+  for variant in variants:
+   var amount=variant[0].mesh.surface_get_array_index_len(0)
+   assert(amount>0 and amount not in sizes)
+   sizes.append(amount)
+ touch.position=g.buy_rect(mid).get_center()
+ a._input(touch)
+ assert(!g.owned.has(1))
  g.earn(1000)
  a._input(touch)
  a._input(touch)
@@ -192,6 +220,9 @@ func run():
   touch.position=g.category(mid,i).get_center()
   a._input(touch)
   touch.position=g.row(mid,1).get_center()
+  a._input(touch)
+  assert(g.item_at(a.pad.cursor) not in g.owned)
+  touch.position=g.buy_rect(mid).get_center()
   a._input(touch)
  assert(g.credits==590 and g.equipped[1]==4 and a.times[4]==.75)
  assert(a.attachments[0].visible and a.attachments[2].visible)

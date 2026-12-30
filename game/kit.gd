@@ -15,6 +15,7 @@ var pilot
 func _init(lighting):
  suit.shader=preload("res://fabric.gdshader")
  suit.set_shader_parameter("grain",lighting.surface_map)
+ suit.set_shader_parameter("relief",lighting.plates)
  pilot=preload("res://operator.gd").new(self)
  material.shader=preload("res://alloy.gdshader")
  material.set_shader_parameter("surface_map",lighting.surface_map)
@@ -49,12 +50,15 @@ func part(x,y,z,w,h,d,col,shape=0,axis=0,orientation=null):
   batch.set_tangent(Plane(tangent,1.))
   batch.set_uv(Vector2(pos.dot(tangent),pos.dot(normal.cross(tangent)))*.42)
   batch.add_vertex(pos)
-func finish(parent,key):
+func bake(key):
  if !models.has(key):
   batch.set_material(material)
   batch.index()
   models[key]=batch.commit()
   batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+ return models[key]
+func finish(parent,key):
+ bake(key)
  var node=MeshInstance3D.new()
  node.mesh=models[key]
  if key.begins_with("body") or key.begins_with("walker") or key.begins_with("relic_") or key in ["operator_leg","shoe","carbono","titanio"]:node.material_override=suit

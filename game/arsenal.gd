@@ -12,27 +12,37 @@ func setup(w,k):
  var gun=w.actors[0].parts[3]
  for i in 4:
   var c=[k.GOLD,k.PINK,k.ICE,k.GOLD][i]
-  var length=[1.63,1.92,2.45,1.82][i]
-  k.part(1.12,1.2,.35,1.25,.42,.4,k.BLACK)
+  k.pilot.pad(Vector3(1.12,1.2,.35),Vector3(1.46,.448,.412),k.BLACK,Basis.IDENTITY,32)
   k.part(1.08,1.41,.35,.96,.09,.42,k.STEEL)
   k.part(.88,1.47,.35,.4,.06,.15,c)
-  k.part(1.65,1.19,.35,length,.23,.24,k.STEEL,1,1)
+  if i==2:w.forge.barrel(1.35,2.88,1.19,.35,.092,k.STEEL,40)
   match i:
    0:
     for signum in [-1,1]:
-     k.part(1.95,1.21,.35+.13*signum,.99,.24,.24,k.BLACK,1,1)
-     k.part(2.4,1.21,.35+.13*signum,.12,.26,.26,k.EDGE,1,1)
+     var z=.35+.13*signum
+     w.forge.barrel(1.35,2.47,1.21,z,.118,k.BLACK)
+     for x in [1.53,2.18,2.36]:w.forge.barrel(x,x+.063,1.21,z,.133,k.EDGE)
+     w.forge.barrel(2.46,2.49,1.21,z,.091,k.pilot.RUBBER)
    1:
     k.part(.93,.98,.67,.72,.72,.42,k.STEEL,1,2)
-    k.part(.93,.98,.9,.49,.49,.08,c,1,2)
+    k.part(.93,.98,.9,.49,.49,.08,k.BLACK,1,2)
+    for j in 12:
+     var a=TAU*j/12
+     k.part(.93+.185*cos(a),.98+.185*sin(a),.944,.049,.049,.03,c if j%3==0 else k.EDGE,1,2)
+    w.forge.barrel(1.54,1.83,1.19,.35,.26,k.STEEL)
    2:
-    k.part(1.21,1.63,.35,.97,.28,.28,k.BLACK,1,1)
-    k.part(1.71,1.63,.35,.09,.27,.27,c,1,1)
+    w.forge.barrel(.71,1.76,1.63,.35,.135,k.BLACK,40)
+    for x in [.733,.813,1.54,1.62]:w.forge.barrel(x,x+.047,1.63,.35,.15,k.STEEL)
+    w.forge.barrel(1.759,1.771,1.63,.35,.093,c)
     k.part(2.83,1.19,.35,.4,.21,.27,k.BLACK)
    3:
-    k.part(1.18,1.28,.35,2.55,.67,.67,k.STEEL,1,1)
+    k.pilot.contour([[0.,.345,.345,0.],[.12,.318,.318,0.],[.48,.301,.301,0.],[1.79,.287,.287,0.],[2.24,.338,.338,0.],[2.54,.32,.32,0.]],k.STEEL,Vector3(-.095,1.28,.35),Basis(Vector3.FORWARD,PI*.5),48)
     for x in [.15,2.,2.42]:k.part(x,1.28,.35,.13,.72,.72,k.BLACK,1,1)
     k.part(1.01,1.64,.35,.57,.08,.19,c)
+    w.forge.barrel(2.399,2.49,1.28,.35,.307,k.BLACK,48)
+    for j in 8:
+     var a=TAU*j/8
+     w.forge.barrel(.29,.81,1.28+.31*cos(a),.35+.31*sin(a),.038,k.pilot.COPPER,16)
   for side in [-1,1]:
    for j in 6:
     k.part(.74+j*.123,1.43,.35+side*.14,.066,.052,.072,k.EDGE)
@@ -45,7 +55,12 @@ func setup(w,k):
    0:k.part(0,0,0,.56,.17,.45,c)
    1:
     for j in 4:
-     k.part(0,.15*cos(j*PI/2),.15*sin(j*PI/2),1.04,.14,.14,k.BLACK,1,1)
+     var y=.15*cos(j*PI/2)
+     var z=.15*sin(j*PI/2)
+     w.forge.barrel(-.52,.52,y,z,.069,k.BLACK,24)
+     w.forge.barrel(.39,.506,y,z,.081,k.EDGE,24)
+     w.forge.barrel(.52,.532,y,z,.048,k.BLACK,20)
+    for x in [-.14,.231]:w.forge.barrel(x,x+.068,0,0,.241,k.STEEL)
    2:k.part(0,0,0,.38,.14,.12,k.EDGE)
    3:k.part(0,0,0,.26,.73,.73,c,1,1)
   moving.append(k.finish(gun,"mechanism"+str(i)))

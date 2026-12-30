@@ -47,6 +47,7 @@ var attachments=[]
 var loot=preload("res://loot.gd").new()
 var pad=preload("res://gamepad.gd").new()
 var fitting=preload("res://fitting.gd").new()
+var forge=preload("res://forge.gd").new()
 var gear=preload("res://gear.gd").new()
 var readout=preload("res://readout.gd").new()
 var record=ConfigFile.new()
@@ -140,8 +141,11 @@ func _ready():
  kit.part(.16,1.96,0,.6,.14,.7,kit.ICE)
  dungeon.specter=kit.finish(actors[15].parts[0],"specter")
  attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
- outfit.setup(self,kit)
+ forge.begin(kit)
  arsenal.setup(self,kit)
+ forge.setup(self)
+ outfit.setup(self,kit)
+ forge.release_builder()
  gear.apply(self)
  hp=gear.growth.life()
  var scorch=CylinderMesh.new()
@@ -345,7 +349,7 @@ func _physics_process(dt):
  clock+=dt
  size=get_viewport().get_visible_rect().size
  hud.queue_redraw()
- if state=="bag" and !gear.pack.tree:
+ if state=="shop" or (state=="bag" and !gear.pack.tree):
   if pad.active and absf(pad.sticks[1].x)>.2:fitting.rotate(-pad.sticks[1].x*dt*3.)
   fitting.refresh(self)
  if state!="play":return
@@ -494,6 +498,10 @@ func screen(s):
   record.set_value("stats","best",kills)
   record.save("user://stats.cfg")
  state=s
+ if s=="shop":
+  fitting.reset()
+  gear.notice=""
+  gear.pending=-1
  if s=="bag":
   fitting.reset()
   gear.pack.rebuild(gear)
@@ -555,6 +563,7 @@ func _input(e):
   gear.pack.input(self,e)
   return
  var p=e.position
+ if state=="shop" and gear.inspect_input(self,e):return
  if e is InputEventScreenTouch and e.pressed:
   if state in ["menu","pause","dead"] and language_rect().has_point(p):
    lang.english=!lang.english
