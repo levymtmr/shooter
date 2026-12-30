@@ -40,7 +40,7 @@ func part(x,y,z,w,h,d,col,shape=0,axis=0,orientation=null):
  var rot=[Basis.IDENTITY,Basis(Vector3.FORWARD,PI/2),Basis(Vector3.RIGHT,PI/2)][axis]
  var b=rot.scaled(Vector3(w,h,d)) if orientation==null else orientation*Basis.from_scale(Vector3(w,h,d))
  var c=col.srgb_to_linear()
- c.a=1. if col in [ICE,PINK,GOLD,Color.WHITE] else 0.
+ c.a=1. if col in [ICE,PINK,GOLD,Color.WHITE,Color("95ff45")] else 0.
  var normal_basis=b.inverse().transposed()
  for i in a[Mesh.ARRAY_INDEX]:
   var normal=(normal_basis*a[Mesh.ARRAY_NORMAL][i]).normalized()

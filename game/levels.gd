@@ -104,6 +104,9 @@ func setup(w,k):
   hazards.append(n)
   fired.append(false)
 
+func title(w):
+ return w.sector.TITLES[w.sector.kind] if w.sector.kind>=0 else TITLES[current]
+
 func select_room(w):
  var d=w.dungeon
  current=d.index
@@ -114,16 +117,22 @@ func select_room(w):
  rise=0.
  w.wings.root.visible=current in [0,1]
  w.wings.spawns.clear()
+ w.sector.select_room(w,current)
  if current<0:return
  w.limit=d.BOUNDS
  w.walls=d.rooms[current].walls
  w.streets=d.rooms[current].grid
- if current<2:w.wings.build(w)
+ if current<2:
+  w.wings.build(w)
+  w.sector.layout(w)
  w.lighting.floor_mat.set_shader_parameter("room",current%2)
 
 func tick(w,p):
- var period=3.4 if current>=2 else 4.6
- for i in hazards.size():
+ if w.sector.kind>=0:
+  w.sector.tick(w,p)
+  return
+ var period=3.4
+ for i in SITES.size():
   var phase=fposmod(w.dungeon.elapsed+i*period/4.,period)
   var live=phase>period-.48
   var n=hazards[i]

@@ -45,6 +45,7 @@ var ending=""
 var finish_time=0.
 var outfit=preload("res://outfit.gd").new()
 var attachments=[]
+var sector=preload("res://sector.gd").new()
 var wings=preload("res://wings.gd").new()
 var loot=preload("res://loot.gd").new()
 var pad=preload("res://gamepad.gd").new()
@@ -140,6 +141,7 @@ func _ready():
   actors.append({motion=Motion.new(),parts=pieces,goal=Vector2.ZERO,n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
   n.visible=false
  detail.setup(self,kit)
+ sector.setup(self,kit)
  attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
  forge.begin(kit)
  arsenal.setup(self,kit)
@@ -175,7 +177,8 @@ func to_world(v):
 
 func follow(p,dt):
  detail.update(self,p,dt)
- if dungeon.index>=0:
+ if sector.kind>=0:sector.light(self,p)
+ elif dungeon.index>=0:
   for i in 2:
    var lamp=lighting.lamps[i]
    lamp.position=Vector3(-5 if i==0 else 5,2.15,-4 if i==0 else 4)
@@ -500,6 +503,7 @@ func _physics_process(dt):
   loot.cleared=true
   gear.growth.gain(self,40)
   for n in levels.hazards:n.hide()
+  for n in sector.extra:n.hide()
  else:return
  for shot in pools["shot"]:
   shot.life=0.
@@ -693,7 +697,7 @@ func paint():
  if state=="map":
   hud.draw_rect(Rect2(Vector2.ZERO,size),Color("030a16f5"))
   draw_map()
-  label(Vector2(mid.x,39),"DISTRITO  07" if dungeon.index<0 else levels.TITLES[levels.current],28,C)
+  label(Vector2(mid.x,39),"DISTRITO  07" if dungeon.index<0 else levels.title(self),28,C)
   label(Vector2(mid.x,size.y-40),"NORTE ↑     /     Você • branco     /     Toque ou B para fechar",19)
   return
  if state=="bag":

@@ -4,6 +4,7 @@ uniform sampler2D grain : repeat_enable, filter_linear;
 uniform sampler2D plates : repeat_enable, filter_linear_mipmap;
 uniform float reflection_strength : hint_range(0.,2.)=1.;
 uniform float wear_strength : hint_range(0.,1.)=.8;
+uniform int sector = -1;
 uniform int room = -1;
 void fragment(){
  vec2 p=(UV-.5)*vec2(248.,112.);
@@ -25,6 +26,20 @@ void fragment(){
   if(a.x>17.||a.y>12.)discard;
   bool forge=room==0;
   vec3 tint=forge?vec3(1.,.37,.077):vec3(.05,.65,.95);
+  if(sector==0){
+   tint=vec3(1.,.24,.03);
+   base=mix(base,vec3(.34,.078,.012),.42*rust);
+  }else if(sector==1){
+   tint=vec3(.1,.8,1.);
+   vec2 tile=abs(fract(p*.7)-.5);
+   base=mix(base,vec3(.22,.34,.38),.65*(1.-step(.48,max(tile.x,tile.y)))*smoothstep(.28,.54,grit));
+  }else if(sector==2){
+   tint=vec3(.36,.88,.03);
+   float stream=1.-smoothstep(.59,.72,abs(a.x-3.1));
+   wet=max(wet,stream);
+   base=mix(base,vec3(.034,.105,.024),.46+stream*.4);
+   base+=stream*tint*.18*smoothstep(.42,.58,texture(grain,p*.19+vec2(0.,TIME*.06)).r);
+  }
   float paint=step(abs(a.y-7.75),.36)*step(.48,fract((p.x+p.y)*.72));
   paint+=step(abs(a.y-5.4),.058)*step(a.x,5.4);
   paint+=step(abs(a.x-7.08),.09)*step(a.y,7.);
@@ -37,7 +52,7 @@ void fragment(){
   vec2 strip=abs(p+ripple*1.7)-vec2(5.,4.);
   float shine=1./(1.+dot(strip*vec2(.52,3.8),strip*vec2(.52,3.8)));
   float wall=1./(1.+4.*pow(abs(a.y-9.85+ripple.y),2.));
-  lights=tint*(.41*shine+wall*.38);
+  lights=tint*(.41*shine+wall*.38+(sector>=0?.16:0.));
   lights+=vec3(.12,.32,.44)*(.09+.26*wet)/(1.+.3*abs(a.x-8.));
   vec2 cover=abs(a-(forge?vec2(5.,4.):vec2(4.,3.)))-(forge?vec2(2.5,.5):vec2(1.));
   ao=.17+.83*smoothstep(0.,.85,length(max(cover,vec2(0.))));

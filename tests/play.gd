@@ -725,6 +725,29 @@ func run():
  assert(player24.motion.layers[0].size()==3)
  a.dungeon.switch(a,0)
  g=a.gear
+ for theme in 3:
+  a.wave=theme+1
+  a.spawn()
+  assert(a.sector.kind==theme and a.sector.active>=6)
+  assert(a.actors[5].role==a.sector.ROLES[theme])
+  assert(a.wings.batches.rim.mesh==a.sector.walls[theme])
+  var site=a.levels.SITES[0]
+  a.dungeon.elapsed=3.05
+  a.levels.tick(a,site)
+  assert(a.levels.hazards[0].visible and !a.sector.extra[0].visible)
+  var prior27=a.hp
+  a.dungeon.elapsed=4.4
+  a.levels.tick(a,site+Vector2(0,2.1))
+  assert(a.hp==prior27 and a.sector.extra[0].visible)
+  a.levels.tick(a,site+Vector2([1.,2.2,1.6][theme],0))
+  var after=a.hp
+  a.levels.tick(a,site)
+  assert(after<prior27 and a.hp==after)
+ a.wave=5
+ a.spawn()
+ assert(a.sector.kind<0 and !a.sector.props[0].visible and !a.sector.extra[0].visible)
+ a.wave=1
+ a.spawn()
  var rooms25=a.wings.centers.duplicate()
  var walls25=a.walls.duplicate(true)
  assert(a.wings.seen.is_empty() and !a.wings.known(a.loot.pos))

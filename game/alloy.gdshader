@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D surface_map : repeat_enable, filter_linear_mipmap;
 uniform sampler2D plates : repeat_enable, filter_linear_mipmap;
 uniform float wear_strength : hint_range(0.0,1.0)=.65;
+uniform int sector = -1;
 varying vec3 local_pos;
 void vertex(){local_pos=VERTEX;}
 void fragment(){
@@ -28,5 +29,11 @@ void fragment(){
  NORMAL_MAP_DEPTH=(.62+.19*rust)*(1.-led);
  AO=.37+.63*cavity;
  vec3 lamp=mix(COLOR.rgb,vec3(1.),.065);
+ if(sector>=0){
+  vec3 tint=sector==0?vec3(1.,.29,.037):(sector==1?vec3(.07,.79,1.):vec3(.29,.91,.085));
+  lamp=mix(lamp,tint,.78);
+  ALBEDO*=sector==0?vec3(1.38,.81,.59):(sector==1?vec3(1.04,1.32,1.54):vec3(.73,1.17,.62));
+  if(sector==2)ROUGHNESS*=.62;
+ }
  EMISSION=lamp*led*1.13+vec3(.035,.064,.075)*edge*(1.-led);
 }

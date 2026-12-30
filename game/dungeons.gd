@@ -1,4 +1,5 @@
 extends RefCounted
+const REACH={"smelter":8.,"warden":18.,"stalker":5.,"sniper":18.}
 const GATES=[Vector2(-66.5,0),Vector2(66.5,0)]
 const NAMES=["FUNDIÇÃO","NÚCLEO"]
 const COLORS=[Color("ffae42"),Color("56faff")]
@@ -137,10 +138,13 @@ func configure(w,a,i):
   a.motion.spectral=specter.visible
   a.n.scale=Vector3.ONE*(1.42 if specter.visible else 1.64)
  elif i<=mini(14,7+w.wave+index*2)-(4 if boss else 0):
-  a.hp=3+w.wave+(4 if a.role=="heavy" else 0)
+  if w.sector.kind>=0 and i in w.sector.UNITS:
+   a.role=w.sector.ROLES[w.sector.kind]
+   a.n.scale=Vector3.ONE*[1.23,1.06,.91][w.sector.kind]
+  a.hp=3+w.wave+(4 if a.role in ["heavy","smelter"] else 0)
   if a.role=="heavy":a.n.scale=Vector3.ONE*1.17
   if a.role=="sniper":a.n.scale=Vector3(.88,1.12,.88)
- a.motion.weapon={"sniper":5,"heavy":4,"boss":1 if a.motion.spectral else 6,"left":1,"right":1}.get(a.role,0)
+ a.motion.weapon={"smelter":3,"warden":5,"stalker":1,"sniper":5,"heavy":4,"boss":1 if a.motion.spectral else 6,"left":1,"right":1}.get(a.role,0)
  a.wait=1.15+float(i%3)*.33
 
 func back(mid):
@@ -179,13 +183,13 @@ func paint(w):
    if !wings.known(midwall) or (wall[1] and abs(midwall.x)>=26.):continue
   w.hud.draw_rect(Rect2(center+wall[0].position*scale,wall[0].size*scale),Color("476583de") if wall[1] else COLORS[index])
  for n in w.levels.hazards:
-  if n.visible:w.hud.draw_arc(center+Vector2(n.position.x,n.position.z)*scale,1.15*scale,0,TAU,16,w.R,2.)
+  if n.visible and wings.known(Vector2(n.position.x,n.position.z)):w.hud.draw_arc(center+Vector2(n.position.x,n.position.z)*scale,1.15*scale,0,TAU,16,w.R,2.)
  for a in w.actors:
   if a.hp<=0 or a.role=="player":continue
   if !wings.known(a.p):continue
   w.hud.draw_circle(center+a.p*scale,6 if a.role=="boss" else 3.6,w.R)
  if w.state=="map":return
- w.label(center+Vector2(0,90),w.levels.TITLES[w.levels.current],17,COLORS[index])
+ w.label(center+Vector2(0,90),w.levels.title(w),17,w.sector.COLORS[w.sector.kind] if w.sector.kind>=0 else COLORS[index])
  var boss=w.actors[15]
  if boss.hp>0 and w.readout.bars:
   w.hud.draw_rect(Rect2(mid.x-170,w.size.y-65,340,39),w.D)
@@ -253,6 +257,16 @@ func decide(w,a,j,p):
    dest=(p+w.aim.orthogonal()*side*(6.+j%3)-w.aim*2.).clamp(-w.limit,w.limit)
    a.mode="flank"
   elif !blocked and dist<4.:dest=a.p
+ elif role=="smelter":
+  pace=2.45
+  if !blocked and dist<4.5:dest=a.p
+ elif role=="warden":
+  raised=true
+  pace=2.9
+  if !w.blocked(a.p,p,true) and dist<12.:dest=a.p
+ elif role=="stalker":
+  pace=6.6 if cycle<1.4 else 3.8
+  if !blocked and dist<2.4:dest=a.p
  elif role=="heavy":
   pace=2.15
   if !blocked and dist<6.:dest=a.p
@@ -278,7 +292,8 @@ func decide(w,a,j,p):
   if other.hp<=0 or other.n==a.n:continue
   var gap=a.p-other.p
   if gap.length_squared()<1.25:a.v+=gap.normalized()*1.9
- if hiding or a.wait>0. or dist>(18. if role=="sniper" else 14.):return
+ var reach=REACH.get(role,14.)
+ if hiding or a.wait>0. or dist>reach:return
  if w.blocked(a.p,p,raised):return
  if !assault and role in ["left","right"] and dist>4.:return
  # Shared attack window, with small offsets inside each squad.
@@ -286,6 +301,16 @@ func decide(w,a,j,p):
  var velocity=10.
  a.wait=1.85+j%3*.14
  match role:
+  "smelter":
+   spread=2
+   velocity=8.
+   a.wait=3.1
+  "warden":
+   velocity=20.
+   a.wait=2.9
+  "stalker":
+   velocity=8.5
+   a.wait=1.05
   "boss":
    spread=3 if boss_name=="TITÃ" else 2
    velocity=12. if boss_name=="TITÃ" else 16.

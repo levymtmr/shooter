@@ -4,6 +4,7 @@ var cache={}
 var pattern=RegEx.new()
 # Longest phrases win, including compound item names. Keep numeric values intact.
 const EN={
+ "FÁBRICA":"FACTORY","LAB. ABANDONADO":"ABANDONED LAB","ESGOTOS":"SEWERS",
  "ÁREA SECRETA":"SECRET AREA",
  "LARGAR":"DROP","Largue no solo durante a partida":"Drop on ground during play",
  "Largar? Some ao trocar de área ou onda":"Drop? Lost on area or wave change",

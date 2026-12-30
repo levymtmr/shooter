@@ -74,7 +74,7 @@ func load_run(w):
  apply(d,data.room,ROOM)
  apply(w.loot,data.loot,LOOT)
  w.loot.cleared=data.get("cleared",false)
- w.levels.fired=data.fired
+ for i in mini(data.fired.size(),w.levels.fired.size()):w.levels.fired[i]=data.fired[i]
  w.skyline.active=data.bridge
  for i in w.actors.size():
   var a=w.actors[i]
