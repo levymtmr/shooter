@@ -126,13 +126,7 @@ func actor(parent,kind):
  var firearm="gun"+str(kind)
  if !models.has(firearm):pilot.rifle(c)
  var weapon=finish(torso,firearm)
- if !models.has("shadow"):
-  var plane=PlaneMesh.new()
-  plane.size=Vector2(2.1,1.72)
-  var mat=ShaderMaterial.new()
-  mat.shader=preload("res://contact.gdshader")
-  plane.material=mat
-  models["shadow"]=plane
+ prepare_shadow()
  var shadow=finish(parent,"shadow")
  shadow.position.y=.055
  if kind==0:shadow.scale=Vector3(.75,1.,.69)
@@ -152,6 +146,39 @@ func tower(parent,x,z,style):
  if !models.has(key):
   var h=5.+style*1.2
   part(0,h*.5,0,11,h,10,BLACK)
+  # Recessed service bays on the back lane and louvres above the windows.
+  for bay in 5:
+   var bay_x=2.1*(bay-2)
+   part(bay_x,h*.5,-5.09,2.02,h-.32,.28,STEEL,BEVEL)
+   part(bay_x,h*.55,-5.23,1.86,h*.72,.18,BLACK,BEVEL)
+   for j in 5:
+    part(bay_x,h-.89-.43*j,-5.35,1.58,.26,.1,neon if (bay+style+j*2)%5==0 else EDGE)
+    part(bay_x,h-.72-.43*j,-5.46,1.79,.053,.42,STEEL)
+   part(bay_x,.84,-5.33,1.65,1.16,.29,BLACK,BEVEL)
+   for j in 4:part(bay_x,.55+j*.17,-5.49,1.22,.051,.08,EDGE)
+  for side in [-1,1]:
+   for j in 5:
+    var bay_z=(j-2)*1.85
+    part(side*5.56,h-1.09,bay_z,.45,.105,1.79,EDGE,BEVEL)
+    part(side*5.56,h*.5,bay_z-.86,.18,h-.33,.126,BLACK)
+    part(side*5.55,.78,bay_z,.17,1.18,1.45,BLACK,BEVEL)
+    part(side*5.65,.89,bay_z,.055,.068,1.18,neon if j==style else EDGE)
+   for j in 7:
+    var u=j*.56
+    segment(Vector3(side*(1.2+u),h-.25-.85*sin(u*.8),5.4),Vector3(side*(1.76+u),h-.25-.85*sin((u+.56)*.8),5.4),.055,BLACK)
+   for j in 3:
+    var trim_x=side*(1.94+j*1.05)
+    if style==0:
+     part(trim_x,2.6,5.78,.044,.64,.044,BLACK)
+     pilot.pad(Vector3(trim_x,2.31,5.78),Vector3(.443,.635,.443),GOLD)
+     for u in [-1,1]:part(trim_x,2.31+u*.26,5.78,.315,.077,.315,BLACK,1)
+    elif style==1:
+     part(trim_x,1.65,5.38,.35,1.98,.35,EDGE,1)
+     part(trim_x,1.65,5.38,.37,1.41,.37,ICE,1)
+    else:
+     part(trim_x,1.58,5.37,.77,2.33,.35,BLACK,BEVEL)
+     for u in 6:part(trim_x,1.+u*.23,5.56,.53,.077,.06,neon if j==u%3 else EDGE)
+
   for side in [-1,1]:
    part(side*5.32,h*.5,0,.4,h,10.05,STEEL)
    part(side*5.51,1.6,0,.1,.15,9,neon)
@@ -281,30 +308,62 @@ func vehicle(parent,style):
  var key="car"+str(style)
  if !models.has(key):
   var paint=[Color("286480"),Color("923867"),Color("bf772d")][style]
-  part(0,.04,0,3.72,.04,1.49,BLACK)
-  part(0,.39,0,3.65,.42,1.45,paint)
-  pilot.pad(Vector3(-.23,.612,0),Vector3(2.72,.674,1.395),BLACK,Basis.IDENTITY,24)
-  part(-.32,.91,0,1.45,.1,1.23,paint)
-  for s in [-1,1]:
-   part(1.84,.52,.45*s,.1,.15,.43,Color.WHITE)
-   part(-1.84,.48,.42*s,.1,.13,.49,PINK)
-   part(0,.31,.74*s,3.12,.07,.04,ICE)
-   for u in [-1,1]:part(u*1.18,.28,.71*s,.56,.56,.18,BLACK,1,2)
-  part(.04,.98,0,.86,.05,.93,BLACK)
-  part(.04,1.01,0,.76,.03,.8,STEEL)
+  # Longitudinal rings form the nose, belt line and tapered glasshouse.
+  var axis=Basis(Vector3.FORWARD,PI/2)
+  var rear=[-1.04,-.83,-1.32][style]
+  pilot.contour([[-1.87,.12,.57,.0],[-1.78,.215,.726,0.],[-1.29,.254,.801,-.01],[-.42,.216,.769,0.],[.79,.223,.767,0.],[1.26,.239,.804,.0],[1.72,.188,.747,.031],[1.87,.105,.603,.068]],paint,Vector3(0,.413,0),axis,24)
+  pilot.contour([[-1.55,.047,.49,.0],[rear,.32,.66,-.06],[-.31,.37,.692,-.087],[.27,.327,.67,-.08],[.92,.048,.547,.0]],Color("142e42"),Vector3(0,.562,0),axis,24)
+  pilot.contour([[rear-.12,.018,.354,.051],[rear+.02,.053,.447,.01],[-.42,.064,.482,0.],[.17,.055,.425,.012],[.34,.021,.347,.048]],paint,Vector3(0,.965,0),axis,20)
   for side in [-1,1]:
-   part(1.41,.615,.39*side,.74,.04,.11,BLACK)
-   part(.63,.71,.81*side,.24,.11,.25,paint)
-   part(-.12,.68,.665*side,.09,.44,.06,paint)
-   for u in [-1,1]:part(u*1.18,.28,.81*side,.32,.32,.04,EDGE,1,2)
-  for i in 3:part(-1.29-i*.16,.62,0,.08,.05,1.,BLACK)
- return finish(parent,key)
+   pilot.sleeve(Vector3(rear,.928,.386*side),Vector3(.24,.936,.38*side),.035,.029,paint)
+  part(0,.215,0,3.52,.132,1.39,BLACK,BEVEL)
+  for s in [-1,1]:
+   part(1.799,.458,.464*s,.115,.073,.362,Color.WHITE,BEVEL)
+   part(-1.827,.46,.428*s,.104,.076,.455,PINK,BEVEL)
+   part(0,.268,.712*s,1.86,.037,.041,ICE,BEVEL)
+   pilot.pad(Vector3(.54,.714,.785*s),Vector3(.218,.112,.24),paint)
+   pilot.sleeve(Vector3(.222,.947,s*.393),Vector3(.85,.58,s*.57),.038,.048,paint)
+   pilot.sleeve(Vector3(rear,.908,s*.41),Vector3(-1.47,.589,s*.586),.055,.086,paint)
+   pilot.sleeve(Vector3(-.34,.947,s*.402),Vector3(-.39,.56,s*.697),.047,.061,BLACK)
+   for u in [-1,1]:
+    part(u*1.18,.28,.71*s,.56,.56,.18,BLACK,1,2)
+    part(u*1.18,.28,.81*s,.32,.32,.04,EDGE,1,2)
+    pilot.pad(Vector3(u*1.18,.546,s*.605),Vector3(.937,.226,.43),paint)
+   part(s*1.812,.36,0,.12,.216,1.26,BLACK,BEVEL)
+   part(s*1.793,.212,0,.185,.062,1.45,EDGE,BEVEL)
+  if style==2:
+   part(-.4,1.064,0,.29,.126,.68,BLACK,BEVEL)
+   part(-.4,1.129,0,.236,.066,.59,GOLD,BEVEL)
+  elif style==0:
+   for j in 5:part(-1.32+j*.113,.705+.054*j,0,.073,.044,.933,BLACK,BEVEL)
+  for j in 4:part(1.1+.115*j,.653-.012*j,0,.058,.026,.55,BLACK,BEVEL)
+ var car=finish(parent,key)
+ if !models.has("headlights"):
+  var plane=PlaneMesh.new()
+  plane.size=Vector2(8.6,2.52)
+  plane.material=ShaderMaterial.new()
+  plane.material.shader=preload("res://road_light.gdshader")
+  models["headlights"]=plane
+ var spill=finish(car,"headlights")
+ spill.position.y=.064
+ spill.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ spill.visibility_range_end=18.
+ return car
+
+func prepare_shadow():
+ if !models.has("shadow"):
+  var plane=PlaneMesh.new()
+  plane.size=Vector2(2.1,1.72)
+  var mat=ShaderMaterial.new()
+  mat.shader=preload("res://contact.gdshader")
+  plane.material=mat
+  models["shadow"]=plane
 
 func citizen(parent,style):
+ prepare_shadow()
  var key="walker"+str(style)
  if !models.has(key):
   var coat=[Color("9358d6"),Color("24ba9b"),Color("e3b741")][style]
-  part(0,.04,0,.7,.05,.66,BLACK,1)
   pilot.civilian(style,coat)
  var walker=finish(parent,key)
  for side in [-1,1]:
@@ -318,6 +377,11 @@ func citizen(parent,style):
   var leg=finish(walker,"shoe")
   leg.position=Vector3(0,.61,side*.14)
   leg.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ if models.has("shadow"):
+  var shade=finish(walker,"shadow")
+  shade.position.y=.045
+  shade.scale=Vector3(.56,1.,.5)
+  shade.visibility_range_end=12.
  return walker
 
 func upgrades(torso,weapon):
@@ -342,7 +406,39 @@ func interior(parent,style,neon):
  if !models.has(key):
   part(0,1.9,-4.85,11,3.8,.3,BLACK)
   part(0,3.58,-4.65,10.8,.12,.18,neon)
-  part(0,.22,1,4,.04,6,STEEL)
+  part(0,.22,.94,7.96,.04,6.88,STEEL)
+  for row in 6:
+   for col in 4:
+    part((col-1.5)*1.91,.245,row*1.07-1.04,1.886,.01,1.045,Color("233745") if style else Color("492f26"))
+  for side in [-1,1]:
+   for j in 3:
+    var x=side*(.89+j*1.04)
+    part(x,.725,-1.473,.978,.855,.125,BLACK,BEVEL)
+    for r in 5:part(x,.444+r*.134,-1.55,.812,.062,.052,EDGE if r!=1 else neon)
+    var z=j*2-2
+    part(side*4.6,1.69,z,1.01,.13,1.36,BLACK,BEVEL)
+    if style==0:
+     pilot.contour([[0.,.137,.137,0.],[.16,.27,.27,0.],[.2,.28,.28,0.],[.196,.243,.243,0.],[.134,.022,.022,0.]],Color("dac1a0"),Vector3(x,1.4,-1.89))
+     part(x,1.562,-1.89,.429,.026,.429,Color("d7551e"),1)
+     for r in 3:
+      part(side*4.6,1.91+r*.29,z,.85,.268,.85,Color("9f5126"),1)
+      part(side*4.6,2.03+r*.29,z,.88,.041,.88,GOLD,1)
+    elif style==1:
+     part(side*4.6,2.39,z,.86,1.37,.86,EDGE,1)
+     part(side*4.6,2.4,z,.93,1.039,.93,Color("21546a"),1)
+     for r in [-1,1]:
+      part(side*4.6,2.4+r*.519,z,.96,.067,.96,ICE,1)
+      part(side*4.6+r*.36,2.4,z+.31,.072,1.27,.08,STEEL)
+     part(x,1.44,-1.78,.51,.08,.32,BLACK,BEVEL)
+     part(x,1.49,-1.78,.41,.024,.226,ICE)
+    else:
+     for r in 4:
+      part(side*4.6,1.887+r*.284,z,.97,.261,1.29,STEEL,BEVEL)
+      for t in 3:part(side*4.097,1.887+r*.284,z+.18*t,.042,.081,.075,GOLD if r==t else BLACK)
+     part(x,1.49,-1.82,.79,.137,.45,EDGE,BEVEL)
+     part(x,1.571,-1.82,.67,.036,.33,BLACK)
+     for t in 3:part(x-.22+t*.143,1.598,-1.82,.056,.026,.22,GOLD)
+
   for s in [-1,1]:
    part(s*5.34,1.,0,.32,2.,10,BLACK)
    part(s*5.34,2.,0,.32,.06,10,neon)
@@ -362,6 +458,7 @@ func interior(parent,style,neon):
    for row in 3:
     var y=.78+row*.92
     part(x,y,-4.25,.99,.08,.78,EDGE)
+    if (j+row*2)%4==0:continue
     if style==0:
      part(x,y+.23,-4.25,.62,.36,.62,Color("b64926"),1)
      part(x,y+.41,-4.25,.58,.05,.58,GOLD,1)

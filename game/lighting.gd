@@ -85,6 +85,12 @@ func update(world,p):
    lamp.light_energy=4.2 if !i else 6.
    continue
   for b in world.blocks:
+   var offset=p-b[1]
+   if absf(offset.x)<5.5 and absf(offset.y)<5.:
+    lamp.position=world.xyz(b[1]+Vector2(-2.6 if i else 2.6,-.9),2.83)
+    lamp.light_color=Color("ffc483") if i else b[0].get_child(0).modulate
+    nearest=0.
+    break
    if (b[1].x<p.x)!=bool(i):continue
    var pos=b[1]+Vector2(0,6.)
    var dist=p.distance_squared_to(pos)
@@ -92,7 +98,7 @@ func update(world,p):
     nearest=dist
     lamp.position=world.xyz(pos,2.45)
     lamp.light_color=b[0].get_child(0).modulate
-  lamp.light_energy=3.5*(1.-smoothstep(100.,256.,nearest))
+  lamp.light_energy=5.4*(1.-smoothstep(100.,256.,nearest))
 
 func grade():
  var lut=ImageTexture3D.new()

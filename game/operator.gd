@@ -205,6 +205,22 @@ func rifle(led):
 
 func civilian(style,pigment):
  var coat=pigment.darkened(.37)
+ if style==0:
+  contour([[.42,.243,.335,-.059],[.46,.252,.343,-.056],[.69,.192,.288,-.031],[.8,.194,.248,-.03]],coat)
+  pad(Vector3(-.112,1.475,0),Vector3(.326,.478,.448),coat)
+ elif style==1:
+  for j in 4:
+   pad(Vector3(-.173-j*.033,1.643-j*.073,0),Vector3(.151,.179,.132),COPPER if j==2 else RUBBER)
+ else:
+  pad(Vector3(.042,1.665,0),Vector3(.431,.226,.426),coat)
+  pad(Vector3(.11,1.621,0),Vector3(.503,.056,.44),RUBBER)
+ for side in [-1,1]:
+  pad(Vector3(.222,1.511,.083*side),Vector3(.056,.072,.138),[k.PINK,k.ICE,k.GOLD][style])
+  sleeve(Vector3(-.276,1.227,side*.169),Vector3(-.276,.848,side*.169),.074,.065,PLATE)
+  sleeve(Vector3(-.276,1.19,side*.169),Vector3(-.276,1.147,side*.169),.078,.078,k.GOLD)
+  k.joint=3
+  pad(Vector3(.071,.862,side*.386),Vector3(.153,.168,.083),PLATE)
+  k.joint=0
  contour([[.56,.2,.275,-.048],[.61,.212,.295,-.024],[.83,.174,.234,-.021],[.94,.172,.219,-.036],[1.16,.204,.267,0],[1.29,.175,.258,.012],[1.38,.143,.121,.043]],coat,Vector3.ZERO,Basis.IDENTITY,12)
  for j in 3:
   contour([[-.028,.176,.225,0.],[.0,.209,.256,.0],[.037,.176,.226,0.]],coat.darkened(.26),Vector3(-.025,.88+j*.061,0),Basis(Vector3.RIGHT,(j-1)*.21),12)

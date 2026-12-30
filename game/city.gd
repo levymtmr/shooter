@@ -27,6 +27,7 @@ func setup(world,kit):
  avenue.setup(world,kit)
  for i in 24:
   people.append(kit.citizen(world,i%3))
+  people.back().set_instance_shader_parameter("dye",[Vector3.ONE,Vector3(.34,.73,1.5),Vector3(1.25,.36,.54),Vector3(.62,1.3,.51)][i%4])
  for i in 3:
   vendors.append(kit.citizen(world,2))
  kit.part(0,.74,0,.79,1.48,.64,kit.STEEL)

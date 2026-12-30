@@ -5,6 +5,7 @@ uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
 varying vec3 pos;
 // UV2.x identifies vertices authored for a limb, including wearable layers.
 // The fitting room uses the same meshes with neutral instance parameters.
+instance uniform vec3 dye=vec3(1.);
 instance uniform vec4 limb_a=vec4(0.);
 instance uniform vec4 limb_b=vec4(0.);
 uniform vec4 squad_paint : source_color = vec4(0.);
@@ -61,6 +62,7 @@ void fragment(){
  vec3 cloth=COLOR.rgb*(.72+.38*g.r+.17*weave);
  vec3 paint=mix(COLOR.rgb*(.64+.41*g.r+.26*trim.b),alloy,chip);
  ALBEDO=mix(cloth,paint,plate)*(1.-.48*seam)+vec3(.007,.011,.015);
+ ALBEDO*=mix(vec3(1.),dye,smoothstep(.025,.095,max(COLOR.r,COLOR.b)-min(COLOR.r,COLOR.b)));
  ALBEDO=mix(ALBEDO,alloy,scuff*.37*plate)*(1.-.31*grit);
  METALLIC=mix(.035,.79,plate)-.46*enamel*(1.-chip);
  ROUGHNESS=clamp(.85-.5*plate+.22*(fine-.45)+.19*seam+.12*chip+.09*grit,.24,.92);

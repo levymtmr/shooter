@@ -74,10 +74,24 @@ void fragment(){
  base+=vec3(.09,.24,.29)*ring*grit;
  if(abs(dist-.94)<.19)base*=.14+.6*step(.72,fract((p.x+p.y)*4.));
  vec3 neon=mix(vec3(.01,.42,.8),vec3(.96,.014,.16),smoothstep(-4.,4.,p.x));
- float streak=abs(fract((p.x+.6*grit)/4.)-.5);
+ // Match the signed block indices used by the storefront generator.
+ vec2 center=(a-local)*sign(p);
+ float shop=mod(trunc(center.x/4.)+trunc(center.y/7.),3.);
+ vec3 tint=shop<.5?vec3(.01,.63,.88):(shop<1.5?vec3(1.,.029,.19):vec3(1.,.48,.046));
+ neon=mix(neon,tint,1.-smoothstep(48.,54.,a.x));
+ float streak=abs(fract((local.x+.59*grit+.21*n)/2.1)-.5);
+ float tread=abs(abs(a.y-1.92)-.69);
+ float track=(1.-smoothstep(.075,.23,tread))*smoothstep(.14,.56,grit);
+ base*=1.-.42*track;
+ wet*=1.-.48*track;
+ float drain=(1.-smoothstep(.121,.16,abs(a.y-3.38)))*step(.31,fract(a.x*.43));
+ base=mix(base,vec3(.014,.019,.023)+vec3(.119)*smoothstep(.51,.84,fract(a.x*7.)),drain);
+ wet*=1.-drain;
  float reflection=(.54+.57/(1.+200.*streak*streak))/(1.+.19*dist*dist);
  vec2 delta=a-vec2(6.+16.*clamp(round((a.x-6.)/16.),0.,2.),4.);
  float pool=1./(1.+dot(delta*vec2(.43,1.),delta*vec2(.43,1.)));
+ float spill=1.-smoothstep(.3,5.9,abs(p.y-center.y-5.));
+ reflection+=spill*(.45+1.8/(1.+115.*streak*streak))*(1.-smoothstep(4.,6.,abs(local.x)));
  lights=neon*reflection+vec3(.01,.36,.45)*pool;
  float gate=length(max(a-vec2(72.,2.42),vec2(0.)));
  lights+=step(60.,a.x)*mix(vec3(1.,.34,.02),vec3(.02,.75,1.),step(0.,p.x))*.37/(1.+gate*gate);
