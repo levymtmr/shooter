@@ -16,11 +16,9 @@ var plates=[]
 var pulses=[]
 var extra=[]
 var active=0
-var sources=[]
 var original
 var deck
 var tinted
-var last=Vector2.INF
 
 func machinery(k,t):
  match t:
@@ -196,10 +194,8 @@ func setup(w,k):
   extra.append(flash)
 
 func select_room(w,id):
- for lamp in w.lighting.lamps:lamp.omni_range=8.
+ w.lighting.switch_floor(id>=0)
  kind=((w.wave-1)%5+int((w.wave-1)/5)+w.dungeon.index)%3 if id in [0,1] else -1
- last=Vector2.INF
- sources.clear()
  if id>=2:kind=id-2
  w.lighting.floor_mat.set_shader_parameter("sector",kind)
  tinted.set_shader_parameter("sector",kind)
@@ -217,8 +213,6 @@ func select_room(w,id):
   w.levels.hazards[i].transform=Transform3D(Basis.IDENTITY,w.xyz(w.levels.SITES[i],.08))
  for n in w.levels.hazards:n.mesh=plates[kind] if kind>=0 else original
  if kind<0:return
- for s in [-1,1]:
-  for z in [-1,1]:sources.append(Vector2(s*5,z*10.7))
  for n in extra:n.mesh=pulses[kind]
  if id>=2:
   active=w.levels.SITES.size()
@@ -235,11 +229,6 @@ func select_room(w,id):
 
 func layout(w):
  var l=w.levels
- for key in ["tower","case"]:
-  var mm=w.wings.batches[key]
-  for i in mm.visible_instance_count:
-   var point=mm.get_instance_transform(i).origin
-   sources.append(Vector2(point.x,point.z))
  var locations=l.SITES.duplicate()
  if w.wings.modern:
   for s in [-1,1]:
@@ -261,26 +250,6 @@ func layout(w):
   n.rotation.y=PI*.5 if vertical else 0.
   extra[i].transform=n.transform
  active=locations.size()
-
-func light(w,p):
- if w.eco or p.distance_squared_to(last)<4.:return
- last=p
- var first=Vector2.ZERO
- for i in 2:
-  var best=INF
-  var point=Vector2.ZERO
-  for src in sources:
-   if i and src==first:continue
-   var d=p.distance_squared_to(src)
-   if d<best:
-    best=d
-    point=src
-  first=point
-  var lamp=w.lighting.lamps[i]
-  lamp.position=w.at(point,3.)
-  lamp.light_color=COLORS[kind] if !i else [Color("ff4430"),Color("bc74ff"),Color("42e8b3")][kind]
-  lamp.omni_range=13.
-  lamp.light_energy=4.6
 
 func tick(w,p):
  var l=w.levels

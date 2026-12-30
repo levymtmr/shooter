@@ -229,6 +229,7 @@ func fire(w,me,dir):
    w.hit(target,w.gear.damage+bonus)
   var end=w.at(p+aim*distance,1.34 if w.high else .82)
   if target!=null or stop<=distance:
+   if stop<=distance:w.ordnance.scar(w,p+aim*maxf(0.,stop-.17))
    w.impacts.burst(end,w.xyz(-aim),[3,6,14][i],w.impacts.BLUE if i==2 else w.impacts.HOT)
   if distance>2.6:
    w.ordnance.trace(w,start,end)

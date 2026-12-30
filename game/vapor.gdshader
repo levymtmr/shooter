@@ -7,7 +7,8 @@ void vertex(){
 }
 void fragment(){
  vec2 p=UV;
- float n=texture(grain,p*.14+vec2(TIME*.012,TIME*.09)).r;
+ float seed=fract(dot(MODEL_MATRIX[3].xz,vec2(.133,.287)));
+ float n=texture(grain,p*.14+seed+vec2(TIME*.012,TIME*.09)).r;
  float fine=texture(grain,p*.26+vec2(TIME*.033,TIME*.119)).r;
  n=mix(n,fine,.36);
  float beam=abs(p.x-.5+.19*(n-.5));

@@ -86,19 +86,6 @@ var frame=0
 var size:Vector2
 func xyz(p,h=0.):
  return Vector3(p.x,h,p.y)
-func box(parent,pos,dims,color,lit=false):
- var n=MeshInstance3D.new()
- var m=BoxMesh.new()
- m.size=dims
- var mat=StandardMaterial3D.new()
- mat.albedo_color=color
- if lit:mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
- m.material=mat
- n.mesh=m
- n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- parent.add_child(n)
- n.position=pos
- return n
 func _ready():
  Input.joy_connection_changed.connect(_joy_connection)
  gear.restore()
@@ -154,18 +141,23 @@ func _ready():
  forge.release_builder()
  gear.apply(self)
  hp=gear.growth.life()
- var scorch=CylinderMesh.new()
- scorch.height=1.
- scorch.radial_segments=10
- scorch.rings=0
- scorch.material=StandardMaterial3D.new()
- scorch.material.albedo_color=Color("090d1a")
- var projectiles={"shot":ordnance.bullet(true),"ray":ordnance.bullet(false),"mark":scorch}
+ var scorch=ordnance.burn_texture()
+ var projectiles={"shot":ordnance.bullet(true),"ray":ordnance.bullet(false)}
  for k in ["shot","ray","mark"]:
   pools[k]=[]
   for i in {"shot":64,"ray":32,"mark":80}[k]:
-   var n=box(self,Vector3.ZERO,Vector3.ONE,{"shot":R,"ray":C,"mark":D}[k],true)
-   n.mesh=projectiles[k]
+   var n
+   if k=="mark":
+    n=Decal.new()
+    n.texture_albedo=scorch
+    n.normal_fade=.64
+    n.distance_fade_enabled=true
+    n.distance_fade_begin=36.
+   else:
+    n=MeshInstance3D.new()
+    n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    n.mesh=projectiles[k]
+   add_child(n)
    n.visible=false
    pools[k].append({n=n,p=Vector2.ZERO,v=Vector2.ZERO,life=0.})
  add_child(hud)
@@ -181,8 +173,6 @@ func to_world(v):
 
 func follow(p,dt):
  detail.update(self,p,dt)
- if sector.kind>=0:sector.light(self,p)
- else:lighting.update(self,p)
  focus=focus.lerp(p,1.-exp(-10.*dt))
  var lane=dungeon.index<0 and abs(p.x)>5. and abs(p.y)>5.
  var blend=1.-exp(-4.*dt)
@@ -280,7 +270,12 @@ func fx(k,p,v,life,dims,h):
  e.p=p
  e.v=v
  e.life=life
- e.n.scale=dims
+ if k=="mark":
+  e.n.size=Vector3(dims.x,.32,dims.z)
+  # Keep the number of overlapping projectors bounded on Mobile.
+  group[-9].life=0.
+  group[-9].n.hide()
+ else:e.n.scale=dims
  if k=="shot" and !v.is_zero_approx():
   var width=dims.x*3.25
   e.n.basis=Basis.looking_at(xyz(v))*Basis.from_scale(Vector3(width,width,.87+v.length()*.025))
@@ -448,7 +443,9 @@ func _physics_process(dt):
    me.motion.kick=1.35 if gear.model==2 else 1.
    var muzzle=me.parts[3].to_global(Vector3(2.25 if gear.model==2 else 1.96,1.19,.35))
    impacts.muzzle(muzzle,xyz(aim),true)
-   if stop<=dist:impacts.burst(xyz(p+aim*stop,.83 if !high else 1.4),xyz(-aim),7)
+   if stop<=dist:
+    impacts.burst(at(p+aim*stop,.83 if !high else 1.4),xyz(-aim),7)
+    ordnance.scar(self,p+aim*maxf(0.,stop-.17))
    if target!=null:hit(target,power+gear.damage-1)
    var end=at(p+aim*dist,1.35 if high else .8)
    if dist>2.:ordnance.trace(self,muzzle,end)

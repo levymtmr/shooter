@@ -8,6 +8,9 @@ var particles=[]
 var cursor=0
 var ammo_fx=preload("res://ballistics.gd").new()
 var lamp=OmniLight3D.new()
+var sparks=GPUParticles3D.new()
+var jet=MeshInstance3D.new()
+var flare_time=0.
 var pulse=0.
 var eco=false
 var ring=MeshInstance3D.new()
@@ -33,6 +36,35 @@ func setup(world):
  mat.vertex_color_use_as_albedo=true
  cloud.material_override=mat
  world.add_child(cloud)
+ sparks.emitting=false
+ sparks.amount=64
+ sparks.lifetime=.81
+ sparks.fixed_fps=30
+ sparks.local_coords=false
+ sparks.visibility_aabb=AABB(Vector3(-116,-8,-48),Vector3(232,30,96))
+ sparks.process_material=ShaderMaterial.new()
+ sparks.process_material.shader=preload("res://ricochet.gdshader")
+ sparks.draw_pass_1=shard
+ sparks.material_override=mat
+ sparks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ world.add_child(sparks)
+ var flame=SurfaceTool.new()
+ flame.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for i in 9:
+  var radial=Vector3.UP.rotated(Vector3.FORWARD,i*TAU/9.)
+  var tangent=radial.cross(Vector3.FORWARD)
+  for sign_x in [-1,1]:
+   flame.set_color(Color(6.,4.,1.6))
+   flame.add_vertex(Vector3.ZERO)
+   flame.set_color(Color(4.,1.4,.08))
+   flame.add_vertex(Vector3.FORWARD*.22+radial*.135+tangent*sign_x*.096)
+   flame.set_color(Color(1.5,.19,.018))
+   flame.add_vertex(Vector3.FORWARD*(.57+.087*(i%5))+radial*(.026 if i%2 else .264))
+ jet.mesh=flame.commit()
+ jet.material_override=mat.duplicate()
+ jet.material_override.cull_mode=BaseMaterial3D.CULL_DISABLED
+ jet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ world.add_child(jet)
  for i in CAP:
   particles.append({p=Vector3.ZERO,v=Vector3.ZERO,t=0.,life=0.,color=HOT,width=.05})
  lamp.omni_range=6.
@@ -51,6 +83,10 @@ func setup(world):
 
 func clear():
  ammo_fx.clear()
+ flare_time=0.
+ jet.hide()
+ sparks.restart()
+ sparks.emitting=false
  for b in particles:b.t=0.
  mesh.visible_instance_count=0
  pulse=0.
@@ -88,6 +124,14 @@ func muzzle(p,dir,player):
  burst(p,dir,4 if player else 2,col)
  if !eco:ammo_fx.fire(p,dir,player)
  if player:
+  if !eco:
+   jet.transform=Transform3D(Basis.looking_at(dir),p)
+   jet.show()
+   flare_time=.064
+   var floor_h=ammo_fx.game.get_ref().floor_y(Vector2(p.x,p.z))+.035
+   for i in 5:
+    var v=dir*ammo_fx.visual_rng.randf_range(1.,5.)+Vector3.UP*(i*.81-3.4)+dir.cross(Vector3.UP)*(i-2)*.83
+    sparks.emit_particle(Transform3D(Basis.IDENTITY,p),v,HOT,Color(floor_h,0,0,0),GPUParticles3D.EMIT_FLAG_POSITION|GPUParticles3D.EMIT_FLAG_VELOCITY|GPUParticles3D.EMIT_FLAG_CUSTOM)
   flash(p-dir*.22,Color("ffae60"),7.)
   if !eco:
    for j in 4:emit(p,dir*ammo_fx.visual_rng.randf_range(5.,13.)+Vector3.UP*ammo_fx.visual_rng.randf_range(-.6,.6),.074,HOT,.071)
@@ -110,6 +154,10 @@ func blast(p,emp):
 
 func tick(dt):
  ammo_fx.tick(dt)
+ if flare_time>0.:
+  flare_time-=dt
+  jet.visible=flare_time>0.
+  jet.scale=Vector3.ONE*maxf(.04,flare_time/.064)
  if pulse>0.:
   pulse=maxf(0.,pulse-65.*dt)
   lamp.light_energy=pulse

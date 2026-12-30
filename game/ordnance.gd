@@ -125,11 +125,26 @@ func tick(w,dt):
     w.hit(a,roundi(14.-2.*dist)+(5 if 7 in w.gear.growth.skills else 0),origin)
 
 # The tip is at the collision point. The tail extends along local +Z.
+func burn_texture():
+ var img=Image.create(96,96,false,Image.FORMAT_RGBA8)
+ for y in 96:
+  for x in 96:
+   var p=Vector2(x-48,y-48)/48.
+   var r=p.length()*(1.+.095*sin(p.angle()*17.)+.085*cos(p.angle()*23.))
+   var c=Color("070812").lerp(Color("703819"),smoothstep(.26,.62,r))
+   c.a=1.-smoothstep(.24,.94,r)
+   img.set_pixel(x,y,c)
+ img.generate_mipmaps()
+ return ImageTexture.create_from_image(img)
+
+func scar(w,p):
+ w.fx("mark",p,Vector2.ZERO,3.4,Vector3(.47,.32,.37),.025).rotation.y=p.x+p.y
+
 func bullet(enemy,theme=0):
  var surface=SurfaceTool.new()
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  var widths=[.018,.081,.058,.018,.002]
- var depths=[-.08,.055,.19,.48,1.]
+ var depths=[-.08,.055,.19,.48,1.35]
  var colors=[Color.WHITE,Color("fff6b1"),Color("ff853e"),Color("c43514"),Color("511411")] if enemy else [Color.WHITE,Color.WHITE,Color("ffe983"),Color("ee9b39"),Color("8b4820")]
  if theme==1:
   colors=[Color.WHITE,Color("a2fbff"),Color("2fcbff"),Color("2c7ce1"),Color("472976")]
@@ -147,6 +162,7 @@ func bullet(enemy,theme=0):
     surface.add_vertex(Vector3(cos(angle)*widths[k],sin(angle)*widths[k],depths[k]))
  var mat=StandardMaterial3D.new()
  mat.vertex_color_use_as_albedo=true
+ mat.albedo_color=Color(2.9,2.1,1.45) if !enemy else Color(1.38,1.26,1.08)
  mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
  mat.cull_mode=BaseMaterial3D.CULL_DISABLED
  surface.set_material(mat)

@@ -27,6 +27,10 @@ for y in range(0,n,256):
         if rng.random()<.33:
             draw.rounded_rectangle((x+69,y+14,x+187,y+31),5,96)
             for i in range(74,184,10):draw.rectangle((x+i,y+17,x+i+6,y+28),155)
+        if (x//256+y//256)%4==0:
+            for i in range(36,223,14):
+                draw.rounded_rectangle((x+i,y+41,x+i+7,y+236),3,v-26)
+                draw.line((x+i+1,y+44,x+i+1,y+233),v+12)
 for j in range(28):
     x,y=rng.randrange(n),rng.randrange(n)
     dx,dy=rng.randint(-5,5),rng.randint(-4,4)
@@ -41,3 +45,16 @@ height=Image.blend(height.filter(ImageFilter.GaussianBlur(.7)),grain,.09)
 def slope(x,y):
     return ImageChops.subtract(ImageChops.offset(height,x,y),ImageChops.offset(height,-x,-y),1.35,128)
 Image.merge('RGBA',(slope(1,0),slope(0,-1),oxide,height)).save('game/plates.png')
+
+# Packed maintenance strips: paint, oil, roughness and live conduit mask.
+paint=Image.new("L",(n,n))
+wire=paint.copy()
+for x,y in [(0,256),(512,768)]:
+    for i in range(0,469,52):
+        ImageDraw.Draw(paint).polygon([(x+i,y+8),(x+i+26,y+8),(x+i+48,y+39),(x+i+22,y+39)],255)
+    for i in range(4):
+        ImageDraw.Draw(wire).rounded_rectangle((x+16+i*57,y+248,x+60+i*57,y+252),2,224)
+paint=ImageChops.multiply(paint,oxide.point(lambda v:max(0,min(255,(v-96)*6))))
+oil=Image.blend(noise(8),oxide,.31).point(lambda v:max(0,min(255,(v-162)*6)))
+rough=ImageChops.subtract(oxide.point(lambda v:round(166+(v-128)*.62)),oil.point(lambda v:v//3))
+Image.merge("RGBA",(paint,oil,rough,wire)).save("game/service.png")

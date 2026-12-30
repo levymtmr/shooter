@@ -1,7 +1,10 @@
 extends RefCounted
 var sun=DirectionalLight3D.new()
 var env=Environment.new()
-var lamps=[]
+var steam
+var city_floor
+var room_floor
+var baked=LightmapGI.new()
 var surface_map
 var plates=preload("res://plates.png")
 var floor_mat=ShaderMaterial.new()
@@ -18,7 +21,8 @@ func setup(world):
  sun.rotation_degrees=Vector3(-39,64,0)
  sun.light_color=Color("c6e4ff")
  sun.light_energy=1.36
- sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+ sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+ sun.directional_shadow_split_1=.55
  sun.directional_shadow_max_distance=54.
  sun.shadow_normal_bias=.65
  sun.shadow_bias=.045
@@ -31,8 +35,8 @@ func setup(world):
  env.sky.sky_material.shader=preload("res://sky.gdshader")
  env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
- env.ambient_light_color=Color("88a7b6")
- env.ambient_light_energy=.67
+ env.ambient_light_color=Color("7789bf")
+ env.ambient_light_energy=.72
  env.fog_enabled=true
  env.fog_mode=Environment.FOG_MODE_DEPTH
  env.fog_depth_begin=25.
@@ -43,62 +47,42 @@ func setup(world):
  env.tonemap_mode=Environment.TONE_MAPPER_ACES
  env.adjustment_enabled=true
  env.adjustment_saturation=.88
- env.adjustment_contrast=1.015
+ env.tonemap_exposure=1.07
+ env.adjustment_contrast=1.075
  env.adjustment_color_correction=grade()
- env.glow_intensity=.72
+ env.glow_intensity=.94
  env.glow_strength=.76
- env.glow_hdr_threshold=1.15
+ env.glow_hdr_threshold=.9
+ env.glow_hdr_scale=1.7
  for level in 7:env.set_glow_level(level,1. if level==2 else 0.)
- world.cam.environment=env
- var ground=MeshInstance3D.new()
- ground.mesh=PlaneMesh.new()
- ground.mesh.size=Vector2(248,112)
- ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var atmosphere=WorldEnvironment.new()
+ atmosphere.environment=env
+ world.add_child(atmosphere)
  floor_mat.shader=preload("res://wet.gdshader")
  floor_mat.set_shader_parameter("grain",surface_map)
  floor_mat.set_shader_parameter("plates",plates)
- ground.material_override=floor_mat
- world.add_child(ground)
- for i in 2:
-  var lamp=OmniLight3D.new()
-  lamp.omni_range=8.
-  lamp.light_energy=5.
-  lamp.shadow_enabled=false
-  world.add_child(lamp)
-  lamps.append(lamp)
+ floor_mat.set_shader_parameter("service",preload("res://service.png"))
+ city_floor=preload("res://pavement.gd").new()
+ city_floor.material_override=floor_mat
+ world.add_child(city_floor)
+ room_floor=MeshInstance3D.new()
+ room_floor.mesh=city_floor.mesh
+ room_floor.material_override=floor_mat
+ room_floor.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ world.add_child(room_floor)
+ world.add_child(baked)
+ baked.light_data=preload("res://avenue.res")
+ switch_floor(false)
  quality(false)
 
+func switch_floor(interior):
+ city_floor.visible=!interior
+ room_floor.visible=interior
+
 func quality(eco):
+ if steam:steam.visible=!eco
  sun.shadow_enabled=!eco
  env.glow_enabled=!eco
- for lamp in lamps:lamp.visible=!eco
-
-func update(world,p):
- if world.eco:return
- for i in 2:
-  var nearest=INF
-  var lamp=lamps[i]
-  if absf(p.x)>55. and absf(p.y)<9. and absf(p.x)<78.:
-   var s=signf(p.x)
-   lamp.position=Vector3(s*(63.4+5.45*i),1.76 if !i else .78,1.58 if !i else -1.58)
-   lamp.light_color=Color("ff922f") if s<0 else Color("36deff")
-   lamp.light_energy=4.2 if !i else 6.
-   continue
-  for b in world.blocks:
-   var offset=p-b[1]
-   if absf(offset.x)<5.5 and absf(offset.y)<5.:
-    lamp.position=world.xyz(b[1]+Vector2(-2.6 if i else 2.6,-.9),2.83)
-    lamp.light_color=Color("ffc483") if i else b[0].get_child(0).modulate
-    nearest=0.
-    break
-   if (b[1].x<p.x)!=bool(i):continue
-   var pos=b[1]+Vector2(0,6.)
-   var dist=p.distance_squared_to(pos)
-   if dist<nearest:
-    nearest=dist
-    lamp.position=world.xyz(pos,2.45)
-    lamp.light_color=b[0].get_child(0).modulate
-  lamp.light_energy=5.4*(1.-smoothstep(100.,256.,nearest))
 
 func grade():
  var lut=ImageTexture3D.new()
@@ -109,7 +93,7 @@ func grade():
    for x in 16:
     var rgb=Vector3(x,y,z)/15.
     var luma=rgb.dot(Vector3(.213,.715,.072))
-    var tone=Vector3(-.014,.006,.016).lerp(Vector3(.055,.016,-.032),luma)
+    var tone=Vector3(-.019,.009,.024).lerp(Vector3(.071,.022,-.039),luma)
     rgb+=tone*4.*luma*(1.-luma)
     img.set_pixel(x,y,Color(rgb.x,rgb.y,rgb.z))
   slices.append(img)

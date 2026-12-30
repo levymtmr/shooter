@@ -12,6 +12,7 @@ var batch=SurfaceTool.new()
 var models={}
 var material=ShaderMaterial.new()
 var suit=ShaderMaterial.new()
+var shop_material
 var pilot
 func _init(lighting):
  suit.shader=preload("res://fabric.gdshader")
@@ -21,17 +22,50 @@ func _init(lighting):
  material.shader=preload("res://alloy.gdshader")
  material.set_shader_parameter("surface_map",lighting.surface_map)
  material.set_shader_parameter("plates",lighting.plates)
- var tube=CylinderMesh.new()
- tube.radial_segments=16
- tube.rings=0
- tube.height=1
- var ball=SphereMesh.new()
- ball.radial_segments=14
- ball.rings=5
- shapes=[BoxMesh.new().get_mesh_arrays(),tube.get_mesh_arrays(),ball.get_mesh_arrays(),chamfer()]
+ material.set_shader_parameter("service",preload("res://service.png"))
+ shop_material=material.duplicate()
+ shop_material.set_shader_parameter("shop",true)
+ shop_material.set_shader_parameter("irradiance",lighting.baked.light_data.lightmap_textures[0])
+ shapes=[rail(),lathe([[0.,-.5],[.48,-.5],[.5,-.46],[.45,-.41],[.45,.41],[.5,.46],[.48,.5],[0.,.5]],10),lathe([[0.,-.5],[.28,-.42],[.46,-.21],[.5,0.],[.46,.21],[.28,.42],[0.,.5]],12),chamfer()]
  batch.begin(Mesh.PRIMITIVE_TRIANGLES)
 # Reuse one indexed bevel profile for hard-surface props, including corner caps.
 const BEVEL=3
+# Folded sheet stock with clipped opposing corners. Larger housings
+# use a full three-axis chamfer. Both profiles are indexed once.
+func rail():
+ var mesh=SurfaceTool.new()
+ mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var ring=[Vector3(-.5,0,-.425),Vector3(-.425,0,-.5),Vector3(.5,0,-.5),Vector3(.5,0,.425),Vector3(.425,0,.5),Vector3(-.5,0,.5)]
+ var u=Vector3.UP*.5
+ for sign_y in [-1,1]:
+  var cap=[]
+  for p in ring:cap.append(p+sign_y*u)
+  face(mesh,cap,Vector3.UP*sign_y)
+ for i in ring.size():
+  var a=ring[i-1]
+  var b=ring[i]
+  face(mesh,[a-u,b-u,b+u,a+u],Vector3.UP.cross(b-a).normalized())
+ mesh.index()
+ return mesh.commit_to_arrays()
+
+func lathe(profile,sides):
+ var mesh=SurfaceTool.new()
+ mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for i in sides:
+  var a=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/sides)
+  var b=Vector3.RIGHT.rotated(Vector3.UP,((i+1)%sides)*TAU/sides)
+  for j in range(1,profile.size()):
+   var lo=profile[j-1]
+   var hi=profile[j]
+   var n=((a+b).normalized()*(hi[1]-lo[1])+Vector3.UP*(lo[0]-hi[0])).normalized()
+   var pts=[a*lo[0]+Vector3.UP*lo[1]]
+   if lo[0]>0.:pts.append(b*lo[0]+Vector3.UP*lo[1])
+   pts.append(b*hi[0]+Vector3.UP*hi[1])
+   if hi[0]>0.:pts.append(a*hi[0]+Vector3.UP*hi[1])
+   face(mesh,pts,n)
+ mesh.index()
+ return mesh.commit_to_arrays()
+
 func chamfer():
  var mesh=SurfaceTool.new()
  mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -303,6 +337,43 @@ func district(parent):
    for j in range(-4,5):
     part(s*x,.012,j*.7,3,.02,.33,EDGE)
  finish(parent,"world")
+ # One instanced drain cassette per service bay with open slats and exposed bus.
+ part(0,.009,0,1.54,.012,.464,BLACK,BEVEL)
+ for s in [-1,1]:
+  part(0,.025,s*.212,1.57,.043,.058,EDGE,BEVEL)
+  part(0,.018,s*.098,1.41,.012,.025,GOLD)
+  for t in [-1,1]:part(.723*t,.051,.208*s,.058,.026,.058,STEEL,1)
+ for i in 15:part((i-7)*.103,.039,0,.058,.035,.39,STEEL)
+ var grates=MultiMesh.new()
+ grates.transform_format=MultiMesh.TRANSFORM_3D
+ grates.mesh=bake("grate")
+ grates.instance_count=24
+ for i in 24:
+  var x=(1 if i%2 else -1)*(10+8*(i/4))
+  var z=3.82 if i%4<2 else -3.82
+  grates.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(x,0,z)))
+ var drains=MultiMeshInstance3D.new()
+ drains.multimesh=grates
+ drains.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ parent.add_child(drains)
+ var steam=MultiMeshInstance3D.new()
+ var vents=MultiMesh.new()
+ vents.transform_format=MultiMesh.TRANSFORM_3D
+ vents.mesh=QuadMesh.new()
+ vents.mesh.size=Vector2(1.35,2.)
+ vents.instance_count=6
+ for i in 6:
+  var tr=grates.get_instance_transform(i*4+i%4)
+  tr.origin.y=1.04
+  vents.set_instance_transform(i,tr)
+ steam.multimesh=vents
+ steam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ steam.material_override=ShaderMaterial.new()
+ steam.material_override.shader=preload("res://vapor.gdshader")
+ steam.material_override.set_shader_parameter("grain",parent.lighting.surface_map)
+ steam.material_override.set_shader_parameter("tint",Color("d1a578"))
+ drains.add_child(steam)
+ parent.lighting.steam=steam
 
 func vehicle(parent,style):
  var key="car"+str(style)
@@ -471,6 +542,7 @@ func interior(parent,style,neon):
   part(2,1.66,-2,1.04,.61,.13,BLACK)
   part(2,1.66,-1.92,.92,.47,.04,ICE)
  var room=finish(parent,key)
+ room.material_override=shop_material
  var clerk=citizen(room,style)
  clerk.position=Vector3(0,.2,-3.14)
  clerk.rotation.y=-PI/2

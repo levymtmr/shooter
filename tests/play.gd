@@ -81,8 +81,12 @@ func run():
  a.mixer.set_mode(2)
  assert(a.lighting.sun.shadow_enabled and a.lighting.env.glow_enabled)
  assert(a.lighting.env.adjustment_color_correction!=null)
+ assert(a.lighting.baked.light_data.get_user_count()==1)
+ assert(a.lighting.city_floor.visible and !a.lighting.room_floor.visible)
+ assert(a.pools.mark[0].n is Decal)
+ assert(a.lighting.sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS)
  a.lighting.quality(true)
- assert(!a.lighting.sun.shadow_enabled and !a.lighting.lamps[0].visible)
+ assert(!a.lighting.sun.shadow_enabled and !a.lighting.env.glow_enabled)
  a.lighting.quality(false)
  var testpack=preload("res://pack.gd").new()
  var trial={}
@@ -328,6 +332,11 @@ func run():
  assert(a.actors[0].parts[1].position.x!=a.actors[0].parts[2].position.x)
  var ammo_fx=a.impacts.ammo_fx
  assert(ammo_fx.brass.visible_instance_count>0 and a.impacts.lamp.visible)
+ assert(a.impacts.jet.visible and a.impacts.sparks.amount==64)
+ for i in 10:a.ordnance.scar(a,Vector2(i,0))
+ assert(a.pools.mark.filter(func(m):return m.n.visible).size()==8)
+ a.impacts.tick(.09)
+ assert(!a.impacts.jet.visible)
  for i in 28:ammo_fx.fire(Vector3.UP,Vector3.RIGHT,true)
  ammo_fx.tick(.01)
  assert(ammo_fx.brass.visible_instance_count==18 and ammo_fx.clouds.size()==5)
@@ -348,6 +357,7 @@ func run():
  assert(a.actors[0].motion.fall<0 and a.impacts.mesh.visible_instance_count==0)
  for room in 2:
   a.dungeon.switch(a,room)
+  assert(a.lighting.room_floor.visible and !a.lighting.city_floor.visible)
   for wave in [4,5,6,10]:
    a.wave=wave
    a.spawn()

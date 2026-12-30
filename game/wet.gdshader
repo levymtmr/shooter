@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D service : repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear;
 uniform sampler2D plates : repeat_enable, filter_linear_mipmap;
 uniform float reflection_strength : hint_range(0.,2.)=1.;
@@ -10,6 +11,7 @@ void fragment(){
  vec2 p=(UV-.5)*vec2(248.,112.);
  vec2 a=abs(p);
  vec4 sheet=texture(plates,p*.125);
+ vec4 wear=texture(service,p*.125);
  float n=texture(grain,p*.012).r;
  float grit=texture(grain,p*.061).r;
  float erosion=sheet.b*.6+.4*grit;
@@ -19,6 +21,8 @@ void fragment(){
  float rust=smoothstep(.605,.75,erosion)*wear_strength;
  vec3 base=mix(vec3(.082,.109,.129),vec3(.18,.065,.027),rust);
  base*=.24+erosion*.96;
+ base=mix(base,vec3(.023,.022,.037),wear.g*.8);
+ base=mix(base,vec3(.61,.287,.043),wear.r*.83);
  vec2 ripple=(sheet.rg-.5)*.28+(grit-.5)*vec2(.11,.21);
  vec3 lights;
  float ao=1.;
@@ -103,11 +107,11 @@ void fragment(){
  base*=1.-.41*seam*grit;
  ALBEDO=base*(1.-.76*seam)*(1.-.64*wet);
  AO=ao;
- ROUGHNESS=mix(.56+erosion*.35-lip*.26,.093+.11*sheet.b,wet);
- METALLIC=.37+.22*wet+.23*lip;
+ ROUGHNESS=mix(clamp(wear.b+.19*rust-.2*lip,.28,.89),.05,wet);
+ METALLIC=mix(.45+.29*lip-.31*rust,.8,wet);
  NORMAL_MAP=vec3(sheet.rg,1.);
  NORMAL_MAP_DEPTH=.84-.66*wet;
- EMISSION=ao*lights*(.039+grit*(.107+wet*.41))*reflection_strength;
+ EMISSION=wear.a*vec3(.027,.63,.82)+ao*lights*(.039+grit*(.107+wet*.41))*reflection_strength;
  if(room<0 && a.x>51.){
   vec3 biome=p.x<0.?vec3(.24,.065,.018):vec3(.012,.14,.104);
   float roadway=abs(length(vec2(max(a.x-97.,0.),a.y))-mix(1.92,4.7,smoothstep(44.,59.,a.x)));
@@ -118,10 +122,10 @@ void fragment(){
   float contact=smoothstep(0.,.84,length(rim));
   ALBEDO*=.27+.73*contact;
   AO*=.3+.7*contact;
-  float service=step(52.,a.x)*step(a.x,73.)*step(a.y,3.4);
+  float service_lane=step(52.,a.x)*step(a.x,73.)*step(a.y,3.4);
   float stripes=step(.53,fract((p.x+p.y)*1.35))*step(2.87,a.y);
-  ALBEDO=mix(ALBEDO,vec3(.47,.26,.05),stripes*service*smoothstep(.31,.55,erosion));
-  ALBEDO*=1.-service*seam*.58;
+  ALBEDO=mix(ALBEDO,vec3(.47,.26,.05),stripes*service_lane*smoothstep(.31,.55,erosion));
+  ALBEDO*=1.-service_lane*seam*.58;
   EMISSION+=biome*.38*wet;
  }
  if(a.x>110.||a.y>42.)ALBEDO*=.12;
