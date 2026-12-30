@@ -125,12 +125,19 @@ func tick(w,dt):
     w.hit(a,roundi(14.-2.*dist)+(5 if 7 in w.gear.growth.skills else 0),origin)
 
 # The tip is at the collision point. The tail extends along local +Z.
-func bullet(enemy):
+func bullet(enemy,theme=0):
  var surface=SurfaceTool.new()
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  var widths=[.018,.081,.058,.018,.002]
  var depths=[-.08,.055,.19,.48,1.]
  var colors=[Color.WHITE,Color("fff6b1"),Color("ff853e"),Color("c43514"),Color("511411")] if enemy else [Color.WHITE,Color.WHITE,Color("ffe983"),Color("ee9b39"),Color("8b4820")]
+ if theme==1:
+  colors=[Color.WHITE,Color("a2fbff"),Color("2fcbff"),Color("2c7ce1"),Color("472976")]
+  depths=[-.14,.03,.37,.95,1.65]
+ elif theme==2:
+  colors=[Color.WHITE,Color("ddff66"),Color("84ff45"),Color("599828"),Color("1c481d")]
+  widths=[.02,.15,.13,.051,.002]
+  depths=[-.12,.034,.16,.38,.59]
  for section in 4:
   for side in 6:
    for v in [0,1,2,2,1,3]:

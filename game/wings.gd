@@ -12,6 +12,7 @@ func batch(k,key,capacity):
  var node=MultiMeshInstance3D.new()
  var mm=MultiMesh.new()
  mm.transform_format=MultiMesh.TRANSFORM_3D
+ mm.use_custom_data=key in ["slab","bridge"]
  mm.mesh=k.bake("wing_"+key)
  mm.instance_count=capacity
  mm.visible_instance_count=0
@@ -207,6 +208,7 @@ func modules(w,k):
    var node=MultiMeshInstance3D.new()
    var mm=MultiMesh.new()
    mm.transform_format=MultiMesh.TRANSFORM_3D
+   mm.use_custom_data=key in ["slab","bridge"]
    mm.mesh=batches[key].mesh
    mm.instance_count=32
    mm.visible_instance_count=0
@@ -266,6 +268,12 @@ func carve(w,cells,side):
  return points
 
 func finish_tiles(w,grid):
+ var props={}
+ for key in ["tower","case"]:
+  var batch_data=batches[key]
+  for i in batch_data.visible_instance_count:
+   var item=batch_data.get_instance_transform(i).origin
+   props[Vector2i(Vector2(item.x,item.z)/4)]=true
  # Merge parallel runs for collision and pathfinding. Rendering stays instanced.
  for q in tiles:
   var t=tiles[q]
@@ -273,9 +281,12 @@ func finish_tiles(w,grid):
   var p=Vector2(q)*4
   grid.fill_solid_region(Rect2i(q*4-Vector2i(2,2),Vector2i(5,5)),false)
   place(w,t[0]+suffix,p,PI*.5 if tiles.has(q+Vector2i.RIGHT) else 0.)
+  var floor_batch=batches[t[0]+suffix]
+  var mask=Color(0.,0.,0.,0.)
   for i in 4:
    var d=DIR[i]
    if !boundary(q,d):continue
+   mask[i]=1.
    place(w,"rim"+suffix,p+Vector2(d)*2,PI*.5 if i%2==0 else 0.)
    var axis=DIR[(i+1)%4]
    if boundary(q-axis,d):continue
@@ -283,6 +294,8 @@ func finish_tiles(w,grid):
    while boundary(q+axis*n,d):n+=1
    var mid=p+Vector2(d)*2+Vector2(axis)*(n-1)*2
    w.obstacle(mid,Vector2(.62,n*4) if i%2==0 else Vector2(n*4,.62),true)
+  if props.has(q):mask.r+=2.
+  floor_batch.set_instance_custom_data(floor_batch.visible_instance_count-1,mask)
  for side in vaults:
   var v=vaults[side]
   for key in ["slab","rim","bridge"]:

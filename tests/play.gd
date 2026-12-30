@@ -836,6 +836,41 @@ func run():
  a.loot.tick(a,Vector2(3,0),1.)
  a.loot.tick(a,Vector2.ZERO,1.)
  assert(g.owned.has(item25) and g.credits==money25 and a.loot.total==0)
+ # Walking through either portal must work without a tap or controller command.
+ for entry30 in 2:
+  a.dungeon.switch(a,-1)
+  var side30=entry30*2-1
+  a.actors[0].p=Vector2(side30*60.,.78)
+  a.axis[0]=Vector2(side30,0.)
+  for frame30 in 160:
+   a._physics_process(1./60.)
+   if a.dungeon.index>=0:break
+  assert(a.dungeon.index==entry30 and a.actors[0].p==Vector2.ZERO)
+  a.dungeon.switch(a,-1)
+  a._physics_process(1./60.)
+  assert(a.actors[0].p==a.dungeon.GATES[entry30] and a.dungeon.index<0)
+  a.axis[0]=Vector2(-side30,0.)
+  for frame30 in 85:a._physics_process(1./60.)
+  assert(abs(a.actors[0].p.x)<61. and a.dungeon.index<0)
+ a.dungeon.switch(a,0)
+ for env30 in 3:
+  a.wave=env30+1
+  a.spawn()
+  assert(a.sector.kind==env30)
+  for rank30 in [1,5]:
+   var unit30=a.actors[rank30]
+   assert(unit30.elite==(rank30==5))
+   assert(unit30.shell.mesh==a.squad.shells[env30*2+int(rank30==5)])
+   unit30.p=Vector2(2.,0.)
+   unit30.hp=1
+   unit30.wait=0.
+   a.squad.prepare(a,unit30,Vector2.ZERO)
+   assert(unit30.flare==unit30.elite)
+   a.dungeon.decide(a,unit30,rank30,Vector2.ZERO)
+   assert(a.pools["shot"].back().n.mesh==a.squad.bolts[env30])
+   a.hit(unit30,1000)
+   for death30 in 100:a.squad.collapse(a,unit30,1./60.)
+   assert(!unit30.n.visible and unit30.parts[0].transform.is_finite())
  DirAccess.remove_absolute(ProjectSettings.globalize_path(a.slot.path(a)))
  DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
  a.screen("pause")

@@ -23,7 +23,7 @@ func setup(world):
  sun.shadow_normal_bias=.65
  sun.shadow_bias=.045
  sun.shadow_opacity=.82
- sun.shadow_blur=1.1
+ sun.shadow_blur=1.45
  env.background_mode=Environment.BG_SKY
  env.sky=Sky.new()
  env.sky.radiance_size=Sky.RADIANCE_SIZE_128
@@ -78,6 +78,12 @@ func update(world,p):
  for i in 2:
   var nearest=INF
   var lamp=lamps[i]
+  if absf(p.x)>55. and absf(p.y)<9. and absf(p.x)<78.:
+   var s=signf(p.x)
+   lamp.position=Vector3(s*(63.4+5.45*i),1.76 if !i else .78,1.58 if !i else -1.58)
+   lamp.light_color=Color("ff922f") if s<0 else Color("36deff")
+   lamp.light_energy=4.2 if !i else 6.
+   continue
   for b in world.blocks:
    if (b[1].x<p.x)!=bool(i):continue
    var pos=b[1]+Vector2(0,6.)

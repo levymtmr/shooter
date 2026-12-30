@@ -20,7 +20,7 @@ func map_frame():
  glass.radar(self,Rect2(map_center-extent,extent*2))
 func floor_y(p):
  if dungeon.index>=0:return levels.height(p)
- return -clampf((abs(p.x)-61.)*.25,0.,2.) if abs(p.y)<2.2 and abs(p.x)<69. else 0.
+ return -clampf((abs(p.x)-61.)*.25,0.,2.) if abs(p.y)<2.2 and abs(p.x)<73. else 0.
 func at(p,h=0.):
  return xyz(p,h+floor_y(p))
 var city=preload("res://city.gd").new()
@@ -46,6 +46,7 @@ var finish_time=0.
 var outfit=preload("res://outfit.gd").new()
 var attachments=[]
 var encounter=preload("res://encounter.gd").new()
+var squad=preload("res://squad.gd").new()
 var sector=preload("res://sector.gd").new()
 var wings=preload("res://wings.gd").new()
 var loot=preload("res://loot.gd").new()
@@ -142,6 +143,7 @@ func _ready():
   actors.append({motion=Motion.new(),parts=pieces,goal=Vector2.ZERO,n=n,p=Vector2.ZERO,v=Vector2.ZERO,hp=0,wait=0.})
   n.visible=false
  detail.setup(self,kit)
+ squad.setup(self,kit)
  sector.setup(self,kit)
  encounter.setup(self,kit)
  attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
@@ -184,9 +186,10 @@ func follow(p,dt):
  focus=focus.lerp(p,1.-exp(-10.*dt))
  var lane=dungeon.index<0 and abs(p.x)>5. and abs(p.y)>5.
  var blend=1.-exp(-4.*dt)
+ var tunnel=frontier.open_roof(p) if dungeon.index<0 else 0.
  var scoped=gear.model==5 and axis[1].length()>.1
- distance=lerpf(distance,(25. if lane else (31. if dungeon.index>=0 else 29.))+(3. if scoped else 0.),blend)
- elevation=lerpf(elevation,55. if lane else (49. if dungeon.index>=0 else 52.),blend)
+ distance=lerpf(distance,-2.*tunnel+(25. if lane else (31. if dungeon.index>=0 else 29.))+(3. if scoped else 0.),blend)
+ elevation=lerpf(elevation,12.*tunnel+(55. if lane else (49. if dungeon.index>=0 else 52.)),blend)
  var angle=deg_to_rad(elevation)
  offset=Vector3(sin(YAW)*cos(angle),sin(angle),cos(YAW)*cos(angle))*distance
  lead=lead.lerp(axis[1].normalized()*(2.2 if scoped else 1.1) if axis[1].length()>.1 else Vector2.ZERO,blend)
@@ -248,6 +251,7 @@ func spawn():
    e.n.hide()
  for i in actors.size():
   var a=actors[i]
+  if a.has("effect"):a.effect.hide()
   a.p=dungeon.position(i)
   a.shelter=a.p
   a.motion=Motion.new()
@@ -322,6 +326,7 @@ func hit(a,damage,source_point=null):
  a.motion.push=dir*minf(7.,2.+damage)
  impacts.burst(at(a.p,1.),xyz(-dir),10 if a.hp>0 else 18)
  if a.hp<=0:
+  if a.has("effect"):a.effect.hide()
   a.motion.fall=0.
   a.motion.tilt=randf_range(-.4,.4)
   a.n.rotation.y=-dir.angle()+PI
@@ -373,6 +378,7 @@ func _physics_process(dt):
    slide(body,body.motion.push*dt)
    body.motion.push=body.motion.push.move_toward(Vector2.ZERO,dt*18.)
    if body.role=="boss":encounter.rig.death(self,body,dt)
+   elif body.role!="player":squad.collapse(self,body,dt)
    else:body.motion.collapse(body,dt)
  if ending!="":
   finish_time-=dt
@@ -393,6 +399,7 @@ func _physics_process(dt):
  var me=actors[0]
  var moved=move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed*(1.+.02*gear.growth.stats[1]+.01*gear.bonus[2]))*dt,dt)
  var p=me.p
+ if frontier.traverse(self,p,dt):return
  follow(p,dt)
  gear.tick(self,dt)
  gear.growth.alert=maxf(0.,gear.growth.alert-dt)
@@ -474,6 +481,7 @@ func _physics_process(dt):
   a.stun=maxf(0.,a.stun-dt)
   if j%3==frame%3 and a.stun<=0.:dungeon.decide(self,a,j,p)
   if j==15:encounter.rig.prepare(self,a,dt)
+  else:squad.prepare(self,a,p)
   move(a,a.v*dt if a.stun<=0. else Vector2.ZERO,dt)
   if j==15:encounter.rig.animate(self,a)
  for k in pools:
@@ -484,7 +492,7 @@ func _physics_process(dt):
    if k=="shot":
     var q=e.p+e.v*dt
     if blocked(e.p,q,e.height>1.):
-     impacts.burst(xyz(e.p,.8),xyz(-e.v.normalized()),5)
+     impacts.burst(at(e.p,.8),xyz(-e.v.normalized()),5,squad.SPARKS[sector.kind])
      e.life=0.
     elif q.distance_to(p)<.62 and cd[1]<times[1]-.19:
      mixer.cue("blast",-18.,1.75)
@@ -763,6 +771,7 @@ func paint():
  gear.overlay(self)
  label(Vector2(size.x-106,42),"II   PAUSA")
  pad.paint(self)
+ if frontier.fade>0.:hud.draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.025,.045,frontier.fade))
  if pad.active:return
  for i in 2:
   var p=origin[i] if sticks[i]>=0 else Vector2(176 if !i else size.x-165,size.y-150)

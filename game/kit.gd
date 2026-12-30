@@ -22,14 +22,64 @@ func _init(lighting):
  material.set_shader_parameter("surface_map",lighting.surface_map)
  material.set_shader_parameter("plates",lighting.plates)
  var tube=CylinderMesh.new()
- tube.radial_segments=10
+ tube.radial_segments=16
  tube.rings=0
  tube.height=1
  var ball=SphereMesh.new()
- ball.radial_segments=10
+ ball.radial_segments=14
  ball.rings=5
- shapes=[BoxMesh.new().get_mesh_arrays(),tube.get_mesh_arrays(),ball.get_mesh_arrays()]
+ shapes=[BoxMesh.new().get_mesh_arrays(),tube.get_mesh_arrays(),ball.get_mesh_arrays(),chamfer()]
  batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+# Reuse one indexed bevel profile for hard-surface props, including corner caps.
+const BEVEL=3
+func chamfer():
+ var mesh=SurfaceTool.new()
+ mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var axes=[Vector3.RIGHT,Vector3.UP,Vector3.BACK]
+ for i in 3:
+  var a=axes[i]
+  var b=axes[(i+1)%3]
+  var c=axes[(i+2)%3]
+  for s in [-1,1]:
+   var x=a*s
+   face(mesh,[x*.5+(b+c)*.415,x*.5+(b-c)*.415,x*.5-(b+c)*.415,x*.5+(c-b)*.415],x)
+   for t in [-1,1]:
+    var y=b*t
+    var p=x*.5+y*.415
+    var q=x*.415+y*.5
+    face(mesh,[p+c*.415,q+c*.415,q-c*.415,p-c*.415],(x+y).normalized())
+    if i==0:
+     for u in [-1,1]:
+      var z=c*u
+      face(mesh,[p+z*.415,q+z*.415,(x+y)*.415+z*.5],(x+y+z).normalized())
+ mesh.index()
+ return mesh.commit_to_arrays()
+
+func face(mesh,points,n):
+ if (points[1]-points[0]).cross(points[2]-points[0]).dot(n)>0.:points.reverse()
+ for i in range(2,points.size()):
+  for j in [0,i-1,i]:
+   mesh.set_normal(n)
+   mesh.add_vertex(points[j])
+
+# Latches, strapped corner guards, recessed vents and feet, batched with the case.
+func trim_case(x,z,w,h,d,led):
+ part(x,.055,z,w+.14,.09,d+.14,Color("060b12"),BEVEL)
+ for side in [-1,1]:
+  var face_z=z+side*(d*.5+.021)
+  part(x,h*.47,face_z,w*.56,h*.56,.046,BLACK,BEVEL)
+  for j in 3:
+   part(x,h*(.33+.11*j),face_z+side*.032,w*.41,.032,.025,EDGE)
+  part(x,h*.72,face_z+side*.035,w*.25,.047,.036,led)
+  var px=x+side*w*.38
+  part(px,h+.038,z,.105,.083,d*1.03,EDGE,BEVEL)
+  for s in [-1,1]:
+   var pz=z+s*(d*.5+.035)
+   part(px,h*.5,pz,.127,h,.086,BLACK,BEVEL)
+   part(px,h*.72,pz+s*.04,.175,.18,.078,STEEL,BEVEL)
+   part(px,h*.72,pz+s*.09,.072,.065,.023,GOLD,1,2)
+   part(px,h+.084,z+d*.35*s,.064,.034,.064,BLACK,1)
+
 func segment(start,end,width,color):
  var v=end-start
  var p=(start+end)*.5
@@ -77,9 +127,14 @@ func actor(parent,kind):
  if !models.has(firearm):pilot.rifle(c)
  var weapon=finish(torso,firearm)
  if !models.has("shadow"):
-  part(0,.025,0,1.54,.018,1.36,Color("060817"),1)
-  part(.2,.04,0,1.05,.04,.98,BLACK,1)
+  var plane=PlaneMesh.new()
+  plane.size=Vector2(2.1,1.72)
+  var mat=ShaderMaterial.new()
+  mat.shader=preload("res://contact.gdshader")
+  plane.material=mat
+  models["shadow"]=plane
  var shadow=finish(parent,"shadow")
+ shadow.position.y=.055
  if kind==0:shadow.scale=Vector3(.75,1.,.69)
  var feet=[]
  for s in [-1,1]:
@@ -104,7 +159,7 @@ func tower(parent,x,z,style):
     part(side*5.51,h-.7,k*1.85-3.7,.09,.35,1.45,neon if k%3 else STEEL)
    part(side*4.7,h*.5,5,.4,h,.34,EDGE)
    part(side*4.7,h*.5,5.19,.15,h-.6,.05,neon)
-   part(side*3,1.6,5.03,2.5,2.7,.1,STEEL)
+   part(side*3,1.6,5.03,2.5,2.7,.1,STEEL,BEVEL)
    for k in 7:part(side*3,.42+k*.35,5.1,2.34,.19,.13,BLACK)
    part(side*3,3.1,5.22,2.95,.16,.52,neon)
   part(0,1.5,5.03,2.5,3,.16,STEEL)
@@ -114,9 +169,9 @@ func tower(parent,x,z,style):
    for row in 3:
     for column in 4:
      part(side*(2.06+column*.62),.8+row*.65,5.21,.43,.29,.08,neon if (column+row+style)%3 else STEEL)
-   part(side*3,2.88,5.45,2.9,.12,.92,BLACK)
+   part(side*3,2.88,5.45,2.9,.12,.92,BLACK,BEVEL)
    part(side*3,2.92,5.91,2.94,.09,.07,neon)
-  part(0,3.64,5.22,4.6,.91,.19,BLACK)
+  part(0,3.64,5.22,4.6,.91,.19,BLACK,BEVEL)
   part(0,3.18,5.34,4.54,.055,.07,neon)
   for k in 11:part(k-5,h-.85,5.03,.74,.49,.08,neon if (k+style)%4 else STEEL)
   # Facade conduits, service strips and recessed access panels.
@@ -205,12 +260,15 @@ func district(parent):
     var x=s*(6+16*i)
     var z=t*4
     parent.obstacle(Vector2(x,z),Vector2(5,1),false)
-    part(x,.44,z,5,.88,1,BLACK)
+    part(x,.44,z,5,.88,1,BLACK,BEVEL)
     for j in range(-2,3):
-     part(x+j,.61,z,.92,.68,1.04,STEEL)
-     part(x+j,.98,z,.81,.08,.76,BLACK)
+     part(x+j,.61,z,.92,.68,1.04,STEEL,BEVEL)
+     part(x+j,.98,z,.81,.08,.76,BLACK,BEVEL)
      part(x+j,1.04,z,.72,.045,.12,ICE)
      part(x+j,.44,z+.54,.57,.15,.04,Color("ff9234"))
+     for side in [-1,1]:
+      part(x+j+side*.35,.59,z,.07,.85,1.11,BLACK,BEVEL)
+      part(x+j,.74,z+side*.54,.46,.065,.055,EDGE)
   for i in range(-13,14):
    part(i*4,.64,s*42,3.94,1.28,1,STEEL)
    part(i*4,1.3,s*42,3.52,.08,.19,GOLD)

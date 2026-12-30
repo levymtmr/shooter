@@ -60,7 +60,7 @@ void fragment(){
   wet*=1.-drain;
   base=mix(base,vec3(.045,.075,.085),.11);
  }else{
- if(a.x>61. && a.x<69. && a.y<2.2)discard;
+ if(a.x>61. && a.x<73. && a.y<2.2)discard;
  vec2 block=vec2(clamp(round((a.x-11.)/16.),0.,2.),step(18.,a.y));
  vec2 local=a-vec2(11.)-block*vec2(16.,14.);
  vec2 edge=max(abs(local)-vec2(5.5,5.),vec2(0.));
@@ -79,6 +79,8 @@ void fragment(){
  vec2 delta=a-vec2(6.+16.*clamp(round((a.x-6.)/16.),0.,2.),4.);
  float pool=1./(1.+dot(delta*vec2(.43,1.),delta*vec2(.43,1.)));
  lights=neon*reflection+vec3(.01,.36,.45)*pool;
+ float gate=length(max(a-vec2(72.,2.42),vec2(0.)));
+ lights+=step(60.,a.x)*mix(vec3(1.,.34,.02),vec3(.02,.75,1.),step(0.,p.x))*.37/(1.+gate*gate);
  ao=.15+.85*smoothstep(0.,.85,min(length(max(abs(delta)-vec2(2.5,.52),vec2(0.))),dist));
  }
  // Worn edges catch light along the grooves; fine debris stays in the seams.
@@ -98,6 +100,14 @@ void fragment(){
   float verge=smoothstep(1.35,1.56,roadway);
   ALBEDO=mix(ALBEDO,biome*(n+grit*.6),smoothstep(51.,55.,a.x)*.74*verge);
   ALBEDO*=.56+.44*verge;
+  vec2 rim=max(abs(a-vec2(66.75,2.46))-vec2(6.22,.38),vec2(0.));
+  float contact=smoothstep(0.,.84,length(rim));
+  ALBEDO*=.27+.73*contact;
+  AO*=.3+.7*contact;
+  float service=step(52.,a.x)*step(a.x,73.)*step(a.y,3.4);
+  float stripes=step(.53,fract((p.x+p.y)*1.35))*step(2.87,a.y);
+  ALBEDO=mix(ALBEDO,vec3(.47,.26,.05),stripes*service*smoothstep(.31,.55,erosion));
+  ALBEDO*=1.-service*seam*.58;
   EMISSION+=biome*.38*wet;
  }
  if(a.x>110.||a.y>42.)ALBEDO*=.12;

@@ -79,7 +79,7 @@ func pose(a,delta,dt):
  var float_step=.038*sin(breath*1.72) if spectral else (-.035*bob if heavy else 0.)
  var height=.011*sin(breath)+float_step-.31*duck-(.046+.049*running)*bob-.028*running
  var lean=stride.x*(.081+.099*running)*(1.-.58*sight)+.15*duck
- if boss:
+ if !player:
   height+=brace
   lean+=rock
  var torso=a.parts[0]

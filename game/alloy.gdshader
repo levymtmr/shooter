@@ -4,8 +4,14 @@ uniform sampler2D surface_map : repeat_enable, filter_linear_mipmap;
 uniform sampler2D plates : repeat_enable, filter_linear_mipmap;
 uniform float wear_strength : hint_range(0.0,1.0)=.65;
 uniform int sector = -1;
+uniform bool deck=false;
 varying vec3 local_pos;
-void vertex(){local_pos=VERTEX;}
+varying flat vec4 borders;
+void vertex(){
+ local_pos=VERTEX;
+ borders=INSTANCE_CUSTOM;
+ if(deck)local_pos=mat3(MODEL_MATRIX)*VERTEX;
+}
 void fragment(){
  vec4 plate=texture(plates,UV*.55);
  float n=texture(surface_map,UV*.23).r;
@@ -35,5 +41,19 @@ void fragment(){
   ALBEDO*=sector==0?vec3(1.38,.81,.59):(sector==1?vec3(1.04,1.32,1.54):vec3(.73,1.17,.62));
   if(sector==2)ROUGHNESS*=.62;
  }
- EMISSION=lamp*led*1.13+vec3(.035,.064,.075)*edge*(1.-led);
+ // Per-module occlusion from the generated floor plan. No screen-space pass.
+ float shade=1.;
+ if(deck){
+  vec4 mask=borders;
+  float cargo=step(1.5,mask.x);
+  mask.x-=cargo*2.;
+  vec2 q=local_pos.xz;
+  vec4 gap=2.-vec4(q,-q);
+  float edge_ao=dot(mask,1.-smoothstep(vec4(.24),vec4(1.24),gap));
+  float box_ao=1.-smoothstep(.02,.69,length(max(abs(q)-vec2(1.),vec2(0.))));
+  shade=clamp(1.-edge_ao*.62-cargo*box_ao*.73,.16,1.);
+  AO*=shade;
+  ALBEDO*=shade;
+ }
+ EMISSION=lamp*led*1.13+vec3(.035,.064,.075)*edge*(1.-led)*shade;
 }

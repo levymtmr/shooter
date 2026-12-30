@@ -7,10 +7,14 @@ varying vec3 pos;
 // The fitting room uses the same meshes with neutral instance parameters.
 instance uniform vec4 limb_a=vec4(0.);
 instance uniform vec4 limb_b=vec4(0.);
+uniform vec4 squad_paint : source_color = vec4(0.);
 uniform vec4 boss_paint : source_color = vec4(0.);
 void vertex(){
  if(boss_paint.a>.5 && COLOR.r>COLOR.g*1.65 && COLOR.r>.08){
   COLOR.rgb=boss_paint.rgb*(.28+.72*COLOR.r);
+ }
+ if(squad_paint.a>.5 && COLOR.a<.5 && max(COLOR.r,max(COLOR.g,COLOR.b))>.083){
+  COLOR.rgb=mix(COLOR.rgb,squad_paint.rgb,.54);
  }
  pos=VERTEX;
  int joint=int(UV2.x+.5);

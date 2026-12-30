@@ -55,7 +55,11 @@ func setup(w,kit,start):
 func cover(w,k,p,d,tall,c):
  w.obstacle(p,d,tall)
  var h=2.35 if tall else .93
- k.part(p.x,h/2,p.y,d.x,h,d.y,k.STEEL)
+ k.part(p.x,h/2,p.y,d.x,h,d.y,k.STEEL,k.BEVEL)
+ k.part(p.x,.048,p.y,d.x+.26,.09,d.y+.24,Color("060911"),k.BEVEL)
+ if !tall and d.y>d.x:
+  k.trim_case(p.x,p.y,d.x,h,d.y,c)
+  return
  k.part(p.x,h,p.y,d.x*.97,.09,d.y*.97,k.BLACK)
  if tall:
   for s in [-1,1]:
@@ -138,6 +142,7 @@ func configure(w,a,i):
    a.role=w.sector.ROLES[w.sector.kind]
    a.n.scale=Vector3.ONE*[1.23,1.06,.91][w.sector.kind]
   a.hp=3+w.wave+(4 if a.role in ["heavy","smelter"] else 0)
+  w.squad.equip(w,a,i)
   if a.role=="heavy":a.n.scale=Vector3.ONE*1.17
   if a.role=="sniper":a.n.scale=Vector3(.88,1.12,.88)
  a.motion.weapon={"smelter":3,"warden":5,"stalker":1,"sniper":5,"heavy":4,"boss":1 if a.motion.spectral else 6,"left":1,"right":1}.get(a.role,0)
@@ -286,6 +291,12 @@ func decide(w,a,j,p):
     dest=p
     pace*=1.48
   if w.encounter.kind==0:pace*=.82+.3*absf(cos(a.motion.phase))
+ if role!="boss":
+  match w.sector.kind:
+   0:pace*=.92+.18*absf(cos(a.motion.phase))
+   1:pace*=1.25 if cycle<1.15 else .94
+   2:pace*=1.32 if assault else .89
+  if a.elite and a.hp*2<=a.max_hp:pace*=1.18
  var hiding=a.mode=="hide"
  a.motion.duck_target=1. if hiding else 0.
  a.motion.lift_target=1. if raised else 0.
@@ -336,16 +347,30 @@ func decide(w,a,j,p):
    a.wait=2.55
   "left","right":
    a.wait=1.32
- a.n.rotation.y=-delta.angle()
+ if role!="boss":
+  match w.sector.kind:
+   0:
+    if role=="guard" and a.motion.shots%2==1:spread=1
+   1:
+    velocity*=1.19
+    unit=(delta+w.axis[0]*minf(5.,w.speed)*dist/velocity).normalized()
+   2:
+    velocity*=.85
+    if role=="stalker" or (dist<6. and role=="right"):spread=1
+  if a.elite and a.hp*2<=a.max_hp:
+   a.wait*=.78
+   if role=="warden":spread=1
+ a.n.rotation.y=-unit.angle()
  a.motion.fired(a)
  w.impacts.muzzle(a.parts[3].to_global(Vector3(1.96,1.19,.35)),w.xyz(unit),false)
  w.mixer.enemy(dist)
  for k in range(-spread,spread+1):
-  var shot_dir=unit.rotated(k*.20)
+  var shot_dir=unit.rotated(k*(.095 if role=="warden" else .20))
   if role=="boss" and boss_name=="ESPECTRO":
    var lead=(delta+w.axis[0]*minf(6.,w.speed)*dist/velocity).normalized()
    shot_dir=lead.rotated(k*.13)
-  w.fx("shot",a.p,shot_dir*velocity,3.,Vector3.ONE*(.47 if role=="boss" else .32),1.35 if raised else .8)
+  var projectile=w.fx("shot",a.p,shot_dir*velocity,3.,Vector3.ONE*(.47 if role=="boss" else .32),1.35 if raised else .8)
+  projectile.mesh=w.squad.bolts[w.sector.kind]
 
 # Recessed service levels and power conduits stay outside the walkable floor.
 func industrial(k,c):

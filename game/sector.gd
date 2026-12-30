@@ -18,6 +18,7 @@ var extra=[]
 var active=0
 var sources=[]
 var original
+var deck
 var tinted
 var last=Vector2.INF
 
@@ -60,14 +61,18 @@ func machinery(k,t):
     k.segment(Vector3(a.x,2.48,a.y),Vector3(b.x,2.48,b.y),.12,Color("cf5224"))
    k.part(0,2.46,0,1.19,.1,.1,k.STEEL)
    k.part(0,2.46,0,.1,.1,1.19,k.STEEL)
+ for s in [-1,1]:
+  for z in [-1,1]:
+   k.part(.83*s,.13,.83*z,.33,.26,.33,k.BLACK,k.BEVEL)
+   k.part(.83*s,.28,.83*z,.14,.075,.14,k.EDGE,1)
  towers.append(k.bake("works"+str(t)))
  match t:
   0:
-   k.part(0,.37,0,2,.74,2,k.BLACK)
+   k.part(0,.37,0,2,.74,2,k.BLACK,k.BEVEL)
    for j in 7:
     k.part(0,.8,-.84+j*.28,1.88,.25,.22,Color("b5612d") if j%3 else k.GOLD,1,1)
   1:
-   k.part(0,.41,0,2,.82,1.92,Color("b6d1df"))
+   k.part(0,.41,0,2,.82,1.92,Color("b6d1df"),k.BEVEL)
    k.part(0,.83,0,1.8,.09,1.72,k.BLACK)
    for j in 4:
     k.part(j*.36-.56,.95,0,.25,.25,1.32,k.ICE if j==1 else Color("346b92"),1,2)
@@ -77,6 +82,7 @@ func machinery(k,t):
      k.part(x,.45,z,.92,.9,.92,Color("735321"),1)
      for h in [.18,.81]:k.part(x,h,z,.96,.09,.96,k.BLACK,1)
      k.part(x,.92,z,.73,.04,.73,Color("95ff45"),1)
+ if t<2:k.trim_case(0,0,2,.74 if t==0 else .82,1.98,[k.GOLD,k.ICE][t])
  crates.append(k.bake("cargo"+str(t)))
 
 func bulkhead(k,t):
@@ -93,7 +99,7 @@ func bulkhead(k,t):
    for i in 3:k.part(0,.42+i*.18,0,4,.07,.61,k.STEEL)
   1:
    for s in [-1,1]:
-    k.part(s*1.45,.8,0,1.,1.36,.54,Color("c8e3e8"))
+    k.part(s*1.45,.8,0,1.,1.36,.54,Color("c8e3e8"),k.BEVEL)
     k.part(s*.89,.81,0,.09,1.42,.57,k.ICE)
    k.part(0,.88,0,1.54,.95,.5,Color("1b3947"))
    for j in 5:
@@ -155,6 +161,8 @@ func hazard(k,t):
 func setup(w,k):
  original=w.levels.hazards[0].mesh
  tinted=k.material.duplicate()
+ deck=k.material.duplicate()
+ deck.set_shader_parameter("deck",true)
  for t in 3:
   bulkhead(k,t)
   machinery(k,t)
@@ -195,6 +203,7 @@ func select_room(w,id):
  if id>=2:kind=id-2
  w.lighting.floor_mat.set_shader_parameter("sector",kind)
  tinted.set_shader_parameter("sector",kind)
+ deck.set_shader_parameter("sector",kind)
  for i in w.dungeon.rooms.size():
   w.dungeon.rooms[i].node.material_override=tinted if i==id and kind>=0 else null
  for n in props:
@@ -222,7 +231,7 @@ func select_room(w,id):
  w.wings.batches.tower.mesh=towers[kind]
  w.wings.batches.case.mesh=crates[kind]
  for n in w.wings.root.get_children():
-  if n is MultiMeshInstance3D:n.material_override=tinted
+  if n is MultiMeshInstance3D:n.material_override=deck if n.multimesh.use_custom_data else tinted
 
 func layout(w):
  var l=w.levels
