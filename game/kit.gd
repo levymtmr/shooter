@@ -10,22 +10,19 @@ var shapes=[]
 var joint=0
 var batch=SurfaceTool.new()
 var models={}
-var material=ShaderMaterial.new()
-var suit=ShaderMaterial.new()
+var material
+var suit
 var shop_material
 var pilot
 func _init(lighting):
- suit.shader=preload("res://fabric.gdshader")
- suit.set_shader_parameter("grain",lighting.surface_map)
- suit.set_shader_parameter("relief",lighting.plates)
+ var lib=lighting.library
+ suit=lib.shader("suit",preload("res://fabric.gdshader"),{"grain":lighting.surface_map,"relief":lighting.plates})
  pilot=preload("res://operator.gd").new(self)
- material.shader=preload("res://alloy.gdshader")
- material.set_shader_parameter("surface_map",lighting.surface_map)
- material.set_shader_parameter("plates",lighting.plates)
- material.set_shader_parameter("service",preload("res://service.png"))
- shop_material=material.duplicate()
- shop_material.set_shader_parameter("shop",true)
- shop_material.set_shader_parameter("irradiance",lighting.baked.light_data.lightmap_textures[0])
+ var params={"surface_map":lighting.surface_map,"plates":lighting.plates,"service":preload("res://service.png")}
+ material=lib.shader("alloy",preload("res://alloy.gdshader"),params)
+ params["shop"]=true
+ params["irradiance"]=lighting.baked.light_data.lightmap_textures[0]
+ shop_material=lib.shader("store",preload("res://alloy.gdshader"),params)
  shapes=[rail(),lathe([[0.,-.5],[.48,-.5],[.5,-.46],[.45,-.41],[.45,.41],[.5,.46],[.48,.5],[0.,.5]],10),lathe([[0.,-.5],[.28,-.42],[.46,-.21],[.5,0.],[.46,.21],[.28,.42],[0.,.5]],12),chamfer()]
  batch.begin(Mesh.PRIMITIVE_TRIANGLES)
 # Reuse one indexed bevel profile for hard-surface props, including corner caps.

@@ -68,5 +68,7 @@ void fragment(){
  ROUGHNESS=clamp(.85-.5*plate+.22*(fine-.45)+.19*seam+.12*chip+.09*grit,.24,.92);
  NORMAL_MAP=vec3(.5+(g.rg-.5)*.19+(trim.rg-.5)*plate*.4+vec2(weave,-weave)*.066*(1.-plate),1.);
  AO=1.-.44*seam;
- EMISSION=COLOR.rgb*COLOR.a*.94+vec3(.044,.076,.102)*rim;
+ vec3 key=mat3(VIEW_MATRIX)*normalize(vec3(.70,.63,.34));
+ float facing=.35+.65*max(0.,dot(NORMAL,key));
+ EMISSION=min(vec3(1.03),COLOR.rgb*COLOR.a*.86+vec3(.105,.163,.21)*rim*facing);
 }

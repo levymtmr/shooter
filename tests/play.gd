@@ -7,6 +7,26 @@ func run():
  a.gear.path="user://test-gear-%d.cfg"%Time.get_ticks_usec()
  root.add_child(a)
  await process_frame
+ var lib=a.lighting.library
+ assert(a.layout.batches.size()==5 and !a.layout.perimeter.visible)
+ for slot in lib.assets.SLOTS:
+  assert(a.layout.anchors[slot][0] is Marker3D)
+  assert(lib.assets.module(slot)==a.layout.batches[slot].multimesh.mesh)
+  assert(lib.module(slot)==lib.module(slot))
+ var other=load("res://asset_registry.gd").new()
+ other.module_root="res://art/base"
+ assert(other.module("wall")!=null and !other.bundled.has("wall"))
+ assert(other.module("missing")==null)
+ var custom=load("res://material_library.gd").new()
+ custom.assets=other
+ for name in ["orm","albedo","normal","roughness","emission"]:
+  other.cache[other.texture_root.path_join("lamp/"+name+".png")]=a.lighting.plates
+ var lamp33=custom.module("lamp")
+ assert(lamp33 is StandardMaterial3D and lamp33.normal_enabled and lamp33.ao_enabled)
+ assert(lamp33.roughness_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_RED)
+ assert(lamp33.metallic_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_BLUE)
+ assert(lamp33.emission_energy_multiplier<=1.05)
+ assert(a.lighting.zone==0)
  var lod=a.detail
  assert(lod.pairs.size()==15 and lod.units.size()==15 and lod.works.size()==5)
  for base in lod.pairs:
@@ -334,7 +354,8 @@ func run():
  assert(ammo_fx.brass.visible_instance_count>0 and a.impacts.lamp.visible)
  assert(a.impacts.jet.visible and a.impacts.sparks.amount==64)
  for i in 10:a.ordnance.scar(a,Vector2(i,0))
- assert(a.pools.mark.filter(func(m):return m.n.visible).size()==8)
+ assert(a.pools.mark.filter(func(m):return m.n.visible).size()==a.impacts.MAX_MARKS)
+ assert(a.pools.mark.size()+a.impacts.damp.size()+1==a.impacts.MAX_DECALS)
  a.impacts.tick(.09)
  assert(!a.impacts.jet.visible)
  for i in 28:ammo_fx.fire(Vector3.UP,Vector3.RIGHT,true)
@@ -357,6 +378,7 @@ func run():
  assert(a.actors[0].motion.fall<0 and a.impacts.mesh.visible_instance_count==0)
  for room in 2:
   a.dungeon.switch(a,room)
+  assert(a.layout.perimeter.visible and a.lighting.zone==a.sector.kind+1)
   assert(a.lighting.room_floor.visible and !a.lighting.city_floor.visible)
   for wave in [4,5,6,10]:
    a.wave=wave

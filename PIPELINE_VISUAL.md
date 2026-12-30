@@ -1,0 +1,49 @@
+# Neon Rift · pipeline visual 1.0.33
+
+A pasta `game/` do repositório corresponde a `res://` no editor. Os cinco módulos básicos já acompanham o APK. Para experimentar um modelo novo, substitua só o encaixe desejado, importe no Godot e gere outro APK. O app não lê modelos da pasta Downloads do celular.
+
+## Migração incremental e arquivos
+
+1. **Layout** — [layout_builder.gd](game/layout_builder.gd) monta as cinco salas a partir dos dados de [levels.gd](game/levels.gd), registra colisões, coberturas, grade e pontos Marker3D. [wings.gd](game/wings.gd) recebe a mesma fórmula de semente. [dungeons.gd](game/dungeons.gd) e [industrial.gd](game/industrial.gd) deixam de fabricar o antigo conjunto de torres e cabos das bordas. As alas procedurais, escadas, estruturas centrais, personagens e lojas mantêm a geometria existente.
+2. **Modelos** — [asset_registry.gd](game/asset_registry.gd) resolve uma vez os recursos importados. A ordem é GLB personalizado, glTF personalizado, GLB de [art/base](game/art/base). Na ausência de todos, omite a camada visual daquele encaixe, preservando o layout. [tools/perimeter.gd](tools/perimeter.gd) é uma ferramenta offline para reconstruir os cinco originais, não é executada pelo jogo. Mantenha os arquivos .import versionados. Os marcadores alimentam um MultiMesh por tipo ao construir a arena.
+3. **Materiais** — [material_library.gd](game/material_library.gd) mantém os materiais compartilhados de [kit.gd](game/kit.gd), piso e módulos. [floor_maps.gdshaderinc](game/floor_maps.gdshaderinc) é comum a [wet.gdshader](game/wet.gdshader) e [alloy.gdshader](game/alloy.gdshader). O material das passarelas recebe parâmetros na inicialização. As transições alteram o índice do setor sem recriar shaders.
+4. **Ambiente** — [env_controller.gd](game/env_controller.gd) substitui lighting.gd. [sector.gd](game/sector.gd) seleciona District 07, Factory, Lab ou Sewer. [sky.gdshader](game/sky.gdshader), [holo.gdshader](game/holo.gdshader), [fabric.gdshader](game/fabric.gdshader) e [contact.gdshader](game/contact.gdshader) ajustam reflexos, hologramas, recorte de luz e contato. As curvas de cor são preparadas uma vez.
+5. **Efeitos** — [vfx_pool.gd](game/vfx_pool.gd) substitui impacts.gd. [main.gd](game/main.gd) aciona os pools e conserva o ciclo de combate. [project.godot](game/project.godot) expõe os diretórios e o diagnóstico. [tests/play.gd](tests/play.gd) verifica carregamento, cache, troca de ambientes, limites, inventário e progressão das ondas. Para reverter uma personalização, retire apenas os arquivos opcionais daquele encaixe e reimporte. Não é necessário converter saves.
+
+## Modelos opcionais
+
+Use metros, eixo Y para cima e frente +Z no Godot. Pivô no centro da base, extensão principal em X. Aplique rotação e escala antes de exportar. Exporte uma única MeshInstance3D estática com transformações identidade e UV0, normais e tangentes. O carregador extrai a malha sem instanciar nós auxiliares, luzes ou colisões. Modelos com várias malhas ou transformações pendentes usam o próximo recurso disponível. Ative a geração de LOD no importador. Prefira uma superfície por modelo.
+
+| Arquivo no repositório | Dimensões nominais X × Y × Z, em metros | Uso |
+|---|---|---|
+| `game/art/modules/wall.glb` | 4 × 1 × 0,68 | Parapeito com painel frontal |
+| `game/art/modules/duct.glb` | 4 × 0,68 × 0,35 | Tubos com flanges alinhadas nas pontas |
+| `game/art/modules/brace.glb` | 4 × 1 × 0,66 | Contenção, escalada em Y e Z pelo encaixe |
+| `game/art/modules/cable.glb` | 4 × 1 × 0,16 | Cabos com flecha e fixação nas pontas |
+| `game/art/modules/lamp.glb` | 1 × 0,44 × 0,24 | Luminária de sinalização |
+
+A extensão `.gltf` também funciona com o mesmo nome e seus arquivos .bin e imagens relativos. Os nomes são sensíveis a maiúsculas. O tamanho e o pivô devem ser conferidos pelo artista. O carregador não redimensiona um substituto para corrigir erros de unidade.
+
+## Texturas opcionais
+
+Cada linha abaixo é uma pasta. Use os nomes literais dos arquivos da coluna direita.
+
+| Pasta | Arquivos |
+|---|---|
+| `game/art/pbr/floor/` | `albedo.png`, `normal.png`, `orm.png`, `roughness.png` |
+| `game/art/pbr/wall/` | `albedo.png`, `normal.png`, `orm.png`, `roughness.png`, `emission.png` |
+| `game/art/pbr/duct/` | `albedo.png`, `normal.png`, `orm.png`, `roughness.png`, `emission.png` |
+| `game/art/pbr/brace/` | `albedo.png`, `normal.png`, `orm.png`, `roughness.png`, `emission.png` |
+| `game/art/pbr/cable/` | `albedo.png`, `normal.png`, `orm.png`, `roughness.png`, `emission.png` |
+| `game/art/pbr/lamp/` | `albedo.png`, `normal.png`, `orm.png`, `roughness.png`, `emission.png` |
+
+- Albedo e emissão em sRGB. Normal tangente OpenGL (+Y). ORM linear com R para oclusão ambiente, G para rugosidade e B para metalicidade. O canal vermelho de roughness.png substitui G quando ambos existem. Com ORM completo é possível omitir roughness.png.
+- O piso repete a cada 8 m. Use texturas sem emendas. Mapas ausentes mantêm os padrões do piso. As faixas de serviço, juntas e umidade continuam no shader.
+- Sem mapas externos, modelos personalizados usam os materiais importados. Ao incluir qualquer mapa externo, um material único passa a cobrir o módulo inteiro. Envie o conjunto coerente de mapas, incluindo albedo. Use máscara preta fora do núcleo emissivo. Para preservar vários materiais embutidos, deixe vazia a pasta PBR do módulo.
+- Para o S22 Ultra, comece com 1024² no piso e 512² por módulo, mipmaps, compressão VRAM com ASTC no Android. Confira o custo no dispositivo antes de aumentar a resolução. Para outras pastas, altere `visual/modules` e `visual/textures` em project.godot usando caminhos res://.
+
+## Verificação no aparelho
+
+Com `visual/debug_metrics=true`, o jogo imprime a cada três segundos de partida a zona, FPS, chamadas de desenho, luz pontual, decalques, partículas de impacto ativas, capacidade de faíscas e sombras de drops. Desative o diagnóstico após o teste. Os limites são uma OmniLight temporária compartilhada, além do sol direcional, oito decalques (cinco impactos, duas manchas úmidas e contato do jogador), 64 faíscas GPU e 256 fragmentos instanciados. Inimigos usam sombras suaves em planos. Até 33 sombras de itens são agrupadas em um MultiMesh. O efeito mais antigo é reutilizado quando o pool de marcas enche.
+
+Teste o mesmo save antes e depois, em modo normal e econômico. Confira a ida e volta à cidade, passagens laterais, portas secretas, boss da quinta onda, disparos contínuos e descarte de itens. Meça no S22 Ultra fora do carregador por pelo menos 15 minutos. A meta de 60 FPS equivale a 16,67 ms por quadro. O contador de draw calls sozinho não mede estabilidade térmica.

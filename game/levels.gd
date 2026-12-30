@@ -71,13 +71,13 @@ func build(w,k,id,c):
     k.part(pos.x,3.22,pos.y,1.39,.11,1.39,k.STEEL,1)
    if boss:
     var point=Vector2(5*s,[5,3,4][id-2]*t)
-    w.dungeon.cover(w,k,point,Vector2(1,3) if id==4 else Vector2(3,1),false,c)
-   elif id==0:w.dungeon.cover(w,k,Vector2(5*s,4*t),Vector2(5,1),false,c)
-   else:w.dungeon.cover(w,k,Vector2(4*s,3*t),Vector2(2,2),true,c)
-  if id==1:w.dungeon.cover(w,k,Vector2(0,7*s),Vector2(5,1),false,c)
+    w.layout.cover(w,k,point,Vector2(1,3) if id==4 else Vector2(3,1),false,c)
+   elif id==0:w.layout.cover(w,k,Vector2(5*s,4*t),Vector2(5,1),false,c)
+   else:w.layout.cover(w,k,Vector2(4*s,3*t),Vector2(2,2),true,c)
+  if id==1:w.layout.cover(w,k,Vector2(0,7*s),Vector2(5,1),false,c)
   if id==4:
-   w.dungeon.cover(w,k,Vector2(s*3,7*s),Vector2(2,2),true,c)
-  elif boss:w.dungeon.cover(w,k,Vector2(0,s*6) if id==3 else Vector2(0,s*7),Vector2(1,2) if id==3 else Vector2(2,2),true,c)
+   w.layout.cover(w,k,Vector2(s*3,7*s),Vector2(2,2),true,c)
+  elif boss:w.layout.cover(w,k,Vector2(0,s*6) if id==3 else Vector2(0,s*7),Vector2(1,2) if id==3 else Vector2(2,2),true,c)
  if boss:
   for j in 64:
    var v=Vector2.from_angle(TAU*j/64)
@@ -86,7 +86,10 @@ func build(w,k,id,c):
   for j in range(-3,4):
    var h=4.8-abs(j)*.7
    k.part(j*1.5,h*.5,-11.85,1.26,h,1.3,k.STEEL)
-   k.part(j*1.5,h*.5,-11.15,.68,h-.32,.14,c)
+   k.part(j*1.5,h*.5,-11.15,.74,h-.32,.14,k.BLACK)
+   for side in [-1,1]:
+    k.part(j*1.5+side*.21,h*.5,-11.06,.091,h-.52,.055,c)
+   for row in 5:k.part(j*1.5,h*(row+1)/6.,-11.01,.74,.105,.14,k.STEEL)
  for p in SITES:
   k.part(p.x,.04,p.y,2.4,.08,2.4,k.BLACK,1)
   for j in 7:k.part(p.x+j*.26-.78,.1,p.y,.14,.06,1.58,k.STEEL)
@@ -123,6 +126,7 @@ func select_room(w):
  rise=0.
  w.wings.root.visible=current in [0,1]
  w.wings.spawns.clear()
+ w.layout.perimeter.visible=current>=0
  w.sector.select_room(w,current)
  if current<0:return
  w.limit=d.BOUNDS

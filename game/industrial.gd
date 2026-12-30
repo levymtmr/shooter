@@ -25,14 +25,6 @@ static func install(w,k):
     k.part(s*10.5,1.55,z+u*3.06,3.83,2.62,.11,k.STEEL)
     k.part(s*10.5,1.4,z+u*3.13,3.6,2.33,.12,k.BLACK)
     for l in 8:k.part(s*(8.98+.43*l),1.4,z+u*3.21,.22,2.31,.11,pipe)
-   # Bundled service leads hanging from the outer wall.
-   for line in 3:
-    var start=Vector3(s*1.2,3.+line*.12,t*11.45)
-    for i in range(1,13):
-     var f=i/12.
-     var end=Vector3(s*(1.2+f*12.6),3.+line*.12-(1.32+.18*line)*sin(f*PI),t*(11.45-.54*sin(f*PI)))
-     k.segment(start,end,.066,k.BLACK if line!=1 else pipe)
-     start=end
    # Junction box and insulated conduit loops beside each generator.
    var x=7.88*s
    var y=6.12*t

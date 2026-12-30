@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D service : repeat_enable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear;
 uniform sampler2D plates : repeat_enable, filter_linear_mipmap;
+#include "res://floor_maps.gdshaderinc"
 uniform float reflection_strength : hint_range(0.,2.)=1.;
 uniform float wear_strength : hint_range(0.,1.)=.8;
 uniform int sector = -1;
@@ -15,13 +16,19 @@ void fragment(){
  float n=texture(grain,p*.012).r;
  float grit=texture(grain,p*.061).r;
  float erosion=sheet.b*.6+.4*grit;
- float wet=smoothstep(.526,.547,n*.64+grit*.27+sheet.b*.09);
+ // Moisture follows service channels and low seams, away from plate centres.
+ vec2 tile=abs(fract(p*.5)-.5)*2.;
+ float groove=smoothstep(.7,.99,max(tile.x,tile.y));
+ float channel=1.-smoothstep(.12,.78,abs(a.y-3.38));
+ if(room>=0)channel=1.-smoothstep(.12,.67,abs(a.x-6.15));
+ float wet=clamp(.16+groove*.24+channel*(.42+.18*n)+wear.g*.17,0.,1.);
  float exposed=smoothstep(.56,.73,sheet.b*.57+grit*.43);
  float seam=1.-smoothstep(.21,.61,sheet.a);
- float rust=smoothstep(.605,.75,erosion)*wear_strength;
- vec3 base=mix(vec3(.082,.109,.129),vec3(.18,.065,.027),rust);
- base*=.24+erosion*.96;
- base=mix(base,vec3(.023,.022,.037),wear.g*.8);
+ float rust=smoothstep(.52,.78,erosion)*wear_strength*groove*.46;
+ vec3 base=mix(vec3(.082,.109,.129),vec3(.135,.083,.061),rust);
+ if(has_albedo)base=texture(floor_albedo,p*.125).rgb;
+ base*=.69+erosion*.42;
+ base=mix(base,vec3(.023,.022,.037),wear.g*.19);
  base=mix(base,vec3(.61,.287,.043),wear.r*.83);
  vec2 ripple=(sheet.rg-.5)*.28+(grit-.5)*vec2(.11,.21);
  vec3 lights;
@@ -32,7 +39,7 @@ void fragment(){
   vec3 tint=forge?vec3(1.,.37,.077):vec3(.05,.65,.95);
   if(sector==0){
    tint=vec3(1.,.24,.03);
-   base=mix(base,vec3(.34,.078,.012),.42*rust);
+   base=mix(base,vec3(.19,.099,.063),.23*rust);
   }else if(sector==1){
    tint=vec3(.1,.8,1.);
    vec2 tile=abs(fract(p*.7)-.5);
@@ -77,11 +84,11 @@ void fragment(){
  base+=vec3(.52,.24,.038)*paint*smoothstep(.32,.66,grit);
  base+=vec3(.09,.24,.29)*ring*grit;
  if(abs(dist-.94)<.19)base*=.14+.6*step(.72,fract((p.x+p.y)*4.));
- vec3 neon=mix(vec3(.01,.42,.8),vec3(.96,.014,.16),smoothstep(-4.,4.,p.x));
+ vec3 neon=mix(vec3(.01,.42,.8),vec3(.34,.086,.14),smoothstep(-4.,4.,p.x));
  // Match the signed block indices used by the storefront generator.
  vec2 center=(a-local)*sign(p);
  float shop=mod(trunc(center.x/4.)+trunc(center.y/7.),3.);
- vec3 tint=shop<.5?vec3(.01,.63,.88):(shop<1.5?vec3(1.,.029,.19):vec3(1.,.48,.046));
+ vec3 tint=shop<.5?vec3(.047,.48,.64):(shop<1.5?vec3(.54,.114,.16):vec3(1.,.48,.046));
  neon=mix(neon,tint,1.-smoothstep(48.,54.,a.x));
  float streak=abs(fract((local.x+.59*grit+.21*n)/2.1)-.5);
  float tread=abs(abs(a.y-1.92)-.69);
@@ -109,9 +116,16 @@ void fragment(){
  AO=ao;
  ROUGHNESS=mix(clamp(wear.b+.19*rust-.2*lip,.28,.89),.05,wet);
  METALLIC=mix(.45+.29*lip-.31*rust,.8,wet);
- NORMAL_MAP=vec3(sheet.rg,1.);
+ if(has_orm){
+  vec3 orm=texture(floor_orm,p*.125).rgb;
+  AO*=orm.r;
+  METALLIC=mix(orm.b,.8,wet);
+  ROUGHNESS=mix(orm.g,.05,wet);
+ }
+ if(has_roughness)ROUGHNESS=mix(texture(floor_roughness,p*.125).r,.05,wet);
+ NORMAL_MAP=has_normal?texture(floor_normal,p*.125).rgb:vec3(sheet.rg,1.);
  NORMAL_MAP_DEPTH=.84-.66*wet;
- EMISSION=wear.a*vec3(.027,.63,.82)+ao*lights*(.039+grit*(.107+wet*.41))*reflection_strength;
+ EMISSION=wear.a*vec3(.027,.63,.82)+ao*lights*(.036+.18*wet+.029*grit)*reflection_strength;
  if(room<0 && a.x>51.){
   vec3 biome=p.x<0.?vec3(.24,.065,.018):vec3(.012,.14,.104);
   float roadway=abs(length(vec2(max(a.x-97.,0.),a.y))-mix(1.92,4.7,smoothstep(44.,59.,a.x)));
@@ -132,5 +146,5 @@ void fragment(){
  vec2 border=SCREEN_UV*2.-1.;
  float vignette=1.-.26*smoothstep(.48,1.85,dot(border,border));
  ALBEDO*=vignette;
- EMISSION*=vignette;
+ EMISSION=min(EMISSION,vec3(.78))*vignette;
 }

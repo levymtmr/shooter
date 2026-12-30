@@ -117,7 +117,7 @@ func branch(w,side,grid):
  return points
 
 func build(w):
- rng.seed=w.gear.world_seed ^ (w.dungeon.expedition*31+w.wave*7919+w.dungeon.index)
+ rng.seed=w.layout.seed_for(w)
  centers.clear()
  modern=legacy_wave!=w.wave
  tiles.clear()

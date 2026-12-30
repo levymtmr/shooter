@@ -5,6 +5,7 @@ uniform sampler2D service : repeat_enable, filter_linear_mipmap;
 uniform sampler2D plates : repeat_enable, filter_linear_mipmap;
 uniform float wear_strength : hint_range(0.0,1.0)=.65;
 uniform int sector = -1;
+#include "res://floor_maps.gdshaderinc"
 uniform bool deck=false;
 uniform bool shop=false;
 uniform sampler2DArray irradiance : filter_linear_mipmap, repeat_disable;
@@ -55,20 +56,38 @@ void fragment(){
   float edge_ao=dot(mask,1.-smoothstep(vec4(.24),vec4(1.24),gap));
   float box_ao=1.-smoothstep(.02,.69,length(max(abs(q)-vec2(1.),vec2(0.))));
   shade=clamp(1.-edge_ao*.62-cargo*box_ao*.73,.16,1.);
-  vec4 wear=texture(service,local_pos.xz*.125+.5);
-  float wet=smoothstep(.54,.62,dirt*.7+n*.3);
-  ALBEDO=mix(ALBEDO,vec3(.51,.235,.019),wear.r*.8)*(1.-.44*wear.g-.36*wet);
+  vec2 floor_uv=(MODEL_MATRIX[3].xz+q)*.125;
+  vec4 wear=texture(service,floor_uv);
+  if(has_albedo)ALBEDO=texture(floor_albedo,floor_uv).rgb*shade;
+  if(has_normal)NORMAL_MAP=texture(floor_normal,floor_uv).rgb;
+  float wet=.12+.48*clamp(edge_ao,0.,1.)+.14*(1.-cavity);
+  ALBEDO=mix(ALBEDO,vec3(.51,.235,.019),wear.r*.8)*(1.-.11*wear.g-.26*wet);
   METALLIC=mix(METALLIC,.8,wet);
   ROUGHNESS=mix(wear.b,.05,wet);
+  if(has_orm){
+   vec3 packed_map=texture(floor_orm,floor_uv).rgb;
+   AO*=packed_map.r;
+   ROUGHNESS=mix(packed_map.g,.05,wet);
+   METALLIC=mix(packed_map.b,.8,wet);
+  }
+  if(has_roughness)ROUGHNESS=mix(texture(floor_roughness,floor_uv).r,.05,wet);
   led=max(led,wear.a*.68);
   lamp=mix(lamp,sector==0?vec3(1.,.3,.04):vec3(.01,.76,1.),wear.a);
   AO*=shade;
   ALBEDO*=shade;
  }
- EMISSION=lamp*led*1.13+vec3(.035,.064,.075)*edge*(1.-led)*shade;
+ float rose=smoothstep(.35,.79,lamp.r-lamp.g)*smoothstep(.04,.23,lamp.b);
+ lamp=mix(lamp,vec3(.52,.128,.14),rose*.68);
+ float core=.54+.32*cavity;
+ // Diffuse reflections must not turn lit metal into a white disk.
+ METALLIC*=1.-led;
+ ROUGHNESS=mix(ROUGHNESS,.72,led);
+ EMISSION=lamp*led*core+vec3(.035,.064,.075)*edge*(1.-led)*shade;
  if(shop){
   vec2 uv=(MODEL_MATRIX*vec4(local_pos,1.)).xz/vec2(248.,112.)+.5;
   vec3 bounce=texture(irradiance,vec3(uv,0.)).rgb;
-  EMISSION+=bounce*(.043+ALBEDO*1.6)*cavity*(1.-led);
+  bounce.g+=.077*bounce.r;
+  EMISSION+=bounce*(.032+ALBEDO*1.25)*cavity*(1.-led);
  }
+ EMISSION=min(EMISSION,vec3(1.04));
 }

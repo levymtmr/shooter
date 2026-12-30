@@ -39,7 +39,7 @@ var focus=Vector2.ZERO
 var actors=[]
 var pools={}
 var ordnance=preload("res://ordnance.gd").new()
-var impacts=preload("res://impacts.gd").new()
+var impacts=preload("res://vfx_pool.gd").new()
 const Motion=preload("res://motion.gd")
 var ending=""
 var finish_time=0.
@@ -69,7 +69,8 @@ var speed=6.
 var high=false
 var mixer=preload("res://mixer.gd").new()
 var eco=false
-var lighting=preload("res://lighting.gd").new()
+var layout=preload("res://layout_builder.gd").new()
+var lighting=preload("res://env_controller.gd").new()
 var clock=0.
 var check=0.
 var cd=[0.,0.,0.,0.,0.,0.]
@@ -141,25 +142,7 @@ func _ready():
  forge.release_builder()
  gear.apply(self)
  hp=gear.growth.life()
- var scorch=ordnance.burn_texture()
- var projectiles={"shot":ordnance.bullet(true),"ray":ordnance.bullet(false)}
- for k in ["shot","ray","mark"]:
-  pools[k]=[]
-  for i in {"shot":64,"ray":32,"mark":80}[k]:
-   var n
-   if k=="mark":
-    n=Decal.new()
-    n.texture_albedo=scorch
-    n.normal_fade=.64
-    n.distance_fade_enabled=true
-    n.distance_fade_begin=36.
-   else:
-    n=MeshInstance3D.new()
-    n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    n.mesh=projectiles[k]
-   add_child(n)
-   n.visible=false
-   pools[k].append({n=n,p=Vector2.ZERO,v=Vector2.ZERO,life=0.})
+ impacts.prewarm(self,pools,kit)
  add_child(hud)
  hud.draw.connect(paint)
  get_viewport().scaling_3d_scale=.75
@@ -226,6 +209,7 @@ func spawn():
  skyline.lift=0.
  for e in readout.events:e.life=0.
  levels.select_room(self)
+ impacts.zone(dungeon.index>=0)
  loot.reset(self)
  ending=""
  impacts.clear()
@@ -272,9 +256,6 @@ func fx(k,p,v,life,dims,h):
  e.life=life
  if k=="mark":
   e.n.size=Vector3(dims.x,.32,dims.z)
-  # Keep the number of overlapping projectors bounded on Mobile.
-  group[-9].life=0.
-  group[-9].n.hide()
  else:e.n.scale=dims
  if k=="shot" and !v.is_zero_approx():
   var width=dims.x*3.25
@@ -366,6 +347,7 @@ func _physics_process(dt):
  if state!="play":return
  readout.tick(dt)
  impacts.tick(dt)
+ impacts.contacts(self,dt)
  ordnance.tick(self,dt)
  arsenal.tick(self,dt)
  for body in actors:

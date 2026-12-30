@@ -23,69 +23,10 @@ func setup(w,kit,start):
  for j in range(start,w.get_child_count()):city_nodes.append(w.get_child(j))
  city_walls=w.walls
  city_grid=w.streets
- for i in 5:
-  w.walls=[]
-  var color=[kit.GOLD,kit.ICE,kit.GOLD,kit.ICE,Color("95ff45")][i]
-  for side in [-1,1]:
-   kit.part(side*17,.7,0,1,1.4,24,kit.STEEL)
-   kit.part(side*16.55,1.45,0,.16,.11,24,color)
-   kit.part(0,.66,side*12,35,1.32,1,kit.BLACK)
-   kit.part(0,1.37,side*11.6,35,.07,.14,color)
-   for j in range(-8,9):
-    kit.part(j*2,.02,side*10.6,1.33,.02,.13,color)
-    kit.part(j*2,.88,side*12,1.85,.66,1.1,kit.STEEL)
-  w.levels.build(w,kit,i,color)
-  industrial(kit,color)
-  var node=kit.finish(w,"room"+str(i))
-  node.hide()
-  var grid=AStarGrid2D.new()
-  grid.region=Rect2i(-25,-11,51,23)
-  grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-  grid.update()
-  for x in range(-25,26):
-   for y in range(-11,12):
-    for wall in w.walls:
-     if wall[3].has_point(Vector2(x,y)):grid.set_point_solid(Vector2i(x,y))
-  rooms.append({node=node,walls=w.walls,grid=grid})
- w.walls=city_walls
+ w.layout.rooms(w,kit)
  preload("res://industrial.gd").install(w,kit)
  atmosphere(w,kit)
  w.levels.setup(w,kit)
-
-func cover(w,k,p,d,tall,c):
- w.obstacle(p,d,tall)
- var h=2.35 if tall else .93
- k.part(p.x,h/2,p.y,d.x,h,d.y,k.STEEL,k.BEVEL)
- k.part(p.x,.048,p.y,d.x+.26,.09,d.y+.24,Color("060911"),k.BEVEL)
- if !tall and d.y>d.x:
-  k.trim_case(p.x,p.y,d.x,h,d.y,c)
-  return
- k.part(p.x,h,p.y,d.x*.97,.09,d.y*.97,k.BLACK)
- if tall:
-  for s in [-1,1]:
-   k.part(p.x+s*d.x*.46,h*.5,p.y,d.x*.16,h+.12,d.y*.97,k.BLACK)
-   k.part(p.x,h*.5,p.y+s*d.y*.5,d.x*.77,h*.84,.09,k.BLACK)
-   for j in 3:
-    k.part(p.x+s*d.x*.542,h*.5,p.y+(j-1)*.42,.12,2.,.18,k.EDGE if j==1 else Color("8b5941"),1)
-   for j in 8:
-    k.part(p.x,.48+j*.17,p.y+s*(d.y*.5+.08),d.x*.68,.078,.13,k.STEEL)
-   k.part(p.x,1.99,p.y+s*(d.y*.5+.08),d.x*.58,.074,.07,c)
-  k.part(p.x,.18,p.y,d.x+.17,.32,d.y+.17,k.BLACK)
-  k.part(p.x,h+.12,p.y,1.65,.18,1.65,k.EDGE,1)
-  k.part(p.x,h+.24,p.y,1.22,.1,1.22,c,1)
-  k.part(p.x,h+.33,p.y,.87,.12,.87,k.BLACK,1)
- else:
-  for j in range(-2,3):
-   var x=p.x+j*d.x*.189
-   k.part(x,h+.062,p.y,d.x*.174,.09,.88,k.STEEL)
-   k.part(x,h+.121,p.y,d.x*.129,.055,.55,k.BLACK)
-   k.part(x,h+.157,p.y,d.x*.104,.053,.31,c)
-   for side in [-1,1]:
-    k.part(x,.45,p.y+.51*side,d.x*.17,.69,.068,k.BLACK)
-    k.part(x,.49,p.y+.55*side,d.x*.136,.46,.042,Color("4a535b"))
-    k.part(x,.41,p.y+.58*side,d.x*.093,.073,.037,k.BLACK)
-    k.part(x,.81,p.y+.56*side,d.x*.124,.054,.036,k.EDGE)
-    k.part(x,h+.123,p.y+.354*side,d.x*.08,.043,.052,k.EDGE)
 
 func switch(w,id):
  wings.legacy_wave=-1
@@ -377,36 +318,6 @@ func industrial(k,c):
  for side in [-1,1]:
   k.part(0,-4.,side*12.,35.,8.,1.,k.BLACK)
   k.part(side*17.,-4.,0.,1.,8.,24.,k.BLACK)
-  for tier in 3:
-   var y=-3.-tier*4.
-   k.part(0,y,side*(14+tier),52,.46,.46,k.STEEL,1,1)
-   k.part(side*(19+tier),y,0,.5,.5,42,k.STEEL,1,2)
-   for j in range(-4,5):
-    k.part(j*5,y+.23,side*(14+tier),1.8,.09,.11,c)
-  for j in range(-6,7):
-   var z=side*(19+abs(j)%3*2)
-   var h=-1.-abs(j*7)%9
-   k.part(j*4,h-8,z,3.7,16,4,k.BLACK)
-   for level in 4:
-    k.part(j*4,h-level*1.6,z-side*2.02,2.94,.23,.16,c if (j+level)%3 else k.STEEL)
-   k.part(j*4,h+.05,z,2.4,.16,2.1,k.STEEL)
-   for s in [-1,1]:
-    k.part(j*4+s*.71,h+.21,z,1,.22,1.7,k.BLACK)
-    k.part(j*4+s*.71,h+.35,z,.66,.11,1.2,c if (j+s)%4==0 else k.STEEL)
-   k.part(j*4+1.45,h+1.21,z,.08,2.75,.08,k.EDGE)
-   k.part(j*4+1.45,h+2.63,z,.12,.13,.12,k.PINK)
-   k.part(j*5,-11,side*27,4.35,9,6,k.BLACK)
-   for l in 4:k.part(j*5,-7-l*1.3,side*24,3.42,.28,.12,k.ICE if j%2 else k.PINK)
-  for j in range(-3,4):
-   k.part(side*23,-8,j*5,4,13,4.5,k.BLACK)
-   k.part(side*23,-1.45,j*5,2.8,.1,3.,k.STEEL)
-   k.part(side*21.,-3,j*5,.18,.21,3.7,c)
-  for j in range(-4,5):
-   k.part(j*4,1.1,side*12,.34,2.2,.93,k.BLACK)
-   k.part(j*4,2.22,side*12,.24,.1,.74,c)
-  for j in range(-18,19):
-   k.part(j*.92,3.5+.005*j*j,side*12.7,.96,.067,.065,k.BLACK)
-   k.part(side*17.9,3.2+.004*j*j,j*.69,.074,.075,.72,k.BLACK)
   k.part(6*side,.31,0,.88,.62,.88,k.BLACK,1)
   k.part(6*side,.65,0,.76,.08,.76,k.STEEL,1)
   k.part(6*side,.7,0,.53,.09,.53,k.BLACK,1)

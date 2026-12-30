@@ -1,4 +1,13 @@
 extends RefCounted
+var library=preload("res://material_library.gd").new()
+# Ambient, fog, end distance, saturation, glow, warm shoulder of LUT.
+const ZONES=[
+ ["District 07",Color("8498bf"),Color("26384e"),57.,.83,.76,.054],
+ ["Factory",Color("8794b2"),Color("343b48"),51.,.84,.74,.073],
+ ["Lab",Color("7498ba"),Color("1d3c4c"),53.,.79,.68,.041],
+ ["Sewer",Color("768d9d"),Color("20393a"),50.,.74,.66,.048]]
+var curves=[]
+var zone=-1
 var sun=DirectionalLight3D.new()
 var env=Environment.new()
 var steam
@@ -7,7 +16,7 @@ var room_floor
 var baked=LightmapGI.new()
 var surface_map
 var plates=preload("res://plates.png")
-var floor_mat=ShaderMaterial.new()
+var floor_mat
 
 func setup(world):
  var noise=FastNoiseLite.new()
@@ -39,29 +48,21 @@ func setup(world):
  env.ambient_light_energy=.72
  env.fog_enabled=true
  env.fog_mode=Environment.FOG_MODE_DEPTH
- env.fog_depth_begin=25.
- env.fog_depth_end=69.
- env.fog_density=.68
- env.fog_light_color=Color("29445a")
  env.fog_depth_curve=1.65
  env.tonemap_mode=Environment.TONE_MAPPER_ACES
  env.adjustment_enabled=true
- env.adjustment_saturation=.88
- env.tonemap_exposure=1.07
  env.adjustment_contrast=1.075
- env.adjustment_color_correction=grade()
- env.glow_intensity=.94
- env.glow_strength=.76
- env.glow_hdr_threshold=.9
+ for preset in ZONES:curves.append(grade(preset[6]))
+ apply_zone(-1)
+ env.glow_strength=.63
+ env.glow_hdr_threshold=1.12
+ env.glow_hdr_luminance_cap=2.25
  env.glow_hdr_scale=1.7
  for level in 7:env.set_glow_level(level,1. if level==2 else 0.)
  var atmosphere=WorldEnvironment.new()
  atmosphere.environment=env
  world.add_child(atmosphere)
- floor_mat.shader=preload("res://wet.gdshader")
- floor_mat.set_shader_parameter("grain",surface_map)
- floor_mat.set_shader_parameter("plates",plates)
- floor_mat.set_shader_parameter("service",preload("res://service.png"))
+ floor_mat=library.floor_surface(surface_map,plates)
  city_floor=preload("res://pavement.gd").new()
  city_floor.material_override=floor_mat
  world.add_child(city_floor)
@@ -84,7 +85,20 @@ func quality(eco):
  sun.shadow_enabled=!eco
  env.glow_enabled=!eco
 
-func grade():
+func apply_zone(kind):
+ zone=kind+1
+ var preset=ZONES[zone]
+ env.ambient_light_color=preset[1]
+ env.fog_light_color=preset[2]
+ env.fog_depth_begin=25. if zone==0 else 26.
+ env.fog_depth_end=preset[3]
+ env.fog_density=.76 if zone==0 else .94
+ env.adjustment_saturation=preset[4]
+ env.glow_intensity=preset[5]
+ env.adjustment_color_correction=curves[zone]
+ env.tonemap_exposure=1.01 if zone==0 else 1.04
+
+func grade(warmth):
  var lut=ImageTexture3D.new()
  var slices:Array[Image]=[]
  for z in 16:
@@ -93,7 +107,7 @@ func grade():
    for x in 16:
     var rgb=Vector3(x,y,z)/15.
     var luma=rgb.dot(Vector3(.213,.715,.072))
-    var tone=Vector3(-.019,.009,.024).lerp(Vector3(.071,.022,-.039),luma)
+    var tone=Vector3(-.019,.009,.024).lerp(Vector3(warmth,.022,-.039),luma)
     rgb+=tone*4.*luma*(1.-luma)
     img.set_pixel(x,y,Color(rgb.x,rgb.y,rgb.z))
   slices.append(img)

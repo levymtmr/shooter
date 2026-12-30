@@ -1,6 +1,17 @@
 extends RefCounted
 # Compact active particles into a single dynamic draw, without per-hit nodes.
 const CAP=256
+const MAX_GPU_SPARKS=64
+const MAX_OMNI=1
+const MAX_DECALS=8
+const MAX_WET=2
+const MAX_MARKS=MAX_DECALS-MAX_WET-1
+const MAX_DROPS=33
+var damp=[]
+var foot
+var shadows=MultiMesh.new()
+var debug=ProjectSettings.get_setting("visual/debug_metrics",false)
+var elapsed=0.
 const HOT=Color(3.8,1.48,.18)
 const BLUE=Color(.12,2.9,3.6)
 var mesh=MultiMesh.new()
@@ -37,7 +48,7 @@ func setup(world):
  cloud.material_override=mat
  world.add_child(cloud)
  sparks.emitting=false
- sparks.amount=64
+ sparks.amount=MAX_GPU_SPARKS
  sparks.lifetime=.81
  sparks.fixed_fps=30
  sparks.local_coords=false
@@ -108,7 +119,7 @@ func flash(p,color,energy):
  if eco or energy< pulse:return
  lamp.position=p
  lamp.light_color=color
- lamp.light_energy=energy
+ lamp.light_energy=minf(energy,10.)
  lamp.show()
  pulse=energy
 
@@ -141,7 +152,7 @@ func blast(p,emp):
  age=0.
  radius=10. if emp else 6.
  ring.position=p+Vector3.UP*.15
- ring.material_override.albedo_color=Color("34ebff") if emp else Color("ff9734")
+ ring.material_override.albedo_color=Color("52b9cb") if emp else Color("e38c45")
  ring.visible=emp
  var col=BLUE if emp else HOT
  flash(p+Vector3.UP*1.7,ring.material_override.albedo_color,14.)
@@ -160,7 +171,7 @@ func tick(dt):
   jet.scale=Vector3.ONE*maxf(.04,flare_time/.064)
  if pulse>0.:
   pulse=maxf(0.,pulse-65.*dt)
-  lamp.light_energy=pulse
+  lamp.light_energy=minf(pulse,10.)
   lamp.visible=pulse>0. and !eco
  if age<.42:
   age+=dt
@@ -185,3 +196,91 @@ func tick(dt):
   mesh.set_instance_color(active,b.color*(.16+.84*f))
   active+=1
  mesh.visible_instance_count=active
+
+func prewarm(world,pools,kit):
+ var scorch=world.ordnance.burn_texture()
+ var projectiles={"shot":world.ordnance.bullet(true),"ray":world.ordnance.bullet(false)}
+ for k in ["shot","ray","mark"]:
+  pools[k]=[]
+  for i in {"shot":64,"ray":32,"mark":MAX_MARKS}[k]:
+   var n
+   if k=="mark":
+    n=Decal.new()
+    n.texture_albedo=scorch
+    n.normal_fade=.64
+    n.distance_fade_enabled=true
+    n.distance_fade_begin=36.
+   else:
+    n=MeshInstance3D.new()
+    n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    n.mesh=projectiles[k]
+   world.add_child(n)
+   n.visible=false
+   pools[k].append({n=n,p=Vector2.ZERO,v=Vector2.ZERO,life=0.})
+ # One projected contact for the player. Crowds and loot use soft receivers
+ # to avoid exhausting the Mobile limit on a single floor mesh.
+ var img=Image.create(64,64,false,Image.FORMAT_RGBA8)
+ for y in 64:
+  for x in 64:
+   var p=(Vector2(x,y)-Vector2(31.5,31.5))/32.
+   img.set_pixel(x,y,Color(.012,.018,.025,.63*(1.-smoothstep(.04,.94,p.length_squared()))))
+ img.generate_mipmaps()
+ foot=Decal.new()
+ foot.texture_albedo=ImageTexture.create_from_image(img)
+ foot.size=Vector3(1.53,.46,1.32)
+ foot.normal_fade=.78
+ world.actors[0].n.add_child(foot)
+ for y in 64:
+  for x in 64:
+   var p=(Vector2(x,y)-Vector2(31.5,31.5))/32.
+   var r=p.length()+.052*sin(p.angle()*5.)+.04*cos(p.angle()*9.)
+   img.set_pixel(x,y,Color(.048,.078,.103,.53*(1.-smoothstep(.49,.95,r))))
+ img.generate_mipmaps()
+ var albedo=ImageTexture.create_from_image(img)
+ img.fill(Color(1.,.055,.76))
+ img.generate_mipmaps()
+ var orm=ImageTexture.create_from_image(img)
+ for i in MAX_WET:
+  var patch=Decal.new()
+  patch.texture_albedo=albedo
+  patch.texture_orm=orm
+  patch.normal_fade=.8
+  patch.size=Vector3(2.7,.22,1.08)
+  world.add_child(patch)
+  damp.append(patch)
+ shadows.transform_format=MultiMesh.TRANSFORM_3D
+ shadows.mesh=kit.models.shadow
+ shadows.instance_count=MAX_DROPS
+ shadows.visible_instance_count=0
+ var batch=MultiMeshInstance3D.new()
+ batch.multimesh=shadows
+ batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ world.add_child(batch)
+
+func zone(inside):
+ shadows.visible_instance_count=0
+ for i in damp.size():
+  var side=i*2-1
+  damp[i].position=Vector3(side*6.12,.021,side*2.35) if inside else Vector3(side*10.,.021,side*3.22)
+  damp[i].rotation.y=PI*.5 if inside else 0.
+
+func contacts(world,dt):
+ var count=0
+ for d in world.loot.drops:
+  if d.id<0 or !d.n.visible:continue
+  var ground=world.floor_y(d.p)
+  var radius=.47-.12*clampf(d.n.position.y-ground,0.,1.)
+  shadows.set_instance_transform(count,Transform3D(Basis.from_scale(Vector3(radius,1.,radius)),world.xyz(d.p,ground+.051)))
+  count+=1
+ shadows.visible_instance_count=count
+ if !debug:return
+ elapsed+=dt
+ if elapsed<3.:return
+ elapsed=0.
+ var marks=0
+ for mark in world.pools.mark:
+  if mark.n.visible:marks+=1
+ print("Visual ",world.lighting.ZONES[world.lighting.zone][0]," fps=",Engine.get_frames_per_second(),
+  " draws=",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+  " omni=",int(lamp.visible),"/",MAX_OMNI," decals=",marks+damp.size()+int(foot.is_visible_in_tree()),"/",MAX_DECALS,
+  " particles=",mesh.visible_instance_count,"/",CAP," gpu_capacity=",sparks.amount," drops=",count)

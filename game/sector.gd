@@ -28,7 +28,9 @@ func machinery(k,t):
     k.part(0,.52+i*.49,0,1.68,.07,1.68,k.GOLD,1)
    k.part(0,2.,0,1.87,.16,1.87,k.BLACK,1)
    k.part(0,2.08,0,1.36,.06,1.36,k.GOLD,1)
-   k.part(0,2.12,0,.81,.02,.81,Color.WHITE,1)
+   k.part(0,2.13,0,1.07,.04,1.07,k.BLACK,1)
+   k.part(0,2.16,0,.61,.028,.61,Color("a14a25"),1)
+   for j in 4:k.part(0,2.187,j*.151-.226,.73,.041,.067,k.STEEL)
    for s in [-1,1]:
     k.part(.89*s,1.16,0,.24,2.29,.38,Color("b05222"))
     k.part(.89*s,1.98,0,.35,.35,.52,k.STEEL,1,2)
@@ -161,6 +163,9 @@ func setup(w,k):
  tinted=k.material.duplicate()
  deck=k.material.duplicate()
  deck.set_shader_parameter("deck",true)
+ var maps={}
+ w.lighting.library.add_floor_maps(maps)
+ for key in maps:deck.set_shader_parameter(key,maps[key])
  for t in 3:
   bulkhead(k,t)
   machinery(k,t)
@@ -197,6 +202,7 @@ func select_room(w,id):
  w.lighting.switch_floor(id>=0)
  kind=((w.wave-1)%5+int((w.wave-1)/5)+w.dungeon.index)%3 if id in [0,1] else -1
  if id>=2:kind=id-2
+ w.lighting.apply_zone(kind)
  w.lighting.floor_mat.set_shader_parameter("sector",kind)
  tinted.set_shader_parameter("sector",kind)
  deck.set_shader_parameter("sector",kind)
