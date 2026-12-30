@@ -85,6 +85,7 @@ func cover(w,k,p,d,tall,c):
     k.part(x,h+.123,p.y+.354*side,d.x*.08,.043,.052,k.EDGE)
 
 func switch(w,id):
+ wings.legacy_wave=-1
  if id>=0:
   expedition=Time.get_ticks_usec()
   arrival=w.actors[0].p
@@ -163,8 +164,9 @@ func paint(w):
  var scale=w.map_scale()
  w.map_frame()
  if wings.root.visible:
-  for pt in wings.centers:w.hud.draw_rect(Rect2(center+(pt-Vector2(7,7))*scale,Vector2(14,14)*scale),Color("153953"))
+  wings.paint(w,center,scale)
  for side in [-1,1]:
+  if !wings.known(Vector2(side*14,0)):continue
   w.hud.draw_rect(Rect2(center+Vector2(14.25*side-1.75,-11)*scale,Vector2(3.5,22)*scale),Color("226287b8"))
   for z in [-9.7,0.,9.7]:
    for t in 5:
@@ -172,11 +174,15 @@ func paint(w):
   w.hud.draw_rect(Rect2(center+Vector2(20.85*side-4.15,-6)*scale,Vector2(8.3,12)*scale),Color("226287b8"))
  for wall in w.walls:
   if wall[0].size.x==9.:continue
+  if wings.root.visible and wings.modern:
+   var midwall=wall[0].get_center()
+   if !wings.known(midwall) or (wall[1] and abs(midwall.x)>=26.):continue
   w.hud.draw_rect(Rect2(center+wall[0].position*scale,wall[0].size*scale),Color("476583de") if wall[1] else COLORS[index])
  for n in w.levels.hazards:
   if n.visible:w.hud.draw_arc(center+Vector2(n.position.x,n.position.z)*scale,1.15*scale,0,TAU,16,w.R,2.)
  for a in w.actors:
   if a.hp<=0 or a.role=="player":continue
+  if !wings.known(a.p):continue
   w.hud.draw_circle(center+a.p*scale,6 if a.role=="boss" else 3.6,w.R)
  if w.state=="map":return
  w.label(center+Vector2(0,90),w.levels.TITLES[w.levels.current],17,COLORS[index])

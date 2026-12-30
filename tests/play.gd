@@ -727,6 +727,16 @@ func run():
  g=a.gear
  var rooms25=a.wings.centers.duplicate()
  var walls25=a.walls.duplicate(true)
+ assert(a.wings.seen.is_empty() and !a.wings.known(a.loot.pos))
+ var vault26=a.wings.vaults[1]
+ var before26=g.credits
+ assert(!a.streets.get_id_path(Vector2i.ZERO,Vector2i(vault26.target)).is_empty())
+ a.wings.explore(a,vault26.panel)
+ assert(vault26.open and !vault26.taken)
+ a.wings.explore(a,vault26.target)
+ assert(vault26.taken and g.credits==before26+100)
+ var seen26=a.wings.seen.duplicate()
+ a.wings.explore(a,Vector2.ZERO)
  var money25=g.credits
  var item25=g.Relic.roll(0,2)
  g.pack.organize(g)
@@ -745,6 +755,9 @@ func run():
  assert(rooms25!=a.wings.centers)
  a.slot.load_run(a)
  assert(rooms25==a.wings.centers and walls25==a.walls)
+ assert(seen26==a.wings.seen and a.wings.vaults[1].taken and !a.wings.vaults[-1].open)
+ a.wings.explore(a,vault26.target)
+ assert(g.credits==money25)
  a.loot.tick(a,Vector2.ZERO,1.)
  assert(!g.owned.has(item25))
  a.loot.tick(a,Vector2(3,0),1.)

@@ -21,7 +21,7 @@ func save_run(w):
  var d=w.dungeon
  var data={schema=1,worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
   room=capture(d,ROOM),loot=capture(w.loot,LOOT),stage=w.city.stage,progress=w.city.progress,
-  expedition=w.dungeon.expedition,bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
+  survey=w.wings.snapshot(),expedition=w.dungeon.expedition,bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
  for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
  for t in w.arsenal.tanks:data.tanks.append(t.hp)
  for drop in w.loot.drops:data.drops.append([drop.id,drop.p,drop.manual,drop.locked])
@@ -66,7 +66,10 @@ func load_run(w):
   if data.stage[i]==1:vendor.position=w.xyz(w.city.ROUTES[i][1])
  w.dungeon.expedition=data.get("expedition",0)
  w.wave=data.player.wave
+ var survey=data.get("survey",{})
+ w.wings.legacy_wave=survey.get("legacy",w.wave)
  w.spawn()
+ w.wings.restore(survey)
  apply(w,data.player,PLAYER)
  apply(d,data.room,ROOM)
  apply(w.loot,data.loot,LOOT)

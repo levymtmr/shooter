@@ -456,6 +456,7 @@ func _physics_process(dt):
     if ray.life<=0.:ray.n.hide()
   return
  loot.tick(self,p,dt)
+ wings.explore(self,p)
  dungeon.elapsed+=dt
  if !loot.cleared:levels.tick(self,p)
  dungeon.scenery(self)
@@ -729,6 +730,7 @@ func paint():
   return
  for enemy in actors:
   if enemy.hp<=0 or enemy==actors[0]:continue
+  if !wings.known(enemy.p) and enemy.p.distance_to(actors[0].p)>12.:continue
   readout.bar(self,enemy)
   var point=cam.unproject_position(at(enemy.p,.8))
   var safe=mid-Vector2(54,88)

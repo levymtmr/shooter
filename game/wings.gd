@@ -24,8 +24,8 @@ func setup(w,k):
  w.add_child(root)
  # Recessed service deck, visible in gaps between chambers.
  for side in [-1,1]:
-  k.part(side*56,-7.,0,60,.5,74,k.BLACK)
-  for i in 12:
+  k.part(side*72,-7.,0,92,.5,94,k.BLACK)
+  for i in 18:
    var x=side*(28+i*5)
    k.part(x,-6.5,0,1.1,.7,74,k.STEEL)
    for j in 12:
@@ -60,6 +60,7 @@ func setup(w,k):
    k.part(0,h+.2,0,1.45,.39,1.45,k.EDGE,1)
    k.part(0,h+.4,0,1.16,.05,1.16,k.ICE,1)
   batch(k,"tower" if tall else "case",72)
+ modules(w,k)
 
 func place(w,key,p,angle=0.):
  var mm=batches[key]
@@ -90,6 +91,7 @@ func branch(w,side,grid):
   cells[a]|=1<<dir
   cells[next]=1<<((dir+2)%4)
   frontier.append(next)
+ if modern:return carve(w,cells,side)
  var points=[]
  for cell in cells:
   var p=Vector2(side*19+cell.x*14,cell.y*14)
@@ -116,17 +118,26 @@ func branch(w,side,grid):
 func build(w):
  rng.seed=w.gear.world_seed ^ (w.dungeon.expedition*31+w.wave*7919+w.dungeon.index)
  centers.clear()
+ modern=legacy_wave!=w.wave
+ tiles.clear()
+ painted=-1
+ seen.clear()
+ side_seen.clear()
+ vaults.clear()
+ last_cell=Vector2i(999,999)
+ for n in doors+prizes:n.hide()
  for mm in batches.values():mm.visible_instance_count=0
- w.limit=Vector2(68,21)
+ w.limit=Vector2(106,34) if modern else Vector2(68,21)
  w.walls=w.walls.duplicate()
  var grid=AStarGrid2D.new()
- grid.region=Rect2i(-68,-21,137,43)
+ grid.region=Rect2i(Vector2i(-w.limit),Vector2i(w.limit)*2+Vector2i.ONE)
  grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
  grid.update()
  grid.fill_solid_region(grid.region,true)
  grid.fill_solid_region(Rect2i(-25,-11,51,23),false)
  var west=branch(w,-1,grid)
  var east=branch(w,1,grid)
+ if modern:finish_tiles(w,grid)
  for wall in w.walls:
   var r=wall[3]
   var box=Rect2i(Vector2i(r.position.ceil()),Vector2i(r.end.floor()-r.position.ceil())+Vector2i.ONE)
@@ -136,3 +147,231 @@ func build(w):
  for i in 5:
   spawns.append(west[-1-i])
   spawns.append(east[-1-i])
+
+# Four-metre modules. A six-module pitch leaves space between room silhouettes.
+var chart=Image.create(852,276,false,Image.FORMAT_RGBA8)
+var chart_texture=ImageTexture.create_from_image(chart)
+var painted=-1
+var tiles={}
+var seen={}
+var vaults={}
+var last_cell=Vector2i(999,999)
+var legacy_wave=-1
+var modern=false
+var doors=[]
+var prizes=[]
+var side_seen={}
+const SHAPES=[
+ ["..#..","..#..","#####","..#..","..#.."],
+ [".....",".###.","..#..","..#..","..#.."],
+ [".....",".##..",".##..",".####","....."],
+ [".....","#####","#####",".....","....."],
+ ["..#..",".###.","#####",".###.","..#.."],
+ [".....",".###.",".###.",".###.","....."],
+ [".....","##.##","#####","##.##","....."]
+]
+
+func modules(w,k):
+ k.part(0,-1.,0,4,1.96,4,k.BLACK)
+ for x in [-1,1]:
+  for z in [-1,1]:k.part(x,-.04,z,1.97,.08,1.97,k.STEEL)
+ batch(k,"slab",512)
+ k.part(0,-.5,0,4,.93,4,k.BLACK)
+ for j in 10:k.part(0,-.06,j*.4-1.8,3.85,.12,.34,k.STEEL)
+ for s in [-1,1]:k.part(1.68*s,.01,0,.1,.02,3.85,k.GOLD)
+ batch(k,"bridge",256)
+ k.part(0,.78,0,4,1.56,.5,k.BLACK)
+ for j in 4:
+  k.part(j-1.5,.79,0,.94,1.34,.58,k.STEEL)
+  k.part(j-1.5,1.24,0,.72,.08,.61,k.ICE)
+ k.part(0,1.56,0,4,.08,.62,k.EDGE)
+ batch(k,"rim",1000)
+ for side in [-1,1]:
+  var door=MeshInstance3D.new()
+  if side==-1:
+   k.part(0,.78,0,4,1.56,.5,k.BLACK)
+   for j in 4:
+    k.part(j-1.5,.79,0,.94,1.34,.58,k.STEEL)
+    k.part(j-1.5,1.24,0,.72,.08,.61,k.ICE if j!=1 else k.GOLD)
+   k.part(0,1.56,0,4,.08,.62,k.EDGE)
+  door.mesh=k.bake("vault_panel")
+  root.add_child(door)
+  doors.append(door)
+  var prize=MeshInstance3D.new()
+  prize.mesh=batches.case.mesh
+  root.add_child(prize)
+  prizes.append(prize)
+  # Keep the vault invisible from the overhead camera until its panel opens.
+  for key in ["slab","rim","bridge"]:
+   var name=key+str(side)
+   var node=MultiMeshInstance3D.new()
+   var mm=MultiMesh.new()
+   mm.transform_format=MultiMesh.TRANSFORM_3D
+   mm.mesh=batches[key].mesh
+   mm.instance_count=32
+   mm.visible_instance_count=0
+   node.multimesh=mm
+   node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   root.add_child(node)
+   batches[name]=mm
+
+func mark(cell,kind,side=0):
+ tiles[cell]=[kind,side]
+
+func carve(w,cells,side):
+ var points=[]
+ var extreme=Vector2i.ZERO
+ var offset=rng.randi_range(0,SHAPES.size()-1)
+ for cell in cells:
+  var c=Vector2i(side*3,0)+cell*6
+  if abs(c.x)>abs(extreme.x):extreme=c
+  var shape=SHAPES[(offset+points.size())%SHAPES.size()]
+  var rot=rng.randi_range(0,3)
+  var p=Vector2(c)*4
+  points.append(p)
+  centers.append(p)
+  var cover=[]
+  for y in 5:
+   for x in 5:
+    if shape[y][x]!="#":continue
+    var q=c+DIR[rot]*(x-2)+DIR[(rot+1)%4]*(y-2)
+    mark(q,"slab")
+    if q.x!=c.x and q.y!=c.y:cover.append(q)
+  if !cover.is_empty():
+   var at=Vector2(cover[rng.randi_range(0,cover.size()-1)])*4
+   var tall=rng.randf()<.4
+   place(w,"tower" if tall else "case",at)
+   w.obstacle(at,Vector2(2.06,2.06),tall)
+  for i in 4:
+   var adj=cell+DIR[i]
+   if cells.has(adj) and i>=2:continue
+   if cells[cell]&(1<<i) or (cells.has(adj) and rng.randf()<.22):
+    for j in range(1,6 if cells.has(adj) else 3):
+     var step=c+DIR[i]*j
+     if !tiles.has(step):mark(step,"bridge")
+ var out=Vector2i(side,0)
+ for j in [1,2]:
+  if !tiles.has(extreme+out*j):mark(extreme+out*j,"bridge")
+ var entry=extreme+out*3
+ mark(entry,"bridge",side)
+ for x in [4,5]:
+  for y in range(-1,2):mark(extreme+out*x+Vector2i(0,y),"slab",side)
+ var slot=0 if side<0 else 1
+ var panel=Vector2(entry)*4-Vector2(out)*2
+ var target=Vector2(extreme+out*5)*4
+ doors[slot].position=w.xyz(panel,2.)
+ doors[slot].rotation.y=PI*.5
+ prizes[slot].position=w.xyz(target,2.)
+ vaults[side]={panel=panel,target=target,slot=slot,open=false,taken=false,counts={}}
+ return points
+
+func finish_tiles(w,grid):
+ # Merge parallel runs for collision and pathfinding. Rendering stays instanced.
+ for q in tiles:
+  var t=tiles[q]
+  var suffix="" if !t[1] else str(t[1])
+  var p=Vector2(q)*4
+  grid.fill_solid_region(Rect2i(q*4-Vector2i(2,2),Vector2i(5,5)),false)
+  place(w,t[0]+suffix,p,PI*.5 if tiles.has(q+Vector2i.RIGHT) else 0.)
+  for i in 4:
+   var d=DIR[i]
+   if !boundary(q,d):continue
+   place(w,"rim"+suffix,p+Vector2(d)*2,PI*.5 if i%2==0 else 0.)
+   var axis=DIR[(i+1)%4]
+   if boundary(q-axis,d):continue
+   var n=1
+   while boundary(q+axis*n,d):n+=1
+   var mid=p+Vector2(d)*2+Vector2(axis)*(n-1)*2
+   w.obstacle(mid,Vector2(.62,n*4) if i%2==0 else Vector2(n*4,.62),true)
+ for side in vaults:
+  var v=vaults[side]
+  for key in ["slab","rim","bridge"]:
+   var name=key+str(side)
+   v.counts[name]=batches[name].visible_instance_count
+  sync(v)
+ explore(w,Vector2.ZERO)
+
+func boundary(q,d):
+ if !tiles.has(q) or tiles.has(q+d):return false
+ return !(q.y==0 and abs(q.x)==7 and abs(q.x+d.x)==6)
+
+func sync(v):
+ doors[v.slot].visible=!v.open
+ prizes[v.slot].visible=v.open and !v.taken
+ for key in v.counts:batches[key].visible_instance_count=v.counts[key] if v.open else 0
+
+func explore(w,p):
+ if !root.visible or !modern:return
+ for v in vaults.values():
+  if !v.open and p.distance_to(v.panel)<2.3:
+   v.open=true
+   sync(v)
+   last_cell=Vector2i(999,999)
+   w.mixer.cue("cash",-14.,.8)
+  if v.open and !v.taken and p.distance_to(v.target)<1.8:
+   v.taken=true
+   sync(v)
+   w.gear.earn(100)
+   w.loot.notice="ÁREA SECRETA  +100 CR"
+   w.loot.time=2.
+   w.mixer.cue("cash",-12.,1.2)
+ var cell=Vector2i((p/4.).round())
+ if cell==last_cell:return
+ last_cell=cell
+ if abs(p.x)>=6:side_seen[signi(cell.x)]=true
+ if abs(p.x)<20:return
+ if abs(cell.x)<7:cell=Vector2i(signi(cell.x)*7,0)
+ var frontier={cell:true}
+ var visited={}
+ for depth in 4:
+  var next={}
+  for q in frontier:
+   if visited.has(q) or !tiles.has(q):continue
+   var side=tiles[q][1]
+   if side and !vaults[side].open:continue
+   visited[q]=true
+   seen[q]=true
+   for d in DIR:next[q+d]=true
+  frontier=next
+
+func known(p):
+ if !root.visible or !modern or abs(p.x)<12.:return true
+ if abs(p.x)<26.:return side_seen.has(signi(p.x))
+ return seen.has(Vector2i((p/4.).round()))
+
+func paint(w,center,scale):
+ if !modern:
+  for pt in centers:w.hud.draw_rect(Rect2(center+(pt-Vector2(7,7))*scale,Vector2(14,14)*scale),Color("153953"))
+  return
+ if painted!=seen.size():
+  painted=seen.size()
+  chart.fill(Color.TRANSPARENT)
+  for q in seen:
+   var a=Vector2i(426,138)+q*16
+   var t=tiles[q]
+   var col=Color("895b22") if t[1] else (Color("347280") if t[0]=="bridge" else Color("19485c"))
+   chart.fill_rect(Rect2i(a-Vector2i(8,8),Vector2i(16,16)),col)
+   for d in DIR:
+    if boundary(q,d):
+     var half=Vector2i(1,8) if d.x else Vector2i(8,1)
+     chart.fill_rect(Rect2i(a+d*7-half,half*2),Color("74c6d6"))
+  chart_texture.update(chart)
+ var extent=Vector2(106.5,34.5)*scale
+ w.hud.draw_texture_rect(chart_texture,Rect2(center-extent,extent*2),false)
+ for v in vaults.values():
+  if v.open and !v.taken and known(v.target):w.hud.draw_circle(center+v.target*scale,4.,w.Y)
+
+func snapshot():
+ var flags={}
+ for side in vaults:flags[side]=[vaults[side].open,vaults[side].taken]
+ return {seen=seen,sides=side_seen,flags=flags,legacy=legacy_wave}
+
+func restore(data):
+ if !root.visible or !modern or data.is_empty():return
+ seen=data.seen
+ side_seen=data.sides
+ for side in data.flags:
+  var v=vaults[side]
+  v.open=data.flags[side][0]
+  v.taken=data.flags[side][1]
+  sync(v)

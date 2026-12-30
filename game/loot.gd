@@ -159,8 +159,8 @@ func paint(w):
   w.glass.panel(hud,w.gear.shop(w))
   w.label(w.gear.shop(w).get_center(),"AVANÇAR  ›" if confirm<=0 else "DEIXAR SAQUE?",19,Color.WHITE)
  for d in drops:
-  if d.id>=0:hud.draw_circle(w.map_center+d.p*w.map_scale(),4.,w.gear.color(d.id))
- if !opened and w.dungeon.index>=0:
+  if d.id>=0 and w.wings.known(d.p):hud.draw_circle(w.map_center+d.p*w.map_scale(),4.,w.gear.color(d.id))
+ if !opened and w.dungeon.index>=0 and w.wings.known(pos):
   var marker=w.map_center+pos*w.map_scale()
   hud.draw_rect(Rect2(marker-Vector2(5,5),Vector2(10,10)),w.Y)
   if w.state=="map":return
