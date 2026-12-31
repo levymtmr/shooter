@@ -13,7 +13,7 @@ var k:
 func _init(kit):
  ref=weakref(kit)
 
-func contour(rows,col,origin=Vector3.ZERO,rot=Basis.IDENTITY,segments=20):
+func contour(rows,col,origin=Vector3.ZERO,rot=Basis.IDENTITY,segments=20,profile=1.):
  var surface=k.batch
  var tag=Vector2(k.joint,0)
  var c=col.srgb_to_linear()
@@ -23,8 +23,13 @@ func contour(rows,col,origin=Vector3.ZERO,rot=Basis.IDENTITY,segments=20):
   var band=PackedVector3Array()
   for i in segments:
    var a=TAU*i/segments
-   var v=origin+rot*Vector3(row[3]+cos(a)*row[1],row[0],sin(a)*row[2])
-   if head:v=Vector3(.088,1.568,0)+(v-Vector3(.088,1.568,0))*Vector3(.827,.86,.775)
+   var x=cos(a)
+   var z=sin(a)
+   if profile!=1.:
+    x=signf(x)*pow(absf(x),profile)
+    z=signf(z)*pow(absf(z),profile)
+   var v=origin+rot*Vector3(row[3]+x*row[1],row[0],z*row[2])
+   if head:v=Vector3(.088,1.568,0)+(v-Vector3(.088,1.568,0))*Vector3(.741,.762,.696)
    band.append(v)
   data.append(band)
  for j in rows.size()-1:
@@ -45,9 +50,10 @@ func contour(rows,col,origin=Vector3.ZERO,rot=Basis.IDENTITY,segments=20):
 
 func pad(p,size,col,rot=Basis.IDENTITY,segments=12):
  var rows=[]
- for f in [[-.5,.04],[-.43,.68],[-.21,.96],[.13,1.],[.34,.88],[.46,.58],[.5,.04]]:
+ # Chamfered plate with a recessed lip and a broad flat face.
+ for f in [[-.5,.015],[-.495,.79],[-.43,.96],[-.33,1.],[.27,.97],[.453,.84],[.49,.69],[.5,.018]]:
   rows.append([size.y*f[0],size.x*.5*f[1],size.z*.5*f[1],0.])
- contour(rows,col,p,rot,segments)
+ contour(rows,col,p,rot,segments,.56)
 
 func sleeve(a,b,r1,r2,col):
  var axis=(b-a).normalized()
@@ -64,8 +70,8 @@ func helmet(shell,led,extra):
   rows.append([r[0]*f,r[1]*f,r[2]*f,r[3]])
  contour(rows,shell,center,Basis.IDENTITY,28)
  var nose=.265 if extra else .242
- pad(Vector3(nose,1.742,0),Vector3(.192,.189,.414)*f,VISOR,Basis(Vector3.BACK,-.13),24)
- pad(Vector3(nose+.046,1.77,0),Vector3(.125,.018,.32)*f,led,Basis.IDENTITY,22)
+ pad(Vector3(nose,1.742,0),Vector3(.192,.135,.414)*f,VISOR,Basis(Vector3.BACK,-.13),24)
+ pad(Vector3(nose+.046,1.77,0),Vector3(.125,.011,.32)*f,led,Basis.IDENTITY,22)
  pad(Vector3(nose+.009,1.661,0),Vector3(.181,.142,.226)*f,RUBBER)
  for s in [-1,1]:
   var z=s*(.215 if extra else .201)
@@ -89,7 +95,7 @@ func arm(s,shell,led):
  var elbow=Vector3(.203 if s<0 else .046,1.092,s*.438)
  var hand=hand_pos(s)
  k.joint=1 if s<0 else 2
- sleeve(shoulder,elbow,.138,.115,CLOTH)
+ contour([[0.,.115,.102,0.],[.071,.137,.127,0.],[.137,.129,.117,.008],[.168,.141,.128,.006],[.183,.12,.114,0.],[.236,.124,.112,.009],[.286,.099,.095,0.],[.317,.113,.107,0.]],CLOTH,shoulder,Basis(Quaternion(Vector3.UP,(elbow-shoulder).normalized())),14)
  pad(elbow,Vector3(.25,.21,.261),RUBBER)
  sleeve(elbow,hand,.116,.079,PLATE)
  for j in 3:
@@ -98,9 +104,9 @@ func arm(s,shell,led):
  pad(hand,Vector3(.202,.187,.16),CLOTH)
  k.joint=0
  var tilt=Basis(Vector3.RIGHT,s*.35)
- pad(shoulder,Vector3(.39,.295,.32),RUBBER,tilt)
- pad(shoulder+Vector3(-.017,.049,.017*s),Vector3(.391,.262,.323),PLATE,tilt,18)
- pad(shoulder+Vector3(-.02,.102,.04*s),Vector3(.319,.179,.294),shell,tilt)
+ pad(shoulder,Vector3(.34,.258,.29),RUBBER,tilt)
+ pad(shoulder+Vector3(-.017,.049,.017*s),Vector3(.343,.225,.283),PLATE,tilt,18)
+ pad(shoulder+Vector3(-.02,.102,.04*s),Vector3(.305,.132,.265),shell,tilt)
  for j in 3:
   k.part(-.081+j*.063,1.565,.41*s,.031,.028,.084,COPPER if j==1 else RUBBER)
  pad(Vector3(.01,1.43,.524*s),Vector3(.102,.039,.034),led)
@@ -132,8 +138,12 @@ func body(kind,shell,led):
 
 func leg():
  contour([[.112,.084,.082,-.026],[.24,.11,.102,-.03],[.36,.133,.113,-.005],[.5,.126,.119,.061],[.622,.158,.131,.025],[.734,.159,.15,-.02],[.843,.15,.136,-.03],[.915,.072,.073,-.033]],CLOTH,Vector3.ZERO,Basis.IDENTITY,16)
- for j in 4:
-  pad(Vector3(-.017,.623+j*.052,0),Vector3(.327,.087,.303),CLOTH,Basis(Vector3.BACK,.16 if j%2 else -.21))
+ # Tailored trouser folds and a side seam, tapering under the cargo pocket.
+ for j in 3:
+  contour([[-.029,.133,.12,0.],[-.006,.169,.144,.004],[.006,.166,.142,.008],[.017,.142,.126,0.]],CLOTH,Vector3(.006,.585+j*.061,0),Basis(Vector3.BACK,.24 if j%2 else -.18),14)
+ for s in [-1,1]:
+  sleeve(Vector3(-.084,.548,.106*s),Vector3(-.094,.83,.124*s),.012,.016,RUBBER)
+  for j in 3:k.part(.175,.442+j*.044,.108*s,.065,.01,.018,RIM)
  for side in [-1,1]:
   k.part(-.037,.716,side*.147,.158,.173,.039,Color("445053"))
   k.part(-.037,.765,side*.17,.159,.044,.023,CLOTH)
@@ -146,12 +156,16 @@ func leg():
 
 func boot(shell,led,extra):
  var scale=1.09 if extra else 1.
- pad(Vector3(.061,.091,0),Vector3(.485,.117,.26)*scale,RUBBER)
- pad(Vector3(.068,.165,0),Vector3(.443,.167,.256)*scale,shell)
+ pad(Vector3(.061,.091,0),Vector3(.416,.09,.244)*scale,RUBBER)
+ pad(Vector3(.068,.165,0),Vector3(.396,.152,.25)*scale,shell)
  pad(Vector3(-.04,.221,0),Vector3(.255,.26,.247)*scale,shell)
- pad(Vector3(.212,.18,0),Vector3(.202,.127,.253)*scale,PLATE)
- if extra:pad(Vector3(.331,.18,0),Vector3(.025,.029,.163),led)
- for j in 3:k.part(.075+j*.038,.256-j*.008,0,.016,.023,.152,PLATE)
+ contour([[-.047,.07,.106,0.],[-.035,.086,.118,0.],[.004,.083,.115,-.004],[.033,.064,.093,-.019],[.042,.002,.002,-.029]],PLATE,Vector3(.188,.161,0)*scale,Basis.IDENTITY,16,.77)
+ for j in 6:
+  k.part(-.11+j*.067,.042,0,.049,.024,.218,RUBBER)
+ if extra:pad(Vector3(.29,.161,0),Vector3(.025,.029,.163),led)
+ for j in 3:
+  for s in [-1,1]:
+   sleeve(Vector3(.04+j*.035,.259-j*.011,.071*s),Vector3(.086+j*.035,.24-j*.011,-.071*s),.009,.008,RIM)
 
 func attachment(slot,side,shell,led):
  match slot:
@@ -215,7 +229,7 @@ func civilian(style,pigment):
   pad(Vector3(.042,1.665,0),Vector3(.431,.226,.426),coat)
   pad(Vector3(.11,1.621,0),Vector3(.503,.056,.44),RUBBER)
  for side in [-1,1]:
-  pad(Vector3(.222,1.511,.083*side),Vector3(.056,.072,.138),[k.PINK,k.ICE,k.GOLD][style])
+  pad(Vector3(.222,1.511,.083*side),Vector3(.056,.017,.111),[k.PINK,k.ICE,k.GOLD][style])
   sleeve(Vector3(-.276,1.227,side*.169),Vector3(-.276,.848,side*.169),.074,.065,PLATE)
   sleeve(Vector3(-.276,1.19,side*.169),Vector3(-.276,1.147,side*.169),.078,.078,k.GOLD)
   k.joint=3
@@ -230,10 +244,16 @@ func civilian(style,pigment):
   k.part(.19,.812,s*.125,.023,.041,.154,PLATE)
   k.part(.207,.799,s*.125,.013,.017,.038,COPPER)
   for j in 3:k.part(-.039,1.116+j*.052,.395*s,.103,.017,.019,RIM if j==1 else RUBBER)
- pad(Vector3(.06,1.488,0),Vector3(.315,.405,.32),Color("855742"))
- pad(Vector3(.013,1.578,0),Vector3(.369,.293,.358),CLOTH if style else coat)
- pad(Vector3(.17,1.515,0),Vector3(.134,.105,.329),VISOR)
- pad(Vector3(.166,1.417,0),Vector3(.157,.124,.247),RUBBER)
+ var skin=[Color("995f47"),Color("b97959"),Color("77463a")][style]
+ contour([[1.337,.062,.077,.089],[1.357,.102,.092,.097],[1.414,.148,.128,.058],[1.473,.164,.148,.054],[1.51,.146,.148,.048],[1.56,.159,.148,.053],[1.631,.147,.137,.035],[1.69,.076,.085,.037]],skin)
+ for s in [-1,1]:
+  pad(Vector3(.04,1.471,.151*s),Vector3(.067,.099,.034),skin)
+  sleeve(Vector3(.178,1.411,.072*s),Vector3(.047,1.479,.158*s),.013,.019,RUBBER)
+ contour([[1.428,.023,.045,.212],[1.451,.043,.041,.214],[1.514,.013,.021,.206]],skin)
+ pad(Vector3(.197,1.389,0),Vector3(.046,.011,.094),skin.darkened(.56))
+ contour([[1.532,.192,.169,0.],[1.605,.189,.174,-.01],[1.672,.161,.155,-.026],[1.719,.079,.088,-.021],[1.728,.005,.005,0.]],CLOTH if style else coat)
+ pad(Vector3(.17,1.515,0),Vector3(.13,.059,.322),VISOR)
+ if style==0:pad(Vector3(.166,1.417,0),Vector3(.157,.124,.247),RUBBER)
  pad(Vector3(-.033,1.33,0),Vector3(.47,.187,.465),CLOTH)
  for s in [-1,1]:
   var e=Vector3(-.055,1.01,s*.344)

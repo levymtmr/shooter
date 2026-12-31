@@ -448,6 +448,7 @@ func citizen(parent,style):
   var coat=[Color("9358d6"),Color("24ba9b"),Color("e3b741")][style]
   pilot.civilian(style,coat)
  var walker=finish(parent,key)
+ walker.scale=Vector3(.74,1.,.69)
  for side in [-1,1]:
   var part="shoe0" if side<0 else "shoe1"
   if !models.has(part):part="shoe"
@@ -460,7 +461,8 @@ func citizen(parent,style):
   joint=0
   var leg=finish(walker,part)
   leg.material_override=suit
-  leg.position=Vector3(0,.61,side*.14)
+  leg.position=Vector3(0,.748,side*.14)
+  leg.scale.y=1.225
   leg.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  if models.has("shadow"):
   var shade=finish(walker,"shadow")

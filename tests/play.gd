@@ -772,6 +772,13 @@ func run():
  for tick24 in 20:a._physics_process(1./60.)
  assert(player24.n.scale==Vector3.ONE and player24.motion.raised>.9)
  assert(player24.motion.layers[0].size()==3)
+ # The fitting view and in-world rig must keep the same proportions on respawn.
+ for part36 in player24.parts.slice(0,3):
+  assert(part36.scale.is_equal_approx(a.fitting.copies[part36].scale))
+ for npc36 in a.city.people:
+  var shoe36=npc36.get_child(0)
+  assert(absf(shoe36.position.y-.61*shoe36.scale.y)<.005)
+  assert(npc36.scale.z<.8)
  a.dungeon.switch(a,0)
  g=a.gear
  for theme28 in 3:

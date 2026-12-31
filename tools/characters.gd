@@ -72,6 +72,7 @@ func fit(a,b,p):
 func bind_mesh(key,mesh,side=-1,fixed=false):
  var arrays=mesh.surface_get_arrays(0)
  var points=arrays[Mesh.ARRAY_VERTEX]
+ var colors=arrays[Mesh.ARRAY_COLOR]
  var tags=arrays[Mesh.ARRAY_TEX_UV2]
  var bones=PackedInt32Array()
  var weights=PackedFloat32Array()
@@ -83,6 +84,14 @@ func bind_mesh(key,mesh,side=-1,fixed=false):
  var civilian=driver.civilian
  for i in points.size():
   var v=points[i]
+  if civilian and side<0:
+   # Raise the trouser waist, keep the shoulders and the hood anchored.
+   v.y+=.127*(1.-smoothstep(.63,1.275,v.y))
+   var neck=smoothstep(1.335,1.45,v.y)
+   v.z*=1.-.19*neck
+   v.x=lerpf(v.x,.04+(v.x-.04)*.84,neck)
+   v.y-=maxf(0.,v.y-1.365)*.18
+   points[i]=v
   var mark=roundi(tags[i].x)
   var a=0
   var b=0
@@ -114,7 +123,10 @@ func bind_mesh(key,mesh,side=-1,fixed=false):
   weights[4*i]=1.-t
   weights[4*i+1]=t
   # Rest-space UVs stay attached to the fabric during skinning.
-  uv[i]=Vector2(0.,4.)+Vector2(v.x+.73*v.z,v.y-.44*v.z)*1.53
+  var c=colors[i]
+  var textile=c.v<.07 or (civilian and v.y<1.34 and c.a<.1 and c.v<.45)
+  uv[i]=Vector2(0.,12. if textile else 4.)+Vector2(v.x+.73*v.z,v.y-.44*v.z)*.93
+ arrays[Mesh.ARRAY_VERTEX]=points
  arrays[Mesh.ARRAY_BONES]=bones
  arrays[Mesh.ARRAY_WEIGHTS]=weights
  arrays[Mesh.ARRAY_TEX_UV2]=uv
@@ -177,9 +189,10 @@ func pedestrian(style):
   k.joint=3
   var a=Vector3(.011,1.27,.274*s)
   var b=Vector3(-.055,1.01,.344*s)
-  for j in 5:
-   var q=a.lerp(b,.17+.152*j)
-   p.pad(q,Vector3(.223,.081,.215),coat,Basis(Vector3.BACK,.14*(j%2)),10)
+  for j in 3:
+   var q=a.lerp(b,.23+.26*j)
+   p.contour([[-.04,.085,.087,0.],[-.011,.119,.112,.004],[.005,.117,.11,.005],[.03,.097,.093,0.]],coat,q,Basis(Vector3.BACK,.24 if j%2 else -.18),12)
+  p.sleeve(a+Vector3(.082,0,.063*s),b+Vector3(.078,0,.056*s),.012,.009,STITCH)
   p.sleeve(Vector3(.087,.84,.309*s),Vector3(.109,.791,.303*s),.093,.082,INK)
   k.joint=0
   for j in 4:k.part(.178,1.096+j*.051,.157*s,.024,.022,.019,STITCH)

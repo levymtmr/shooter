@@ -44,7 +44,8 @@ func setup(w):
   var part=actor.parts[i]
   clone_branch(part,model)
   copies[part].transform=Transform3D.IDENTITY
-  if i:copies[part].position=Vector3(.066 if i==1 else -.066,0.,-.158 if i==1 else .158)
+  if i:copies[part].position=Vector3(.066 if i==1 else -.066,0.,-.113 if i==1 else .113)
+ preload("res://motion.gd").fit([copies[actor.parts[0]],copies[actor.parts[1]],copies[actor.parts[2]]])
  if actor.parts[0].skin:
   var bones=preload("res://puppet.gd").new()
   model.add_child(bones)

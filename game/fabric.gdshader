@@ -4,6 +4,7 @@ uniform sampler2D cloth : source_color, repeat_disable, filter_linear_mipmap;
 uniform sampler2D relief : hint_normal, repeat_disable, filter_linear_mipmap;
 uniform sampler2D packed : repeat_disable, filter_linear_mipmap;
 varying vec2 pattern;
+varying float fabric;
 // UV2.x identifies vertices authored for a limb, including wearable layers.
 // The fitting room uses the same meshes with neutral instance parameters.
 instance uniform vec3 dye=vec3(1.);
@@ -21,6 +22,7 @@ void vertex(){
  vec3 pos=VERTEX;
  // Weighted surfaces store rest coordinates above the legacy joint tags.
  bool bound=UV2.y>1.;
+ fabric=step(9.,UV2.y);
  pattern=bound?UV2:vec2(pos.x+.73*pos.z,pos.y-.44*pos.z)*1.53;
  int joint=bound?0:int(UV2.x+.5);
  if(joint==1 || joint==2){
@@ -49,22 +51,25 @@ void fragment(){
  float peak=max(COLOR.r,max(COLOR.g,COLOR.b));
  float chroma=peak-min(COLOR.r,min(COLOR.g,COLOR.b));
  vec2 tile=vec2(step(.076,peak),step(.055,chroma));
+ tile=mix(tile,vec2(0.),fabric);
  vec2 uv=.5*tile+.012+fract(pattern)*.476;
  vec2 dx=dFdx(pattern)*.476;
  vec2 dy=dFdy(pattern)*.476;
  vec3 tex=textureGrad(cloth,uv,dx,dy).rgb;
  vec3 orm=textureGrad(packed,uv,dx,dy).rgb;
  NORMAL_MAP=textureGrad(relief,uv,dx,dy).rgb;
- NORMAL_MAP_DEPTH=.64;
+ NORMAL_MAP_DEPTH=.88;
  ALBEDO=COLOR.rgb*(.15+tex*1.17)+vec3(.006,.009,.014);
  ALBEDO*=mix(vec3(1.),dye,smoothstep(.025,.095,abs(COLOR.r-COLOR.b)));
  AO=orm.r;
- ROUGHNESS=clamp(orm.g,.23,.9);
- METALLIC=orm.b;
+ float lens=step(.5,COLOR.a);
+ ROUGHNESS=mix(clamp(.29+.69*orm.g,.5,.94),.34,lens);
+ SPECULAR=mix(.31,.12,fabric);
+ METALLIC=orm.b*.81;
  float wear=smoothstep(.69,.87,tex.r)*tile.x;
  ALBEDO=mix(ALBEDO,vec3(.34,.39,.42),wear*.68);
  float rim=pow(1.-clamp(dot(normalize(NORMAL),VIEW),0.,1.),3.);
  vec3 key=mat3(VIEW_MATRIX)*normalize(vec3(.70,.63,.34));
  float facing=.35+.65*max(0.,dot(NORMAL,key));
- EMISSION=min(vec3(1.03),COLOR.rgb*COLOR.a*.86+vec3(.105,.163,.21)*rim*facing);
+ EMISSION=min(vec3(1.03),COLOR.rgb*COLOR.a*.54+vec3(.045,.078,.11)*rim*facing);
 }

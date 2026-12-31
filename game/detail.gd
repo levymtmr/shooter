@@ -184,7 +184,7 @@ func soldier(k,i):
   else:
    p.sleeve(Vector3(-.146,1.76,.079*s),Vector3(-.372,2.023,.126*s),.038,.009,ALLOY)
    collar(k,Vector3(.257,1.765,.103*s),Vector3.RIGHT,.066,.109,GASKET)
-   collar(k,Vector3(.313,1.765,.103*s),Vector3.RIGHT,.043,.017,led)
+   collar(k,Vector3(.313,1.765,.103*s),Vector3.RIGHT,.02,.017,led)
  for j in 5:k.part(.313,1.622+j*.019,0,.033,.012,.09+j*.01,ALLOY if j%2 else GASKET)
 
 func boss(w,k,mode):
@@ -200,7 +200,9 @@ func boss(w,k,mode):
    collar(k,Vector3(.32,1.65,.142*s),Vector3.RIGHT,.105,.18,GASKET)
    collar(k,Vector3(.41,1.65,.142*s),Vector3.RIGHT,.067,.027,led)
  else:
-  for i in 5:p.pad(Vector3(.343,1.69,(i-2)*.054),Vector3(.079,.19,.035),BRONZE)
+  p.pad(Vector3(.323,1.777,0),Vector3(.103,.122,.406),GASKET)
+  p.pad(Vector3(.376,1.776,0),Vector3(.018,.017,.348),led)
+  for i in 5:p.pad(Vector3(.343,1.664,(i-2)*.05),Vector3(.079,.108,.029),BRONZE)
  p.head=false
  if mode!=2:
   for j in 3:
@@ -220,9 +222,9 @@ func boss(w,k,mode):
    p.pad(tip,Vector3(.69,.36,.42),MOSS,Basis.IDENTITY,24)
    p.pad(tip+Vector3(.07,-.21,0),Vector3(.56,.15,.32),ALLOY,Basis.IDENTITY,20)
    collar(k,tip+Vector3(.35,0,0),Vector3.RIGHT,.124,.13,GASKET)
-   collar(k,tip+Vector3(.42,0,0),Vector3.RIGHT,.083,.035,led)
+   collar(k,tip+Vector3(.42,0,0),Vector3.RIGHT,.047,.035,led)
    for z in [-1,1]:
-    collar(k,tip+Vector3(.17,.06,.185*z),Vector3.BACK,.073,.07,led)
+    collar(k,tip+Vector3(.17,.06,.185*z),Vector3.BACK,.05,.07,ALLOY)
     p.sleeve(tip+Vector3(-.15,.08,z*.11),tip+Vector3(-.43,.34,z*.28),.095,.009,BRONZE)
    w.encounter.rig.joint(w,k,mode,s,Vector3(-.38,1.13,.33*s))
   return
@@ -231,7 +233,7 @@ func boss(w,k,mode):
    for i in 5:
     var pt=Vector3(-.13,1.32+i*.13,.78*s)
     p.pad(pt,Vector3(.61,.095,.16),BRONZE,Basis(Vector3.BACK,.26),16)
-    collar(k,pt+Vector3(.29,.07,0),Vector3.RIGHT,.053,.061,k.GOLD,16)
+    collar(k,pt+Vector3(.29,.07,0),Vector3.RIGHT,.034,.061,k.GOLD if i==4 else GASKET,16)
    # Twin exhaust stacks and hydraulic shoulder yokes.
    var pos=Vector3(-.285,1.801,.512*s)
    collar(k,pos,Vector3.UP,.169,.752,BRONZE,40)
@@ -241,8 +243,9 @@ func boss(w,k,mode):
     p.pad(Vector3(-.021,1.606-j*.087,(.56+.033*j)*s),Vector3(.599,.24,.378),Color("923d2d") if j%2 else BRONZE,Basis(Vector3.RIGHT,s*.37),28)
    for j in 3:
     p.sleeve(Vector3(-.212+j*.105,1.697,.633*s),Vector3(-.25+j*.105,1.88,.727*s),.069,.031,ALLOY)
-   collar(k,Vector3(.313,1.732,s*.118),Vector3.RIGHT,.097,.115,GASKET)
-   collar(k,Vector3(.374,1.732,s*.118),Vector3.RIGHT,.048,.024,led)
+   # Shoulder pistons follow the yoke. The visor stays on the helmet.
+   p.sleeve(Vector3(.135,1.288,.646*s),Vector3(.23,1.553,.595*s),.047,.036,GASKET)
+   p.sleeve(Vector3(.226,1.548,.595*s),Vector3(.204,1.665,.533*s),.023,.021,ALLOY)
   else:
    for j in 12:
     var theta=(j+.5)*PI/12

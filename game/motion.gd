@@ -1,4 +1,12 @@
 extends RefCounted
+# Scale visual carriers only. Their children include gloves, weapons and armor.
+const FRAME=Vector3(.76,1.,.66)
+const LEG=Vector3(.78,1.,.71)
+const HIP=.113
+static func fit(parts,large=false):
+ parts[0].scale=Vector3(.81,1.,.743) if large else FRAME
+ for i in [1,2]:parts[i].scale=LEG
+
 var phase=0.
 var stride=Vector2.ZERO
 var kick=0.
@@ -93,12 +101,12 @@ func pose(a,delta,dt):
   var lift=maxf(0.,-cos(phase)*side)*weight
   var travel=stride*swing*(.276+.133*running)
   var step_height=lift*(.12+.143*running)
-  foot.position=Vector3(travel.x-side*(.051+.073*sight)*(1.-weight),step_height,side*((.21 if heavy else .157)+.061*duck)+travel.y*.68)
+  foot.position=Vector3(travel.x-side*(.051+.073*sight)*(1.-weight),step_height,side*((.156 if heavy else HIP)+.061*duck)+travel.y*.68)
   foot.rotation.z=-.33*lift*maxf(0.,stride.x)
   foot.rotation.y=-side*.092
   # Solve a two-link leg in the foot's frame, using the hip and ankle as endpoints.
   var ankle=Vector3(0,.152,0)
-  var top=foot.basis.transposed()*(hip+Vector3(0,.866,.157*side)-foot.position)
+  var top=foot.basis.inverse()*(hip+Vector3(0,.866,HIP*side)-foot.position)
   var axis=top-ankle
   var pole=Vector3(1,0,side*.18).slide(axis.normalized()).normalized()
   var knee=(ankle+top)*.5+pole*sqrt(maxf(.002,.135-axis.length_squared()*.25))

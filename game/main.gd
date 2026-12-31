@@ -243,6 +243,7 @@ func spawn():
   a.motion.breath=i*1.47
   if i==0:a.motion.bind(outfit)
   for part in a.parts:part.transform=Transform3D.IDENTITY
+  Motion.fit(a.parts,i==15)
   if i==15:
    a.parts[1].show()
    a.parts[2].show()

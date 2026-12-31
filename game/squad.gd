@@ -215,7 +215,7 @@ func collapse(w,a,dt):
  elif t==1:
   body.rotation=Vector3(0,TAU*u,1.43*u)
   body.position.y=.42*sin(PI*u)+.27*u
-  body.scale=Vector3.ONE*maxf(.02,1.-smoothstep(.34,.87,f))
+  body.scale=preload("res://motion.gd").FRAME*maxf(.02,1.-smoothstep(.34,.87,f))
   if f>.82:a.n.hide()
  else:
   body.rotation=Vector3(1.43*u,.21*sin(PI*u),-.31*u)
