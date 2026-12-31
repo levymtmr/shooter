@@ -39,7 +39,7 @@ func load_run(w):
   note="Nenhuma partida salva"
   return
  var data=cfg.get_value("run","snapshot",{})
- if data.get("schema",0)!=1 or data.actors.size()!=16 or data.zone not in [-1,0,1]:
+ if data.get("schema",0)!=1 or data.actors.size()!=16 or data.zone not in [-1,0,1,2]:
   note="Save incompatível"
   return
  var d=w.dungeon

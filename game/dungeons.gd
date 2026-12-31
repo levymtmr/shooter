@@ -1,8 +1,8 @@
 extends RefCounted
 const REACH={"smelter":8.,"warden":18.,"stalker":5.,"sniper":18.}
-const GATES=[Vector2(-66.5,0),Vector2(66.5,0)]
-const NAMES=["FUNDIÇÃO","NÚCLEO"]
-const COLORS=[Color("ffae42"),Color("56faff")]
+const GATES=[Vector2(-66.5,0),Vector2(66.5,0),preload("res://hive.gd").GATE]
+const NAMES=["FUNDIÇÃO","NÚCLEO","COLÔNIA 09"]
+const COLORS=[Color("ffae42"),Color("56faff"),Color("ffbd65")]
 const BOUNDS=Vector2(25,11)
 var index=-1
 var city_nodes=[]
@@ -38,6 +38,7 @@ func switch(w,id):
  else:
   w.power=base_power
   w.speed=base_speed
+ if index==2 and id<0 and arrival.distance_to(GATES[2])<2.4:arrival=GATES[2]+Vector2(0,2.6)
  index=id
  scenery(w)
  w.lighting.floor_mat.set_shader_parameter("room",id)
@@ -53,7 +54,7 @@ func switch(w,id):
  w.screen("play")
 
 func gate(p):
- for i in 2:
+ for i in GATES.size():
   if GATES[i].distance_to(p)<2.3:return i
  return -1
 
@@ -74,7 +75,7 @@ func configure(w,a,i):
  if i==15 and boss:
   a.role="boss"
   boss_hp=36+8*w.wave
-  boss_name=w.encounter.NAMES[w.encounter.kind]
+  boss_name="MATRIARCA" if index==2 else w.encounter.NAMES[w.encounter.kind]
   a.hp=boss_hp
   a.motion.spectral=w.encounter.kind==1
   a.n.scale=Vector3.ONE*[1.74,1.52,1.62][w.encounter.kind]
@@ -95,7 +96,7 @@ func back(mid):
 func paint(w):
  var mid=w.size*.5
  if index<0:
-  for i in 2:
+  for i in GATES.size():
    var center=w.map_center+GATES[i]*w.map_scale()
    w.hud.draw_rect(Rect2(center-Vector2(5,5),Vector2(10,10)),COLORS[i])
    if w.state=="map":w.label(center+Vector2(0,-22),NAMES[i],18,COLORS[i])
@@ -259,6 +260,15 @@ func decide(w,a,j,p):
  var reach=REACH.get(role,14.)
  if hiding or a.wait>0. or dist>reach:return
  if w.blocked(a.p,p,raised):return
+ if index==2 and role=="stalker":
+  if dist>2.65:return
+  a.wait=1.28
+  a.motion.fired(a)
+  w.impacts.burst(w.at(p,.67),Vector3.UP,9,Color("d8ed65"))
+  if w.cd[1]<w.times[1]-.19:
+   w.hp-=w.gear.incoming
+   w.actors[0].motion.push=unit*3.
+  return
  if !assault and role in ["left","right"] and dist>4.:return
  # Shared attack window, with small offsets inside each squad.
  var spread=0
@@ -303,7 +313,8 @@ func decide(w,a,j,p):
    if role=="warden":spread=1
  a.n.rotation.y=-unit.angle()
  a.motion.fired(a)
- w.impacts.muzzle(a.parts[3].to_global(Vector3(1.96,1.19,.35)),w.xyz(unit),false)
+ if index==2:w.impacts.burst(a.n.to_global(Vector3(.73,.82,0)),w.xyz(unit),7,Color("caff56"))
+ else:w.impacts.muzzle(a.parts[3].to_global(Vector3(1.96,1.19,.35)),w.xyz(unit),false)
  w.mixer.enemy(dist)
  for k in range(-spread,spread+1):
   var shot_dir=unit.rotated(k*(.095 if role=="warden" else .20))

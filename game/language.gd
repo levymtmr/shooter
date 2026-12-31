@@ -4,6 +4,7 @@ var cache={}
 var pattern=RegEx.new()
 # Longest phrases win, including compound item names. Keep numeric values intact.
 const EN={
+ "NINHO DA MATRIARCA":"MATRIARCH NEST","MATRIARCA":"MATRIARCH","COLÔNIA 09":"COLONY 09",
  "CISTERNA DA HIDRA":"HYDRA CISTERN","HIDRA":"HYDRA","BOMBARDEIO":"BARRAGE","CORTE LASER":"LASER CUT","MARÉ ÁCIDA":"ACID TIDE","FASE":"PHASE",
  "Punhos da Forja":"Forge Fists","Olho Espectral":"Spectral Eye","Passos da Hidra":"Hydra Treads",
  "FÁBRICA":"FACTORY","LAB. ABANDONADO":"ABANDONED LAB","ESGOTOS":"SEWERS",

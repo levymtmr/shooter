@@ -115,15 +115,18 @@ func setup(w,k):
   fired.append(false)
 
 func title(w):
+ if w.dungeon.index==2:return "NINHO DA MATRIARCA" if current==4 else "COLÔNIA 09"
  return w.sector.TITLES[w.sector.kind] if current in [0,1] else TITLES[current]
 
 func select_room(w):
  var d=w.dungeon
- current=d.index
+ current=1 if d.index==2 else d.index
  if current>=0 and w.wave%5==0:
   current=2+posmod(current+int(w.wave/5)-1,3)
   if w.encounter.saved_room in [2,3,4]:current=w.encounter.saved_room
+ if d.index==2 and w.wave%5==0:current=4
  w.encounter.saved_room=-1
+ w.encounter.brood=d.index==2
  w.encounter.reset(current)
  for j in d.rooms.size():d.rooms[j].node.visible=j==current
  for n in hazards:n.hide()
@@ -133,10 +136,13 @@ func select_room(w):
  w.wings.spawns.clear()
  w.layout.perimeter.visible=current>=0
  w.sector.select_room(w,current)
- if current<0:return
+ if current<0:
+  w.hive.select_room(w)
+  return
  w.limit=d.BOUNDS
  w.walls=d.rooms[current].walls
  w.streets=d.rooms[current].grid
+ w.hive.select_room(w)
  if current<2:
   w.wings.build(w)
   w.sector.layout(w)

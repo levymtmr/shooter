@@ -102,9 +102,9 @@ func cast_meshes(models):
   "walker2",
   "walker2_near",
  ]:
-  var path="res://art/actors/"+key+".res"
+  var path="res://art/actors/"+key+".glb"
   if !ResourceLoader.exists(path):return
-  var mesh=load(path)
-  if !(mesh is ArrayMesh):return
+  var mesh=scene_mesh(path)
+  if !mesh or !(mesh.surface_get_format(0)&Mesh.ARRAY_FORMAT_WEIGHTS):return
   meshes[key]=mesh
  models.merge(meshes)

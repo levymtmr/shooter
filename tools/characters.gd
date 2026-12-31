@@ -133,13 +133,32 @@ func bind_mesh(key,mesh,side=-1,fixed=false):
  var result=ArrayMesh.new()
  result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
  result.resource_name=key
- var error=ResourceSaver.save(result,OUT+key+".res",ResourceSaver.FLAG_COMPRESS)
- assert(error==OK)
+ load(ProjectSettings.globalize_path("res://../tools/glb_pack.gd")).write(result,OUT+key,preload("res://puppet.gd").new(civilian))
  total+=1
 
 func tailored(style):
  var p=k.pilot
  var accent=[k.ICE,k.PINK,k.GOLD,k.ICE,k.PINK,k.GOLD][style]
+ # Ribbed ballistic collar, offset closure, radio and woven tie-downs.
+ var field=[Color("695c46"),Color("505b51"),Color("483d34"),Color("4c5049"),Color("535864"),Color("614a39")][style]
+ for j in 3:
+  p.contour([[1.465+j*.033,.189,.222,.014],[1.492+j*.033,.206,.235,.019],[1.507+j*.033,.188,.222,.014]],field.darkened(j*.12),Vector3.ZERO,Basis.IDENTITY,18)
+ for s in [-1,1]:
+  var pivot=Basis(Vector3.BACK,.14)
+  for j in 3:
+   var z=(.047+j*.097)*s
+   p.contour([[-.121,.028,.031,.014],[-.098,.051,.047,.008],[.071,.059,.048,-.011],[.101,.04,.043,-.02],[.106,.001,.001,-.02]],field,Vector3(.301,1.143,z),pivot,10,.46)
+   k.part(.356,1.188,z,.019,.066,.088,field.lightened(.09),0,0,pivot)
+   k.part(.365,1.158,z,.023,.049,.024,INK)
+   k.part(.379,1.166,z,.009,.012,.027,NICKEL)
+  for j in 4:
+   k.part(-.441,1.071+j*.093,s*.114,.029,.048,.176,field)
+   k.part(-.458,1.071+j*.093,s*.16,.015,.052,.018,INK)
+  # Reinforced upper arm patch and insignia.
+  for j in 3:
+   k.part(.024,1.396+j*.029,.563*s,.134-j*.028,.015,.017,STITCH if j==0 else WEB,0,0,Basis(Vector3.BACK,.18))
+  k.part(.014,1.289,.558*s,.193,.103,.038,field)
+  for j in 4:k.part(-.056+j*.043,1.29,.579*s,.018,.052,.009,INK)
  # Close-fitting respirator, overlapping ceramic cheek guards and temple rail.
  p.head=true
  for s in [-1,1]:
@@ -183,6 +202,12 @@ func pedestrian(style):
  var p=k.pilot
  var coat=[Color("694f88"),Color("26706e"),Color("b2762e")][style]
  for s in [-1,1]:
+  # Jacket lapel, storm flap, placket and contrasting hem.
+  var edge=Vector3(.182,1.288,.151*s)
+  p.sleeve(edge,Vector3(.214,1.102,.02*s),.029,.015,coat.lightened(.15))
+  for j in 5:
+   k.part(.196,.846+j*.056,s*.038,.018,.027,.023,NICKEL if s>0 else WEB)
+  p.contour([[-.081,.042,.079,0.],[.043,.049,.088,0.],[.073,.04,.082,0.]],coat,Vector3(.168,.757,s*.137),Basis(Vector3.RIGHT,.09*s),12,.48)
   var tilt=Basis(Vector3.RIGHT,.21*s)
   for j in 3:
    p.pad(Vector3(-.048,1.272+j*.039,.19*s),Vector3(.396,.074,.121),coat if j!=1 else WEB,tilt)

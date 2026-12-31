@@ -29,7 +29,7 @@ func contour(rows,col,origin=Vector3.ZERO,rot=Basis.IDENTITY,segments=20,profile
     x=signf(x)*pow(absf(x),profile)
     z=signf(z)*pow(absf(z),profile)
    var v=origin+rot*Vector3(row[3]+x*row[1],row[0],z*row[2])
-   if head:v=Vector3(.088,1.568,0)+(v-Vector3(.088,1.568,0))*Vector3(.741,.762,.696)
+   if head:v=Vector3(.088,1.568,0)+(v-Vector3(.088,1.568,0))*Vector3(.709,.734,.678)
    band.append(v)
   data.append(band)
  for j in rows.size()-1:
@@ -105,8 +105,8 @@ func arm(s,shell,led):
  k.joint=0
  var tilt=Basis(Vector3.RIGHT,s*.35)
  pad(shoulder,Vector3(.34,.258,.29),RUBBER,tilt)
- pad(shoulder+Vector3(-.017,.049,.017*s),Vector3(.343,.225,.283),PLATE,tilt,18)
- pad(shoulder+Vector3(-.02,.102,.04*s),Vector3(.305,.132,.265),shell,tilt)
+ pad(shoulder+Vector3(-.017,.049,.017*s),Vector3(.329,.201,.251),PLATE,tilt,18)
+ pad(shoulder+Vector3(-.02,.102,.04*s),Vector3(.292,.108,.247),shell,tilt)
  for j in 3:
   k.part(-.081+j*.063,1.565,.41*s,.031,.028,.084,COPPER if j==1 else RUBBER)
  pad(Vector3(.01,1.43,.524*s),Vector3(.102,.039,.034),led)

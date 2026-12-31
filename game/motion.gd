@@ -1,10 +1,10 @@
 extends RefCounted
 # Scale visual carriers only. Their children include gloves, weapons and armor.
-const FRAME=Vector3(.76,1.,.66)
+const FRAME=Vector3(.73,1.,.612)
 const LEG=Vector3(.78,1.,.71)
 const HIP=.113
 static func fit(parts,large=false):
- parts[0].scale=Vector3(.81,1.,.743) if large else FRAME
+ parts[0].scale=Vector3(.78,1.,.688) if large else FRAME
  for i in [1,2]:parts[i].scale=LEG
 
 var phase=0.

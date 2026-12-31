@@ -6,6 +6,7 @@ uniform sampler2D plates : repeat_enable, filter_linear_mipmap;
 #include "res://floor_maps.gdshaderinc"
 uniform float reflection_strength : hint_range(0.,2.)=1.;
 uniform float wear_strength : hint_range(0.,1.)=.8;
+uniform bool hive=false;
 uniform int sector = -1;
 uniform int room = -1;
 void fragment(){
@@ -37,7 +38,13 @@ void fragment(){
   if(a.x>17.||a.y>12.)discard;
   bool forge=room==0;
   vec3 tint=forge?vec3(1.,.37,.077):vec3(.05,.65,.95);
-  if(sector==0){
+  if(hive){
+   tint=vec3(.99,.44,.058);
+   float resin=smoothstep(.48,.67,grit+.16*sin(p.x*1.83+sheet.g*4.1+p.y*.65));
+   base=mix(base*vec3(1.4,1.08,.76),vec3(.077,.048,.035),resin);
+   wet=max(wet,resin*.84);
+   base+=vec3(.17,.25,.03)*resin*smoothstep(.69,.75,erosion);
+  }else if(sector==0){
    tint=vec3(1.,.24,.03);
    base=mix(base,vec3(.19,.099,.063),.23*rust);
   }else if(sector==1){

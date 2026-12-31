@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D cloth : source_color, repeat_disable, filter_linear_mipmap;
 uniform sampler2D relief : hint_normal, repeat_disable, filter_linear_mipmap;
 uniform sampler2D packed : repeat_disable, filter_linear_mipmap;
+uniform sampler2D patina : repeat_enable, filter_linear_mipmap;
 varying vec2 pattern;
 varying float fabric;
 // UV2.x identifies vertices authored for a limb, including wearable layers.
@@ -61,12 +62,21 @@ void fragment(){
  NORMAL_MAP_DEPTH=.88;
  ALBEDO=COLOR.rgb*(.15+tex*1.17)+vec3(.006,.009,.014);
  ALBEDO*=mix(vec3(1.),dye,smoothstep(.025,.095,abs(COLOR.r-COLOR.b)));
+ // Break up large painted areas with brushed edges and faded field dyes.
+ float luma=dot(ALBEDO,vec3(.2126,.7152,.0722));
+ float enamel=(1.-COLOR.a)*smoothstep(.045,.25,chroma);
+ ALBEDO=mix(ALBEDO,luma*vec3(1.,.93,.81),.34*enamel);
  AO=orm.r;
  float lens=step(.5,COLOR.a);
  ROUGHNESS=mix(clamp(.29+.69*orm.g,.5,.94),.34,lens);
  SPECULAR=mix(.31,.12,fabric);
  METALLIC=orm.b*.81;
- float wear=smoothstep(.69,.87,tex.r)*tile.x;
+ vec3 weather=texture(patina,pattern*.83).rgb;
+ float field=mix(.62,1.29,weather.g);
+ ALBEDO*=mix(vec3(1.),vec3(field,field*.98,field*.91),fabric*.91);
+ ALBEDO*=.68+.6*weather.r;
+ float wear=max(smoothstep(.69,.87,tex.r),smoothstep(.69,.91,weather.r))*tile.x;
+ ROUGHNESS=clamp(ROUGHNESS+.27*(weather.r-.5),.32,.94);
  ALBEDO=mix(ALBEDO,vec3(.34,.39,.42),wear*.68);
  float rim=pow(1.-clamp(dot(normalize(NORMAL),VIEW),0.,1.),3.);
  vec3 key=mat3(VIEW_MATRIX)*normalize(vec3(.70,.63,.34));

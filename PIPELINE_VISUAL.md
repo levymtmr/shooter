@@ -70,3 +70,11 @@ Teste o mesmo save antes e depois, em modo normal e econômico. Confira a ida e 
 ### Comparação renderizada
 
 Com uma sessão gráfica Vulkan, execute `"$engine" --path game --resolution 1280x720 -s ../tests/visual.gd` após carregar `env.sh`. O teste usa um save temporário, grava as capturas em `.local/visual-*.png` e mede 120 quadros estáticos e 300 quadros com disparos, movimento e inimigos na onda 10. O log indica o percentil 95 do tempo de quadro em milissegundos e o pico de chamadas de desenho. Analise as amostras cronometradas separadamente dos instantes de gravação das imagens.
+
+## Personagens e Colônia 09 • 1.0.37
+
+O registro usa 37 arquivos em `game/art/actors/*.glb` no lugar dos antigos recursos de malha. Cada arquivo carrega uma superfície, 15 juntas e quatro pesos por vértice. A ordem das juntas segue `game/puppet.gd`. O jogo extrai o ArrayMesh da cena importada e vincula a pele ao esqueleto compartilhado do ator. A animação continua dirigida pelo jogo. Os pares `_near` preservam os índices de ossos. UV2 guarda a projeção da pose de repouso e identifica tecido. O shader combina o atlas PBR com `patina.png` (desgaste, camuflagem, quitina em RGB).
+
+A entrada em (0, -27) leva à zona 2. Ela usa a planta 1 para as alas procedurais e a planta 4 para as ondas de chefe. As defesas adicionais são registradas antes da geração do grafo de navegação. Os oito módulos em `game/art/hive/` incluem três criaturas e cinco conjuntos de cenário. Os grupos em UV2.x animam os dois tripés e as mandíbulas no shader de vértices. Cada inimigo usa uma única malha de criatura e reaproveita o nó de combate. A Matriarca usa até três alvos de ácido.
+
+Para reproduzir os modelos originais a partir da raiz com Godot 4.5.1, execute `python3 tools/patina.py`, importe o projeto, rode `godot --headless --path game -s ../tools/characters.gd` e `godot --headless --path game -s ../tools/brood.gd`, depois reimporte com `godot --headless --path game --editor --quit`. Mantenha a compressão de vértices e LOD automático desativados nos arquivos de importação do conjunto. O APK contém as cenas compiladas pelo importador do Godot.

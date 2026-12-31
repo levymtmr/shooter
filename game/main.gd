@@ -57,6 +57,7 @@ var forge=preload("res://forge.gd").new()
 var gear=preload("res://gear.gd").new()
 var readout=preload("res://readout.gd").new()
 var record=ConfigFile.new()
+var hive=preload("res://hive.gd").new()
 var lang=preload("res://language.gd").new()
 var slot=preload("res://slot.gd").new()
 var state="menu"
@@ -111,6 +112,7 @@ func _ready():
  city.setup(self,kit)
  skyline.setup(self,kit)
  frontier.build(self,kit)
+ hive.setup(self,kit)
  streets.region=Rect2i(-Vector2i(LIMIT),Vector2i(LIMIT)*2+Vector2i.ONE)
  streets.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
  streets.update()
@@ -134,6 +136,7 @@ func _ready():
  squad.setup(self,kit)
  sector.setup(self,kit)
  encounter.setup(self,kit)
+ hive.populate(self,kit)
  for actor in actors:
   actor.bones=preload("res://puppet.gd").new()
   actor.n.add_child(actor.bones)
@@ -251,6 +254,7 @@ func spawn():
   a.v=Vector2.ZERO
   a.goal=a.p
   dungeon.configure(self,a,i)
+  if i:hive.equip(self,a,i)
   a.max_hp=a.hp
   a.n.visible=a.hp>0
   a.n.position=at(a.p)
@@ -303,7 +307,12 @@ func slide(a,v):
 func move(a,v,dt):
  var old=a.p
  slide(a,v+a.motion.push*dt)
- if a.role!="player":a.motion.pose(a,a.p-old,dt)
+ if a.role!="player":
+  if dungeon.index==2:
+   a.motion.phase=fposmod(a.motion.phase+a.p.distance_to(old)*4.9,TAU)
+   a.motion.breath+=dt*2.4
+   a.motion.kick=maxf(0.,a.motion.kick-dt*6.)
+  else:a.motion.pose(a,a.p-old,dt)
  return a.p-old
 func hit(a,damage,source_point=null):
  if a.hp<=0:return
@@ -366,7 +375,8 @@ func _physics_process(dt):
   if body.motion.fall>=0. and body.n.visible:
    slide(body,body.motion.push*dt)
    body.motion.push=body.motion.push.move_toward(Vector2.ZERO,dt*18.)
-   if body.role=="boss":encounter.rig.death(self,body,dt)
+   if dungeon.index==2 and body.role!="player":hive.collapse(body,actors.find(body),dt)
+   elif body.role=="boss":encounter.rig.death(self,body,dt)
    elif body.role!="player":squad.collapse(self,body,dt)
    else:body.motion.collapse(body,dt)
  if ending!="":
@@ -471,6 +481,10 @@ func _physics_process(dt):
   a.wait-=dt
   a.stun=maxf(0.,a.stun-dt)
   if j%3==frame%3 and a.stun<=0.:dungeon.decide(self,a,j,p)
+  if dungeon.index==2:
+   move(a,a.v*dt if a.stun<=0. else Vector2.ZERO,dt)
+   hive.animate(a,j)
+   continue
   if j==15:encounter.rig.prepare(self,a,dt)
   else:squad.prepare(self,a,p)
   move(a,a.v*dt if a.stun<=0. else Vector2.ZERO,dt)

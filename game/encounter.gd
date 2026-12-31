@@ -4,6 +4,7 @@ const COLORS=[Color("ff802d"),Color("48eaff"),Color("95ff45")]
 const SKILLS=["BOMBARDEIO","CORTE LASER","MARÉ ÁCIDA"]
 const DURATIONS=[.28,.42,2.8]
 const STATE=["delay","warning","active","origin","angle","power","cycle"]
+var brood=false
 var kind=-1
 var delay=0.
 var warning=0.
@@ -121,17 +122,19 @@ func cast(w,p):
  draw(w)
 
 func center(i):
+ if brood and i:return origin+Vector2.from_angle(angle+(i-1)*PI)*4.35
  if kind!=0 or !i:return origin
  return origin+Vector2.from_angle(angle+(i-1)*PI)*3.7
 
 func radius():
+ if brood:return 1.7+.19*power
  return 1.92 if kind==0 else 2.1+power*.58
 
 func rotation(i):
  return angle+PI*.5*i+(.25*PI if i==2 else 0.)
 
 func count():
- return 1 if kind==2 else power
+ return 1 if kind==2 and !brood else power
 
 func draw(w):
  for i in count():

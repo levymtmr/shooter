@@ -927,6 +927,37 @@ func run():
    a.hit(unit30,1000)
    for death30 in 100:a.squad.collapse(a,unit30,1./60.)
    assert(!unit30.n.visible and unit30.parts[0].transform.is_finite())
+ a.dungeon.switch(a,-1)
+ var gate37=a.hive.GATE
+ assert(a.dungeon.gate(gate37)==2)
+ assert(a.streets.get_point_path(Vector2i.ZERO,Vector2i(gate37)).size()>1)
+ assert(a.frontier.traverse(a,gate37+Vector2(0,-.65),.016))
+ assert(a.dungeon.index==2 and a.levels.title(a)=="COLÔNIA 09")
+ assert(a.actors[1].role=="stalker" and a.actors[3].role=="warden")
+ assert(a.hive.swarm[0].visible and !a.actors[1].parts[0].visible)
+ assert(a.hive.swarm[0].mesh==a.hive.meshes.razor)
+ assert(a.hive.swarm[2].mesh==a.hive.meshes.spitter)
+ assert(a.streets.get_point_path(Vector2i.ZERO,Vector2i(a.wings.cache_point)).size()>0)
+ for wave37 in [1,5]:
+  a.wave=wave37
+  a.spawn()
+  for tick37 in 180:
+   a.hp=100
+   a._physics_process(1./60.)
+  a.slot.save_run(a)
+  a.slot.load_run(a)
+  assert(a.dungeon.index==2 and a.wave==wave37)
+ assert(a.dungeon.boss_name=="MATRIARCA" and a.hive.swarm[14].mesh==a.hive.meshes.matriarch)
+ a.actors[15].hp=1
+ a.encounter.cast(a,Vector2.ZERO)
+ assert(a.encounter.count()==3 and a.encounter.center(1)!=a.encounter.center(2))
+ a.hit(a.actors[15],99999)
+ for death37 in 74:a._physics_process(1./60.)
+ assert(!a.actors[15].n.visible)
+ a.dungeon.switch(a,-1)
+ assert(!a.hive.swarm[0].visible and !a.hive.ramparts[0].visible)
+ a.dungeon.switch(a,0)
+ assert(a.actors[1].parts[0].visible and !a.hive.swarm[0].visible)
  DirAccess.remove_absolute(ProjectSettings.globalize_path(a.slot.path(a)))
  DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
  a.screen("pause")

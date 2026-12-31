@@ -207,6 +207,7 @@ func select_room(w,id):
  w.lighting.switch_floor(id>=0)
  kind=((w.wave-1)%5+int((w.wave-1)/5)+w.dungeon.index)%3 if id in [0,1] else -1
  if id>=2:kind=id-2
+ if w.dungeon.index==2:kind=2
  w.lighting.apply_zone(kind)
  w.lighting.floor_mat.set_shader_parameter("sector",kind)
  var profile=["factory","lab","sewer"][kind] if kind>=0 else "district"

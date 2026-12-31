@@ -16,7 +16,7 @@ var shop_material
 var pilot
 func _init(lighting,use_assets=true):
  var lib=lighting.library
- suit=lib.shader("suit",preload("res://fabric.gdshader"),{"cloth":preload("res://art/pbr/actors/albedo.png"),"relief":preload("res://art/pbr/actors/normal.png"),"packed":preload("res://art/pbr/actors/orm.png")})
+ suit=lib.shader("suit",preload("res://fabric.gdshader"),{"patina":preload("res://art/pbr/actors/patina.png"),"cloth":preload("res://art/pbr/actors/albedo.png"),"relief":preload("res://art/pbr/actors/normal.png"),"packed":preload("res://art/pbr/actors/orm.png")})
  pilot=preload("res://operator.gd").new(self)
  var params={"surface_map":lighting.surface_map,"plates":lighting.plates,"service":preload("res://service.png")}
  lib.finish_maps(params,"district")
