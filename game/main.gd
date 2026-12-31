@@ -198,7 +198,7 @@ func follow(p,dt):
   var entry=maxf(rel.x-5.5,rel.y-5.)
   var exit_dist=minf(rel.x+5.5,rel.y+5.)
   if exit_dist>0. and entry<exit_dist+1.3:
-   height=clampf((entry-.75)*1.12/b[2],.035,1.)
+   height=clampf((entry-.75)*1.12/b[0].get_meta("height",b[2]),.035,1.)
   var inside=abs(rel.x)<5.5 and abs(rel.y)<5.
   var open=inside or (abs(rel.x)<2.7 and rel.y< -4. and rel.y> -7.6)
   b[4].visible=open

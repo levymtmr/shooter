@@ -163,7 +163,9 @@ func hazard(k,t):
      k.part(v.x,.21,v.y,.25,.25,.25,c,2)
  pulses.append(k.bake("pulse_sector"+str(t)))
 
+var metropolis
 func setup(w,k):
+ metropolis=k.metropolis
  original=w.levels.hazards[0].mesh
  tinted=k.material.duplicate()
  deck=k.material.duplicate()
@@ -222,7 +224,9 @@ func select_room(w,id):
   w.dungeon.rooms[i].node.material_override=tinted if i==id and kind>=0 else null
  for n in props:
   n.visible=kind>=0
+  n.rotation.y=0.
   if kind>=0:n.mesh=towers[kind]
+ if w.dungeon.index!=2:metropolis.machines(self)
  for n in packs:
   n.visible=id in [0,1]
   if kind>=0:n.mesh=gear[kind]
@@ -240,10 +244,13 @@ func select_room(w,id):
  for door in w.wings.doors:
   door.mesh=walls[kind]
   door.material_override=tinted
- w.wings.batches.tower.mesh=towers[kind]
+ var industrial=w.dungeon.index!=2
+ w.wings.batches.tower.mesh=props[0].mesh if industrial else towers[kind]
  w.wings.batches.case.mesh=crates[kind]
  for n in w.wings.root.get_children():
-  if n is MultiMeshInstance3D:n.material_override=deck if n.multimesh.use_custom_data else tinted
+  if n is MultiMeshInstance3D:
+   n.material_override=deck if n.multimesh.use_custom_data else tinted
+   if industrial and n.multimesh==w.wings.batches.tower:n.material_override=null
 
 func layout(w):
  var l=w.levels

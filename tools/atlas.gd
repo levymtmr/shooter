@@ -183,6 +183,7 @@ func run():
  print(keys)
  for key in keys:
   if key in ["shadow","shoe","headlights","drop"] or key.begins_with("walker") or key.ends_with("_trim"):continue
+  if key in ["car0","car1","car2","air0","air1","spire0","spire1","spire2","terminal"]:continue
   var mesh=k.models[key]
   var city=key.begins_with("tower") or key.begins_with("store") or key.begins_with("car") and !key.begins_with("cargo") or key.begins_with("air") or key.begins_with("spire") or key.begins_with("trail") or key.begins_with("shutter") or key.begins_with("descent") or key.begins_with("biome") or key.begins_with("holo") or key in ["lane_marks","world","terminal","grate","salvage","skywalk"]
   var path="res://art/"+("district/" if city else "dungeon/")+key

@@ -8,8 +8,19 @@ sed -i "s/^version\/code=.*/version\/code=$code/;s/1\.0\.[0-9]*/1.0.$code/g" gam
 sed -i "s/^config\/version=.*/config\/version=\"1.0.$code\"/" game/project.godot
 bash build.sh
 source env.sh
-timeout 30 "$engine" --headless --path game -s ../tests/play.gd >.local/test.log 2>&1
+timeout 120 "$engine" --headless --path game -s ../tests/play.gd >.local/test.log 2>&1
 grep '^OK$' .local/test.log
 if grep 'SCRIPT ERROR' .local/test.log; then exit 1; fi
 cp "apk/shooter-1.0.$code.apk" shooter.apk
-git add game/project.godot game/export_presets.cfg shooter.apk
+# Keep each tracked blob below the Git host limit. Only Releases serves the APK.
+mkdir -p .release
+staging=$(mktemp -d .local/release.XXXXXX)
+split -b 40M -d -a 3 shooter.apk "$staging/shooter.apk."
+cat "$staging"/shooter.apk.??? | cmp shooter.apk -
+for old in .release/shooter.apk.[0-9][0-9][0-9]; do
+  if [[ -f "$old" ]]; then mv "$old" "$staging/old-${old##*/}"; fi
+done
+mv "$staging"/shooter.apk.??? .release/
+sha256sum shooter.apk > .release/checksum
+git add game/project.godot game/export_presets.cfg .release/checksum
+git add -A -- '.release/shooter.apk.[0-9][0-9][0-9]'

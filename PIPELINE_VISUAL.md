@@ -98,3 +98,29 @@ Os corpos de 1.0.37 e as criaturas de `tools/brood.gd` foram substituídos por 1
 Para repetir a adaptação, baixe os GLBs originais com os nomes das páginas acima em uma pasta separada. A partir da raiz, execute `python3 tools/retarget.py PASTA` com Pillow e `python3 tools/arthropods.py PASTA`. Importe no Godot mantendo os arquivos de configuração de importação versionados. O primeiro script alinha mãos e ombros, distribui pesos, cria as 15 juntas e ajusta as texturas. O segundo alinha os eixos e o nível dos pés para a animação por shader. Os geradores antigos agora tratam apenas dos acessórios e do cenário.
 
 A malha inteira usa o espaço do tronco. Os dois suportes dos pés ficam livres para equipamentos. A pose das pernas recebe a transformação relativa dos suportes, inclusive em escadas. O importador gera níveis de detalhe na própria malha. O jogo reduz o viés de LOD à distância e no modo econômico.
+
+## Distrito e instalações • 1.0.39
+
+Fontes Mint, CC0. Baixe cada original como `<slug>.glb` em uma pasta externa e rode `python3 tools/district_pack.py PASTA` com Pillow. Importe no editor e mantenha os JPG extraídos em VRAM Compressed, High Quality com mipmaps. Os arquivos .import acompanham o kit.
+
+- [cyberpunk-city-building](https://mint.gg/free-3d-models/cyberpunk-city-building)
+- [futuristic-skyscraper](https://mint.gg/free-3d-models/futuristic-skyscraper)
+- [industrial-factory-building](https://mint.gg/free-3d-models/industrial-factory-building)
+- [cyberpunk-sports-car](https://mint.gg/free-3d-models/cyberpunk-sports-car)
+- [futuristic-concept-car](https://mint.gg/free-3d-models/futuristic-concept-car)
+- [futuristic-police-car](https://mint.gg/free-3d-models/futuristic-police-car)
+- [futuristic-flying-car](https://mint.gg/free-3d-models/futuristic-flying-car)
+- [outdoor-vending-machine](https://mint.gg/free-3d-models/outdoor-vending-machine)
+- [sci-fi-computer-terminal](https://mint.gg/free-3d-models/sci-fi-computer-terminal)
+- [sci-fi-server-rack](https://mint.gg/free-3d-models/sci-fi-server-rack)
+- [sci-fi-power-generator](https://mint.gg/free-3d-models/sci-fi-power-generator)
+- [sci-fi-control-panel](https://mint.gg/free-3d-models/sci-fi-control-panel)
+- [electrical-transformer-model](https://mint.gg/free-3d-models/electrical-transformer-model)
+- [laboratory-incubator](https://mint.gg/free-3d-models/laboratory-incubator)
+- [modern-led-street-light](https://mint.gg/free-3d-models/modern-led-street-light)
+- [three-lamp-traffic-light](https://mint.gg/free-3d-models/three-lamp-traffic-light)
+- [japanese-ramen-shop](https://mint.gg/free-3d-models/japanese-ramen-shop)
+- [asphalt-road-segment](https://mint.gg/free-3d-models/asphalt-road-segment)
+- [cast-iron-manhole-cover](https://mint.gg/free-3d-models/cast-iron-manhole-cover)
+
+O kit em `game/art/metropolis` usa uma superfície por modelo. `metropolis.gd` compartilha malhas e materiais entre instâncias. O shader lê cor, normal e metal/roughness. As torres retraem com o prédio e a avenida reta mantém as bifurcações originais. As máquinas ocupam pontos das salas industriais e alas. A colmeia conserva o conjunto orgânico.

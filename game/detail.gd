@@ -40,6 +40,7 @@ func setup(w,k):
    combine(k,base)
   for prefix in ["tower","car"]:
    var key=prefix+str(i)
+   if k.metropolis.meshes.has(key):continue
    if k.models.has(key+"_near"):pairs[k.models[key]]=k.models[key+"_near"]
    else:
     if prefix=="tower":facade(k,i)

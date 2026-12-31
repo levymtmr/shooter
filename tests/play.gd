@@ -8,7 +8,13 @@ func run():
  root.add_child(a)
  await process_frame
  var lib=a.lighting.library
- assert(lib.assets.loaded_count==78)
+ assert(lib.assets.loaded_count==66)
+ var modules39=a.sector.metropolis.meshes
+ assert(modules39.size()==19)
+ for model39 in modules39.values():
+  for channel39 in ["paint","grain","finish_map"]:
+   assert(model39.surface_get_material(0).get_shader_parameter(channel39)!=null)
+ assert(a.city.avenue.cars[1].mesh==modules39.car1)
  for surface34 in ["district","floor","factory","lab","sewer"]:
   for channel34 in ["albedo","normal","orm"]:
    assert(lib.assets.texture(surface34,channel34)!=null)
@@ -46,7 +52,7 @@ func run():
   assert(npc35.skin.get_bind_count()==15)
  for armor35 in a.encounter.armor:assert(armor35.skin==a.actors[15].bones.binding)
  var lod=a.detail
- assert(lod.pairs.size()==7 and lod.units.size()==15 and lod.works.size()==5)
+ assert(lod.pairs.size()==4 and lod.units.size()==15 and lod.works.size()==5)
  for base in lod.pairs:
   var detailed=lod.pairs[base]
   assert(detailed.get_surface_count()==1)

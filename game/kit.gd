@@ -10,6 +10,7 @@ var shapes=[]
 var joint=0
 var batch=SurfaceTool.new()
 var models={}
+var metropolis=preload("res://metropolis.gd").new()
 var material
 var suit
 var shop_material
@@ -26,6 +27,7 @@ func _init(lighting,use_assets=true):
  shop_material=lib.shader("store",preload("res://alloy.gdshader"),params)
  if use_assets:
   lib.assets.assemblies(models,material)
+  metropolis.load_pack(lib.assets,models)
   lib.assets.cast_meshes(models)
   for i in 3:
    var key="holo"+str(i)
@@ -293,6 +295,7 @@ func tower(parent,x,z,style):
  var pos=Vector2(x,z)
  var room=interior(parent,style,neon)
  room.position=node.position
+ if !metropolis.meshes.is_empty():metropolis.shop(node,room,style,x,z)
  var holo_key="holo"+str(style)
  if !models.has(holo_key):
   if style==1:
@@ -354,6 +357,7 @@ func district(parent):
     for j in range(-4,5):
      part(s*x,.012,j*.7,3,.02,.33,EDGE)
  finish(parent,"world")
+ if !metropolis.meshes.is_empty():metropolis.street(parent)
  # One instanced drain cassette per service bay with open slats and exposed bus.
  if !models.has("grate"):
   part(0,.009,0,1.54,.012,.464,BLACK,BEVEL)
@@ -427,6 +431,7 @@ func vehicle(parent,style):
    for j in 5:part(-1.32+j*.113,.705+.054*j,0,.073,.044,.933,BLACK,BEVEL)
   for j in 4:part(1.1+.115*j,.653-.012*j,0,.058,.026,.55,BLACK,BEVEL)
  var car=finish(parent,key)
+ car.lod_bias=.6
  if !models.has("headlights"):
   var plane=PlaneMesh.new()
   plane.size=Vector2(8.6,2.52)
