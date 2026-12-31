@@ -30,13 +30,12 @@ func combine(k,key):
 
 func register(group,node,radius):
  var base=node.mesh
- group.append([node,base,pairs[base],radius])
+ group.append([node,base,pairs.get(base),radius])
 
 func setup(w,k):
  for i in 3:
   var base="walker"+str(i)
-  if k.models.has(base+"_near"):pairs[k.models[base]]=k.models[base+"_near"]
-  else:
+  if !k.models.has("full_body"):
    civilian(k,i)
    combine(k,base)
   for prefix in ["tower","car"]:
@@ -48,8 +47,7 @@ func setup(w,k):
     combine(k,key)
  for i in range(1,6):
   var base="body"+str(i)
-  if k.models.has(base+"_near"):pairs[k.models[base]]=k.models[base+"_near"]
-  else:
+  if !k.models.has("full_body"):
    soldier(k,i)
    combine(k,base)
   var gun=k.models["gun"+str(i)]
@@ -94,6 +92,9 @@ func update(w,pos,dt):
   var n=row[0]
   if !n.is_visible_in_tree():continue
   var offset=n.global_position
+  if row[2]==null:
+   n.lod_bias=.34 if w.eco else (.57 if pos.distance_squared_to(Vector2(offset.x,offset.z))>row[3]*row[3] else 1.)
+   continue
   var near=n.mesh==row[2]
   var range_m=row[3]+(1.6 if near else 0.)
   var wanted=!w.eco and pos.distance_squared_to(Vector2(offset.x,offset.z))<range_m*range_m

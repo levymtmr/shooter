@@ -27,7 +27,7 @@ var gun_node
 func setup(w,k):
  rig.setup(w,k)
  torso_material=k.suit.duplicate()
- w.actors[15].parts[0].material_override=torso_material
+ for plate in armor:plate.material_override=torso_material
  gun_node=w.actors[15].parts[3]
  gun_node.material_override=k.suit
  for t in 3:

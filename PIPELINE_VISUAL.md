@@ -78,3 +78,23 @@ O registro usa 37 arquivos em `game/art/actors/*.glb` no lugar dos antigos recur
 A entrada em (0, -27) leva à zona 2. Ela usa a planta 1 para as alas procedurais e a planta 4 para as ondas de chefe. As defesas adicionais são registradas antes da geração do grafo de navegação. Os oito módulos em `game/art/hive/` incluem três criaturas e cinco conjuntos de cenário. Os grupos em UV2.x animam os dois tripés e as mandíbulas no shader de vértices. Cada inimigo usa uma única malha de criatura e reaproveita o nó de combate. A Matriarca usa até três alvos de ácido.
 
 Para reproduzir os modelos originais a partir da raiz com Godot 4.5.1, execute `python3 tools/patina.py`, importe o projeto, rode `godot --headless --path game -s ../tools/characters.gd` e `godot --headless --path game -s ../tools/brood.gd`, depois reimporte com `godot --headless --path game --editor --quit`. Mantenha a compressão de vértices e LOD automático desativados nos arquivos de importação do conjunto. O APK contém as cenas compiladas pelo importador do Godot.
+
+## Elenco externo • 1.0.38
+
+Os corpos de 1.0.37 e as criaturas de `tools/brood.gd` foram substituídos por 11 modelos prontos do [Mint](https://mint.gg/free-3d-models), publicados sob [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Os acessórios de classe, armas e mecanismos de fase continuam independentes. O registro carrega os GLBs adaptados em `game/art/cast/` e mantém os materiais originais com os mapas PBR. As cenas compiladas e as texturas ASTC são incluídas no APK.
+
+- [sci-fi-soldier-character](https://mint.gg/free-3d-models/sci-fi-soldier-character) — jogador
+- [special-forces-soldier](https://mint.gg/free-3d-models/special-forces-soldier) — soldados
+- [robot-soldier](https://mint.gg/free-3d-models/robot-soldier) — base dos chefes humanoides
+- [military-paratrooper](https://mint.gg/free-3d-models/military-paratrooper) — tropa pesada
+- [soldier-in-snow-camouflage](https://mint.gg/free-3d-models/soldier-in-snow-camouflage) — atirador
+- [man-in-trench-coat](https://mint.gg/free-3d-models/man-in-trench-coat) — civil de sobretudo
+- [man-in-denim-jacket](https://mint.gg/free-3d-models/man-in-denim-jacket) — civil de jaqueta
+- [realistic-female-character](https://mint.gg/free-3d-models/realistic-female-character) — civil de blazer
+- [wolf-spider](https://mint.gg/free-3d-models/wolf-spider) — ataque corpo a corpo
+- [desert-scorpion](https://mint.gg/free-3d-models/desert-scorpion) — cuspidor
+- [stag-beetle](https://mint.gg/free-3d-models/stag-beetle) — Matriarca
+
+Para repetir a adaptação, baixe os GLBs originais com os nomes das páginas acima em uma pasta separada. A partir da raiz, execute `python3 tools/retarget.py PASTA` com Pillow e `python3 tools/arthropods.py PASTA`. Importe no Godot mantendo os arquivos de configuração de importação versionados. O primeiro script alinha mãos e ombros, distribui pesos, cria as 15 juntas e ajusta as texturas. O segundo alinha os eixos e o nível dos pés para a animação por shader. Os geradores antigos agora tratam apenas dos acessórios e do cenário.
+
+A malha inteira usa o espaço do tronco. Os dois suportes dos pés ficam livres para equipamentos. A pose das pernas recebe a transformação relativa dos suportes, inclusive em escadas. O importador gera níveis de detalhe na própria malha. O jogo reduz o viés de LOD à distância e no modo econômico.

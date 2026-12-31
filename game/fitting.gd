@@ -49,7 +49,7 @@ func setup(w):
  if actor.parts[0].skin:
   var bones=preload("res://puppet.gd").new()
   model.add_child(bones)
-  for i in 3:bones.attach(copies[actor.parts[i]])
+  bones.attach(copies[actor.parts[0]])
  var gun=copies[actor.parts[3]]
  gun.transform=Transform3D(Basis.from_scale(Vector3(.76,.69,.69)),Vector3(.11,.49,.007))
 
@@ -117,7 +117,7 @@ func refresh(w):
  var left=-.65
  var right=.65
  for node in copies.values():
-  if !node.visible:continue
+  if !node.visible or !node.mesh:continue
   var bounds=node.global_transform*node.get_aabb()
   left=minf(left,bounds.position.x)
   right=maxf(right,bounds.end.x)

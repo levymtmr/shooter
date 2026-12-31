@@ -161,6 +161,7 @@ func actor(parent,kind):
  var body="body"+str(kind)
  if !models.has(body):pilot.body(kind,armor,c)
  var torso=finish(parent,body)
+ if models.has("full_body"):torso.material_override=null
  var firearm="gun"+str(kind)
  if !models.has(firearm):pilot.rifle(c)
  var weapon=finish(torso,firearm)
@@ -170,6 +171,12 @@ func actor(parent,kind):
  if kind==0:shadow.scale=Vector3(.75,1.,.69)
  var feet=[]
  for s in [-1,1]:
+  if models.has("full_body"):
+   # Empty carriers keep equipment and IK sockets off the rendered body.
+   var socket=MeshInstance3D.new()
+   parent.add_child(socket)
+   feet.append(socket)
+   continue
   var part="leg0" if s<0 else "leg1"
   if !models.has(part):part="operator_leg"
   if !models.has(part):
@@ -449,7 +456,9 @@ func citizen(parent,style):
   pilot.civilian(style,coat)
  var walker=finish(parent,key)
  walker.scale=Vector3(.74,1.,.69)
+ if models.has("full_body"):walker.material_override=null
  for side in [-1,1]:
+  if models.has("full_body"):break
   var part="shoe0" if side<0 else "shoe1"
   if !models.has(part):part="shoe"
   if !models.has(part):
@@ -469,11 +478,10 @@ func citizen(parent,style):
   shade.position.y=.045
   shade.scale=Vector3(.56,1.,.5)
   shade.visibility_range_end=12.
- if models.has("shoe0"):
+ if models.has("full_body"):
   var bones=preload("res://puppet.gd").new(true)
   walker.add_child(bones)
   bones.attach(walker)
-  for i in 2:bones.attach(walker.get_child(i))
  return walker
 
 func upgrades(torso,weapon):

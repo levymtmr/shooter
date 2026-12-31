@@ -19,9 +19,6 @@ func run():
  k=load("res://kit.gd").new(env,false)
  p=k.pilot
  writer=load(ProjectSettings.globalize_path("res://../tools/glb_pack.gd"))
- for t in 3:
-  insect(t)
-  save(["razor","spitter","matriarch"][t])
  nest()
  save("brood")
  bastion()
@@ -42,52 +39,6 @@ func thorn(a,b,r,col):
  var axis=b-a
  var h=axis.length()
  p.contour([[0.,r,r,0.],[h*.26,r*.89,r*.83,-r*.19],[h*.65,r*.51,r*.38,-r*.24],[h,.002,.002,0.]],col,a,Basis(Quaternion(Vector3.UP,axis.normalized())),8)
-
-func insect(t):
- var shell=[Color("974727"),Color("545530"),Color("402d48")][t]
- var light=k.GOLD if t==0 else ACID
- var tilt=Basis(Vector3.BACK,PI*.5)
- # Overlapping tergites, soft sacs and a recessed jaw.
- p.contour([[-.72,.13,.12,0.],[-.46,.32,.32,.04],[-.12,.34,.29,.07],[.28,.24,.27,0.],[.69,.29,.27,.13],[.986,.02,.033,.16]],JOINT,Vector3(0,.65,0),tilt,14)
- for j in 6:
-  var q=Vector3(.36-j*.206,.78+.075*cos(j*1.1),0)
-  var r=.331-.014*j
-  p.contour([[-.156,.116,r*.78,0.],[-.076,.25,r,.034],[.101,.223,r*1.07,.106],[.159,.157,r*.91,.11]],shell if j%2 else shell.lightened(.12),q,tilt,12,.8)
-  thorn(q+Vector3.UP*.22,q+Vector3(-.23,.38+.09*t,0),.084,BONE if j%2 else SHELL)
-  for side in [-1,1]:
-   p.sleeve(q+Vector3(0,.025,r*side),q+Vector3(-.134,.076,r*side),.043,.027,light if j%2 else BONE)
- p.contour([[.39,.076,.111,.684],[.51,.214,.215,.666],[.733,.248,.249,.62],[.844,.17,.205,.572],[.913,.015,.031,.55]],shell)
- for s in [-1,1]:
-  for j in 3:
-   p.pad(Vector3(.824-j*.058,.716+j*.039,s*(.119+.035*j)),Vector3(.071,.045,.052),light,Basis.IDENTITY,8)
-  k.joint=3
-  thorn(Vector3(.72,.581,.165*s),Vector3(1.062,.421,.334*s),.103,BONE)
-  thorn(Vector3(1.052,.432,.33*s),Vector3(1.159,.347,.094*s),.054,BONE)
-  k.joint=0
-  for j in 3:
-   k.joint=1+((j+int(s>0))%2)
-   var a=Vector3(.339-j*.355,.63,.18*s)
-   var b=Vector3(.56-j*.53,.87-.056*j,(.538+j*.047)*s)
-   var c=Vector3(.752-j*.694,.34,(.751+.057*j)*s)
-   var d=Vector3(.814-j*.811,.016,.644*s)
-   p.sleeve(a,b,.112,.073,JOINT)
-   p.sleeve(a.lerp(b,.26),b,.108,.096,shell)
-   thorn(b,b+Vector3(-.153,.216,.065*s),.093,BONE)
-   p.sleeve(b,c,.083,.038,SHELL)
-   thorn(c,d,.055,JOINT)
-   k.joint=0
-  if t>0:
-   for j in 3:
-    var v=Vector3(-.321-j*.163,.912,.245*s)
-    p.contour([[0.,.109,.087,0.],[.19,.124,.129,0.],[.355,.063,.061,-.043],[.381,.001,.001,-.065]],ACID if j==1 else OD,v,Basis(Vector3.RIGHT,.43*s),10)
-  if t==2:
-   for j in 5:
-    var q=Vector3(.08-j*.169,1.,s*.173)
-    thorn(q,q+Vector3(-.421,.734-j*.066,(.391+.08*j)*s),.137,BONE if j%2 else shell)
-   k.joint=3
-   p.sleeve(Vector3(.16,.78,.23*s),Vector3(.49,1.293,.651*s),.114,.086,SHELL)
-   thorn(Vector3(.49,1.29,.651*s),Vector3(1.093,.487,.418*s),.119,BONE)
-   k.joint=0
 
 func nest():
  for j in 9:

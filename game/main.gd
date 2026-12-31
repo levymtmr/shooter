@@ -138,12 +138,12 @@ func _ready():
  encounter.setup(self,kit)
  hive.populate(self,kit)
  for actor in actors:
-  actor.bones=preload("res://puppet.gd").new()
+  actor.bones=preload("res://puppet.gd").new(false,actor.n==actors[15].n)
   actor.n.add_child(actor.bones)
-  if kit.models.has("leg0"):
-   for i in 3:actor.bones.attach(actor.parts[i])
+  if kit.models.has("full_body"):
+   actor.bones.attach(actor.parts[0])
    if actor.has("shell"):actor.bones.attach(actor.shell)
- if kit.models.has("leg0"):
+ if kit.models.has("full_body"):
   for armor in encounter.armor:actors[15].bones.attach(armor)
  attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
  forge.begin(kit)

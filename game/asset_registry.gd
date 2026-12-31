@@ -60,23 +60,34 @@ func assemblies(models,material):
    models[key]=mesh
    loaded_count+=1
 
-# Keep both LODs atomic if the pack is incomplete.
+# One full-body skinned GLB per source. Godot imports index LODs on each mesh.
+const CAST={
+ "sci-fi-soldier-character":["body0"],
+ "special-forces-soldier":["body1","body3"],
+ "military-paratrooper":["body2"],
+ "soldier-in-snow-camouflage":["body4"],
+ "robot-soldier":["body5"],
+ "man-in-denim-jacket":["walker0"],
+ "realistic-female-character":["walker1"],
+ "man-in-trench-coat":["walker2"]
+}
 func cast_meshes(models):
  var meshes={}
+ for source in CAST:
+  var body=scene_mesh("res://art/cast/"+source+".glb")
+  if !body or !(body.surface_get_format(0)&Mesh.ARRAY_FORMAT_WEIGHTS):return
+  # The mobile environment has no full-resolution sky reflection.
+  # Preserve the painted PBR maps while restoring indirect light on dark suits.
+  var mat=body.surface_get_material(0)
+  mat.metallic=.42
+  mat.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+  mat.emission_enabled=true
+  mat.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
+  mat.emission_texture=mat.albedo_texture
+  mat.emission=Color("d0e3ff")
+  mat.emission_energy_multiplier=.23 if source=="sci-fi-soldier-character" else .085
+  for key in CAST[source]:meshes[key]=body
  for key in [
-  "body0",
-  "body1",
-  "body1_near",
-  "body2",
-  "body2_near",
-  "body3",
-  "body3_near",
-  "body4",
-  "body4_near",
-  "body5",
-  "body5_near",
-  "leg0",
-  "leg1",
   "link0_-1",
   "link0_1",
   "link1_-1",
@@ -87,20 +98,12 @@ func cast_meshes(models):
   "regalia0",
   "regalia1",
   "regalia2",
-  "shoe0",
-  "shoe1",
   "troop0false",
   "troop0true",
   "troop1false",
   "troop1true",
   "troop2false",
   "troop2true",
-  "walker0",
-  "walker0_near",
-  "walker1",
-  "walker1_near",
-  "walker2",
-  "walker2_near",
  ]:
   var path="res://art/actors/"+key+".glb"
   if !ResourceLoader.exists(path):return
@@ -108,3 +111,4 @@ func cast_meshes(models):
   if !mesh or !(mesh.surface_get_format(0)&Mesh.ARRAY_FORMAT_WEIGHTS):return
   meshes[key]=mesh
  models.merge(meshes)
+ models.full_body=true

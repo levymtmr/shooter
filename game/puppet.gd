@@ -8,18 +8,18 @@ var rest=[Vector3.ZERO,Vector3(0,1.,0),Vector3(.04,1.56,0)]
 var binding=Skin.new()
 var civilian=false
 
-func _init(npc=false):
+func _init(npc=false,large=false):
  civilian=npc
  name="Skeleton3D"
- if npc:rest[2].y=1.375
+ if npc:rest[2].y=1.48
  for s in [-1,1]:
   if npc:
-   rest.append_array([Vector3(.01,1.285,.25*s),Vector3(-.055,1.01,.344*s),Vector3(.141,.744,.303*s)])
+   rest.append_array([Vector3(.01,1.31,.29*s),Vector3(-.055,1.034,.38*s),Vector3(.11,.808,.405*s)])
   else:
    rest.append_array([Vector3(0,1.386,.345*s),Vector3(.203 if s<0 else .046,1.092,.438*s),Vector3(.797,1.227,.159) if s<0 else Vector3(.455,1.205,.277)])
- for s in 2:
-  if npc:rest.append_array([Vector3.ZERO,Vector3(.05,-.267,0),Vector3(-.022,-.55,0)])
-  else:rest.append_array([Vector3(0,.866,0),Vector3(.061,.5,0),Vector3(0,.152,0)])
+ for s in [-1,1]:
+  var z=s*(.148 if npc else .113/(.688 if large else .612))
+  rest.append_array([Vector3(0,.81 if npc else .866,z),Vector3(.061,.462 if npc else .5,z),Vector3(0,.152,z)])
  for i in NAMES.size():
   add_bone(NAMES[i])
   var parent=PARENTS[i]
@@ -44,11 +44,11 @@ func link(i,a,b,parent=ID):
  var to=(b-a).normalized()
  return joint(i,Basis(Quaternion(from,to)),a,parent)
 
-func step(i,hip,knee):
+func step(i,hip,knee,ankle,rotation):
  var leg=9+(i-1)*3
  var upper=link(leg,hip,knee)
- var lower=link(leg+1,knee,rest[leg+2],upper)
- joint(leg+2,Basis.IDENTITY,rest[leg+2],lower)
+ var lower=link(leg+1,knee,ankle,upper)
+ joint(leg+2,rotation,ankle,lower)
 
 func aim(left,right,m):
  var chest=joint(1,Basis(Vector3.BACK,.009*sin(m.breath)-m.kick*.016),rest[1])
@@ -72,6 +72,7 @@ func stroll(swing,phase,weight):
   var arm=3+index*3
   var upper=joint(arm,Basis(Vector3.BACK,swing*s),rest[arm],chest)
   set_bone_pose_rotation(arm+1,Quaternion(Vector3.BACK,.39*absf(swing)+.05*weight))
+  set_bone_pose_rotation(9+index*3,Quaternion(Vector3.BACK,swing*s*.86))
   var lift=maxf(0.,-cos(phase)*s)*weight
   set_bone_pose_rotation(10+index*3,Quaternion(Vector3.BACK,-.51*lift))
   set_bone_pose_rotation(11+index*3,Quaternion(Vector3.BACK,.26*lift))

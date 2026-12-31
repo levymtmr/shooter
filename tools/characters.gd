@@ -25,29 +25,6 @@ func run():
  k=preload("res://kit.gd").new(env,false)
  for i in 16:w.actors.append({parts=[w]})
  driver=preload("res://puppet.gd").new()
- for i in 6:
-  var key="body"+str(i)
-  tailored(i)
-  k.actor(w,i)
-  bind_mesh(key,k.models[key])
-  if i:
-   w.detail.soldier(k,i)
-   w.detail.combine(k,key)
-   bind_mesh(key+"_near",w.detail.pairs[k.models[key]])
- for side in 2:bind_mesh("leg"+str(side),k.models.operator_leg,side)
- driver.free()
- driver=preload("res://puppet.gd").new(true)
- for i in 3:
-  var key="walker"+str(i)
-  pedestrian(i)
-  k.citizen(w,i)
-  bind_mesh(key,k.models[key])
-  w.detail.civilian(k,i)
-  w.detail.combine(k,key)
-  bind_mesh(key+"_near",w.detail.pairs[k.models[key]])
- for side in 2:bind_mesh("shoe"+str(side),k.models.shoe,side)
- driver.free()
- driver=preload("res://puppet.gd").new()
  for i in 3:
   for elite in [false,true]:
    var key="troop"+str(i)+str(elite)
@@ -135,102 +112,6 @@ func bind_mesh(key,mesh,side=-1,fixed=false):
  result.resource_name=key
  load(ProjectSettings.globalize_path("res://../tools/glb_pack.gd")).write(result,OUT+key,preload("res://puppet.gd").new(civilian))
  total+=1
-
-func tailored(style):
- var p=k.pilot
- var accent=[k.ICE,k.PINK,k.GOLD,k.ICE,k.PINK,k.GOLD][style]
- # Ribbed ballistic collar, offset closure, radio and woven tie-downs.
- var field=[Color("695c46"),Color("505b51"),Color("483d34"),Color("4c5049"),Color("535864"),Color("614a39")][style]
- for j in 3:
-  p.contour([[1.465+j*.033,.189,.222,.014],[1.492+j*.033,.206,.235,.019],[1.507+j*.033,.188,.222,.014]],field.darkened(j*.12),Vector3.ZERO,Basis.IDENTITY,18)
- for s in [-1,1]:
-  var pivot=Basis(Vector3.BACK,.14)
-  for j in 3:
-   var z=(.047+j*.097)*s
-   p.contour([[-.121,.028,.031,.014],[-.098,.051,.047,.008],[.071,.059,.048,-.011],[.101,.04,.043,-.02],[.106,.001,.001,-.02]],field,Vector3(.301,1.143,z),pivot,10,.46)
-   k.part(.356,1.188,z,.019,.066,.088,field.lightened(.09),0,0,pivot)
-   k.part(.365,1.158,z,.023,.049,.024,INK)
-   k.part(.379,1.166,z,.009,.012,.027,NICKEL)
-  for j in 4:
-   k.part(-.441,1.071+j*.093,s*.114,.029,.048,.176,field)
-   k.part(-.458,1.071+j*.093,s*.16,.015,.052,.018,INK)
-  # Reinforced upper arm patch and insignia.
-  for j in 3:
-   k.part(.024,1.396+j*.029,.563*s,.134-j*.028,.015,.017,STITCH if j==0 else WEB,0,0,Basis(Vector3.BACK,.18))
-  k.part(.014,1.289,.558*s,.193,.103,.038,field)
-  for j in 4:k.part(-.056+j*.043,1.29,.579*s,.018,.052,.009,INK)
- # Close-fitting respirator, overlapping ceramic cheek guards and temple rail.
- p.head=true
- for s in [-1,1]:
-  p.sleeve(Vector3(.168,1.851,.151*s),Vector3(.286,1.804,.143*s),.027,.018,NICKEL)
-  p.pad(Vector3(.267,1.69,.143*s),Vector3(.114,.103,.073),WEB,Basis(Vector3.BACK,-.31))
-  p.sleeve(Vector3(.279,1.66,.127*s),Vector3(.346,1.653,.132*s),.043,.034,INK)
-  for j in 3:p.pad(Vector3(.321,1.66+j*.026,.124*s),Vector3(.056,.011,.061),NICKEL,Basis.IDENTITY,8)
-  p.pad(Vector3(.064,1.761,.238*s),Vector3(.123,.051,.034),accent)
- p.head=false
- for s in [-1,1]:
-  # Webbing, double bar adjusters, side release clips and stitched edges.
-  var start=Vector3(.141,1.493,.246*s)
-  var end=Vector3(.288,1.118,.196*s)
-  p.sleeve(start,end,.041,.033,INK)
-  for j in 8:
-   var q=start.lerp(end,(j+.45)/8.)
-   k.part(q.x+.038,q.y,q.z,.016,.021,.011,STITCH,0,0,Basis(Vector3.BACK,.38))
-  for j in 2:
-   var q=start.lerp(end,.32+.28*j)
-   p.pad(q+Vector3.RIGHT*.032,Vector3(.047,.068,.105),NICKEL,Basis(Vector3.BACK,.38))
-   p.pad(q+Vector3.RIGHT*.05,Vector3(.026,.043,.069),INK)
-  k.joint=1 if s<0 else 2
-  var elbow=Vector3(.203 if s<0 else .046,1.092,.438*s)
-  var wrist=p.hand_pos(s)
-  for j in 4:
-   var q=elbow.lerp(wrist,.38+j*.104)
-   p.pad(q+Vector3(0,.059,.046*s),Vector3(.108,.091,.147),WEB if j%2 else NICKEL,Basis(Vector3.BACK,.29),10)
-  p.pad(wrist+Vector3(-.027,.025,.072*s),Vector3(.165,.108,.063),INK)
-  for j in 4:
-   var q=wrist+Vector3(-.05+.034*j,.009,.091*s)
-   p.sleeve(q+Vector3.UP*.048,q+Vector3(.013,-.027,-.009*s),.023,.018,WEB)
-   p.pad(q+Vector3.UP*.034,Vector3(.036,.032,.024),NICKEL,Basis.IDENTITY,8)
-  k.joint=0
-  for j in 3:
-   var v=Vector3(-.38,1.13+j*.095,.226*s)
-   p.sleeve(v,v+Vector3(-.013,.046,0),.049,.047,STITCH)
- if style==0:
-  for i in 5:p.pad(Vector3(.294,1.337,(i-2)*.044),Vector3(.019,.046,.024),accent if i<2 else INK)
-
-func pedestrian(style):
- var p=k.pilot
- var coat=[Color("694f88"),Color("26706e"),Color("b2762e")][style]
- for s in [-1,1]:
-  # Jacket lapel, storm flap, placket and contrasting hem.
-  var edge=Vector3(.182,1.288,.151*s)
-  p.sleeve(edge,Vector3(.214,1.102,.02*s),.029,.015,coat.lightened(.15))
-  for j in 5:
-   k.part(.196,.846+j*.056,s*.038,.018,.027,.023,NICKEL if s>0 else WEB)
-  p.contour([[-.081,.042,.079,0.],[.043,.049,.088,0.],[.073,.04,.082,0.]],coat,Vector3(.168,.757,s*.137),Basis(Vector3.RIGHT,.09*s),12,.48)
-  var tilt=Basis(Vector3.RIGHT,.21*s)
-  for j in 3:
-   p.pad(Vector3(-.048,1.272+j*.039,.19*s),Vector3(.396,.074,.121),coat if j!=1 else WEB,tilt)
-  k.joint=3
-  var a=Vector3(.011,1.27,.274*s)
-  var b=Vector3(-.055,1.01,.344*s)
-  for j in 3:
-   var q=a.lerp(b,.23+.26*j)
-   p.contour([[-.04,.085,.087,0.],[-.011,.119,.112,.004],[.005,.117,.11,.005],[.03,.097,.093,0.]],coat,q,Basis(Vector3.BACK,.24 if j%2 else -.18),12)
-  p.sleeve(a+Vector3(.082,0,.063*s),b+Vector3(.078,0,.056*s),.012,.009,STITCH)
-  p.sleeve(Vector3(.087,.84,.309*s),Vector3(.109,.791,.303*s),.093,.082,INK)
-  k.joint=0
-  for j in 4:k.part(.178,1.096+j*.051,.157*s,.024,.022,.019,STITCH)
-  p.pad(Vector3(-.341,1.113,.144*s),Vector3(.121,.305,.117),WEB)
-  k.part(-.404,1.139,.144*s,.025,.153,.052,coat)
- if style==0:
-  p.contour([[1.288,.257,.253,-.056],[1.411,.26,.234,-.071],[1.62,.228,.212,-.076],[1.737,.169,.167,-.041],[1.782,.04,.059,0.]],coat)
- elif style==1:
-  for s in [-1,1]:p.sleeve(Vector3(.226,1.536,s*.101),Vector3(.259,1.536,s*.101),.067,.058,NICKEL)
- else:
-  p.pad(Vector3(.036,1.729,0),Vector3(.367,.136,.315),coat)
-  p.pad(Vector3(.209,1.698,0),Vector3(.119,.068,.151),INK)
-  p.pad(Vector3(.261,1.698,0),Vector3(.021,.046,.112),k.GOLD)
 
 func faction(t,elite):
  var p=k.pilot

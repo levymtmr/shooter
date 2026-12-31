@@ -34,16 +34,19 @@ func run():
  assert(a.lighting.zone==0)
  for unit35 in a.actors:
   assert(unit35.bones.get_bone_count()==15)
-  for j35 in 3:
+  for j35 in [0]:
    var part35=unit35.parts[j35]
    assert(part35.skin==unit35.bones.binding and part35.get_node(part35.skeleton)==unit35.bones)
    assert(part35.mesh.surface_get_format(0)&Mesh.ARRAY_FORMAT_WEIGHTS)
+   assert(part35.mesh.surface_get_material(0).albedo_texture!=null)
+   assert(part35.material_override==null)
+  for j38 in [1,2]:assert(unit35.parts[j38].mesh==null)
  for npc35 in a.city.people+a.city.vendors:
   assert(npc35.get_node(npc35.skeleton) is Skeleton3D)
   assert(npc35.skin.get_bind_count()==15)
  for armor35 in a.encounter.armor:assert(armor35.skin==a.actors[15].bones.binding)
  var lod=a.detail
- assert(lod.pairs.size()==15 and lod.units.size()==15 and lod.works.size()==5)
+ assert(lod.pairs.size()==7 and lod.units.size()==15 and lod.works.size()==5)
  for base in lod.pairs:
   var detailed=lod.pairs[base]
   assert(detailed.get_surface_count()==1)
@@ -51,14 +54,14 @@ func run():
  var citizen=lod.streets[0]
  var pos_lod=Vector2(citizen[0].position.x,citizen[0].position.z)
  lod.update(a,pos_lod,1.)
- assert(citizen[0].mesh==citizen[2])
+ assert(citizen[0].mesh==citizen[1] and citizen[0].lod_bias>=.55)
  lod.update(a,pos_lod+Vector2(9.5,0),1.)
- assert(citizen[0].mesh==citizen[2])
+ assert(citizen[0].mesh==citizen[1] and citizen[0].lod_bias>=.55)
  lod.update(a,pos_lod+Vector2(12,0),1.)
- assert(citizen[0].mesh==citizen[1])
+ assert(citizen[0].mesh==citizen[1] and citizen[0].lod_bias<.6)
  a.eco=true
  lod.update(a,pos_lod,1.)
- assert(citizen[0].mesh==citizen[1])
+ assert(citizen[0].mesh==citizen[1] and citizen[0].lod_bias<.6)
  a.eco=false
  var road=a.city.avenue
  var player_car_test=a.actors[0]
@@ -776,8 +779,8 @@ func run():
  for part36 in player24.parts.slice(0,3):
   assert(part36.scale.is_equal_approx(a.fitting.copies[part36].scale))
  for npc36 in a.city.people:
-  var shoe36=npc36.get_child(0)
-  assert(absf(shoe36.position.y-.61*shoe36.scale.y)<.005)
+  assert(npc36.mesh.surface_get_material(0).albedo_texture!=null)
+  assert(npc36.get_node(npc36.skeleton).get_bone_rest(9).origin.y>.7)
   assert(npc36.scale.z<.8)
  a.dungeon.switch(a,0)
  g=a.gear

@@ -161,7 +161,7 @@ func animate(w,a):
     angles.y=.27*cos(sway)*(1.-wind)-s*.19*wind
     angles.z=.14*sin(sway)+wind*(.25+.09*s)-recoil*(.82+.12*s)
     offset=Vector3(.27*recoil,.14*spread,s*.12*spread)
-  var basis=Basis.from_euler(angles)
+  var basis=Basis.from_euler(angles).scaled(Vector3.ONE*.78)
   part.node.transform=Transform3D(basis,pivot+offset-basis*pivot)
  if kind!=1:
   for j in 2:

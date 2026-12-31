@@ -2,7 +2,7 @@ extends RefCounted
 const ZONE=2
 const GATE=Vector2(0,-27)
 var meshes={}
-var carapace=ShaderMaterial.new()
+var carapace=[]
 var ramparts=[]
 var swarm=[]
 var cordon
@@ -10,11 +10,21 @@ var nursery
 
 func setup(w,k):
  var registry=w.lighting.library.assets
- for key in ["nursery","cordon","airlock","bunker","brood","razor","spitter","matriarch"]:
+ for key in ["nursery","cordon","airlock","bunker","brood"]:
   meshes[key]=registry.scene_mesh("res://art/hive/"+key+".glb")
- carapace.shader=preload("res://chitin.gdshader")
- carapace.set_shader_parameter("relief",preload("res://art/pbr/actors/normal.png"))
- carapace.set_shader_parameter("scales",preload("res://art/pbr/actors/patina.png"))
+ for i in 3:
+  var source=["wolf-spider","stag-beetle","desert-scorpion"][i]
+  var mesh=registry.scene_mesh("res://art/cast/"+source+".glb")
+  meshes[["razor","spitter","matriarch"][i]]=mesh
+  var original=mesh.surface_get_material(0)
+  var mat=ShaderMaterial.new()
+  mat.shader=preload("res://chitin.gdshader")
+  mat.set_shader_parameter("shell",original.albedo_texture)
+  mat.set_shader_parameter("relief",original.normal_texture)
+  mat.set_shader_parameter("orm",original.roughness_texture)
+  mat.set_shader_parameter("species",i)
+  mat.set_shader_parameter("signal_color",[k.GOLD,Color("95ff45"),k.PINK][i])
+  carapace.append(mat)
  var portal=place(w,"airlock",k.material)
  portal.position=w.xyz(GATE)
  for s in [-1,1]:w.obstacle(GATE+Vector2(2.153*s,0),Vector2(.76,2.2),true)
@@ -41,7 +51,7 @@ func populate(w,k):
  nursery=place(w,"nursery",k.material)
  nursery.hide()
  for i in 15:
-  var n=place(w.actors[i+1].n,"razor",carapace)
+  var n=place(w.actors[i+1].n,"razor",carapace[0])
   n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   n.hide()
   swarm.append(n)
@@ -82,6 +92,7 @@ func equip(w,a,i):
  if !active:return
  var queen=i==15
  n.mesh=meshes.matriarch if queen else (meshes.spitter if i%3==0 else meshes.razor)
+ n.material_override=carapace[2 if queen else (1 if i%3==0 else 0)]
  n.scale=Vector3.ONE*(1.18 if queen else (1.08 if i%3==0 else .86))
  n.position=Vector3.ZERO
  n.set_instance_shader_parameter("gait",Vector4.ZERO)

@@ -73,6 +73,7 @@ func animate(dt,player,raised=false):
   if absf(player.x-x)>18. or absf(player.y-lane)>16.:continue
   var bones=person.get_node_or_null("Skeleton3D")
   if bones:bones.stroll(-.446*step*weight,phase,weight)
+  if bones:continue
   person.set_instance_shader_parameter(&"limb_a",Vector4(-.446*step*weight,0,0,0))
   for j in 2:
    var leg=person.get_child(j)
@@ -87,7 +88,7 @@ func animate(dt,player,raised=false):
   vendor.rotation.y=lerp_angle(vendor.rotation.y,target,1.-exp(-dt*4.))
   var bones=vendor.get_node_or_null("Skeleton3D")
   if bones:bones.stroll(.076*sin(elapsed*2.+i),elapsed,0.)
-  vendor.set_instance_shader_parameter(&"limb_a",Vector4(.076*sin(elapsed*2.+i),0,0,0))
+  if !bones:vendor.set_instance_shader_parameter(&"limb_a",Vector4(.076*sin(elapsed*2.+i),0,0,0))
 
 func tick(world,p,dt):
  animate(dt,p,world.actors[0].n.position.y>1.3)

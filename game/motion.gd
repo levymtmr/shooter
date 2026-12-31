@@ -49,8 +49,9 @@ func bind(outfit):
    for j in variant.size():layers[j+1 if i in [2,3] else 0].append(variant[j])
 
 func bend(node,index,one,two):
- node.set_instance_shader_parameter(&"limb_a",one)
- node.set_instance_shader_parameter(&"limb_b",two)
+ if node.mesh and node.material_override:
+  node.set_instance_shader_parameter(&"limb_a",one)
+  node.set_instance_shader_parameter(&"limb_b",two)
  for layer in layers[index]:
   layer.set_instance_shader_parameter(&"limb_a",one)
   layer.set_instance_shader_parameter(&"limb_b",two)
@@ -110,7 +111,9 @@ func pose(a,delta,dt):
   var axis=top-ankle
   var pole=Vector3(1,0,side*.18).slide(axis.normalized()).normalized()
   var knee=(ankle+top)*.5+pole*sqrt(maxf(.002,.135-axis.length_squared()*.25))
-  a.bones.step(i,top,knee)
+  # Convert the solved foot coordinates back into the full-body skin.
+  var relative=torso.transform.affine_inverse()*foot.transform
+  a.bones.step(i,relative*top,relative*knee,relative*ankle,relative.basis.orthonormalized())
   bend(foot,i,Vector4(top.x,top.y-.866,top.z,0.),Vector4(knee.x-.061,knee.y-.5,knee.z,0.))
  var handling=HANDLING[weapon]
  var t=reload_progress

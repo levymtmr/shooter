@@ -142,9 +142,9 @@ func equip(w,a,i):
  a.shell.mesh=shells[id]
  a.rig.mesh=vanes[id]
  a.rig.transform=Transform3D.IDENTITY
- a.shell.show()
- a.rig.show()
- a.parts[0].material_override=materials[t]
+ a.shell.visible=a.elite
+ a.rig.visible=a.elite
+ a.shell.material_override=materials[t]
  a.parts[3].mesh=weapons[id]
  a.parts[3].material_override=materials[t]
  if a.elite:a.hp+=2+int(w.wave/3)
@@ -153,8 +153,8 @@ func prepare(w,a,p):
  var t=w.sector.kind
  var m=a.motion
  var near=a.p.distance_squared_to(p)<(144. if w.eco else 324.)
- a.shell.visible=near
- a.rig.visible=near
+ a.shell.visible=near and a.elite
+ a.rig.visible=near and a.elite
  if a.elite:a.effect.hide()
  if !near:
   m.brace=0.
