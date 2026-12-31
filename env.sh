@@ -10,3 +10,5 @@ if [ ! -f .local/debug.keystore ]; then
 keytool -genkeypair -keystore .local/debug.keystore -alias androiddebugkey -keyalg RSA -validity 10000 -dname CN=Android -storepass android
 fi
 printf 'export/android/debug_keystore = "%s/.local/debug.keystore"\nexport/android/debug_keystore_pass = "android"\n' "$PWD" >>.local/config/godot/editor_settings-4.5.tres
+# Match the repository's GDScript whitespace when the editor restores an open tab during import.
+printf 'text_editor/behavior/indent/type = 1\ntext_editor/behavior/indent/size = 1\n' >>.local/config/godot/editor_settings-4.5.tres

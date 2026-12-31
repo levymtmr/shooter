@@ -24,42 +24,46 @@ func batch(k,key,capacity):
 func setup(w,k):
  w.add_child(root)
  # Recessed service deck, visible in gaps between chambers.
- for side in [-1,1]:
-  k.part(side*72,-7.,0,92,.5,94,k.BLACK)
-  for i in 18:
-   var x=side*(28+i*5)
-   k.part(x,-6.5,0,1.1,.7,74,k.STEEL)
-   for j in 12:
-    k.part(x,-6.12,j*6-33,.14,.08,2.,k.GOLD if i%3 else k.ICE)
+ if !k.models.has("service_deck"):
+  for side in [-1,1]:
+   k.part(side*72,-7.,0,92,.5,94,k.BLACK)
+   for i in 18:
+    var x=side*(28+i*5)
+    k.part(x,-6.5,0,1.1,.7,74,k.STEEL)
+    for j in 12:
+     k.part(x,-6.12,j*6-33,.14,.08,2.,k.GOLD if i%3 else k.ICE)
  var pit=k.finish(root,"service_deck")
  pit.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- k.part(0,-2.,0,13.98,3.96,13.98,k.BLACK)
- for i in 7:
-  for j in 7:k.part(i*2-6,-.05,j*2-6,1.97,.1,1.97,k.STEEL)
- for s in [-1,1]:
-  for j in 7:
-   k.part(s*1.72,.012,j*2-6,.08,.024,1.5,k.GOLD)
-   k.part(j*2-6,.014,s*1.72,1.5,.024,.08,k.GOLD)
+ if !k.models.has("wing_deck"):
+  k.part(0,-2.,0,13.98,3.96,13.98,k.BLACK)
+  for i in 7:
+   for j in 7:k.part(i*2-6,-.05,j*2-6,1.97,.1,1.97,k.STEEL)
+  for s in [-1,1]:
+   for j in 7:
+    k.part(s*1.72,.012,j*2-6,.08,.024,1.5,k.GOLD)
+    k.part(j*2-6,.014,s*1.72,1.5,.024,.08,k.GOLD)
  batch(k,"deck",18)
  for length in [5,14]:
-  k.part(0,.79,0,length,1.6,.52,k.BLACK)
-  k.part(0,1.6,0,length,.08,.58,k.EDGE)
-  for j in length:
-   var x=j-(length-1)*.5
-   k.part(x,.82,0,.94,1.34,.58,k.STEEL)
-   k.part(x,1.3,0,.78,.075,.61,k.ICE if length==14 else k.GOLD)
-   k.part(x,.4,0,.08,.8,.65,k.BLACK)
+  if !k.models.has("wing_"+str(length)):
+   k.part(0,.79,0,length,1.6,.52,k.BLACK)
+   k.part(0,1.6,0,length,.08,.58,k.EDGE)
+   for j in length:
+    var x=j-(length-1)*.5
+    k.part(x,.82,0,.94,1.34,.58,k.STEEL)
+    k.part(x,1.3,0,.78,.075,.61,k.ICE if length==14 else k.GOLD)
+    k.part(x,.4,0,.08,.8,.65,k.BLACK)
   batch(k,str(length),160)
  for tall in [true,false]:
-  var h=2.2 if tall else .9
-  k.part(0,h*.5,0,2,h,2,k.BLACK)
-  for j in 4:
-   k.part(0,h*(j+.5)/4.,0,2.06,h*.19,2.06,k.STEEL)
-  for s in [-1,1]:
-   k.part(s*.81,h+.04,0,.12,.1,2,k.ICE if tall else k.GOLD)
-  if tall:
-   k.part(0,h+.2,0,1.45,.39,1.45,k.EDGE,1)
-   k.part(0,h+.4,0,1.16,.05,1.16,k.ICE,1)
+  if !k.models.has("wing_tower" if tall else "wing_case"):
+   var h=2.2 if tall else .9
+   k.part(0,h*.5,0,2,h,2,k.BLACK)
+   for j in 4:
+    k.part(0,h*(j+.5)/4.,0,2.06,h*.19,2.06,k.STEEL)
+   for s in [-1,1]:
+    k.part(s*.81,h+.04,0,.12,.1,2,k.ICE if tall else k.GOLD)
+   if tall:
+    k.part(0,h+.2,0,1.45,.39,1.45,k.EDGE,1)
+    k.part(0,h+.4,0,1.16,.05,1.16,k.ICE,1)
   batch(k,"tower" if tall else "case",72)
  modules(w,k)
 
@@ -173,23 +177,26 @@ const SHAPES=[
 ]
 
 func modules(w,k):
- k.part(0,-1.,0,4,1.96,4,k.BLACK)
- for x in [-1,1]:
-  for z in [-1,1]:k.part(x,-.04,z,1.97,.08,1.97,k.STEEL)
+ if !k.models.has("wing_slab"):
+  k.part(0,-1.,0,4,1.96,4,k.BLACK)
+  for x in [-1,1]:
+   for z in [-1,1]:k.part(x,-.04,z,1.97,.08,1.97,k.STEEL)
  batch(k,"slab",512)
- k.part(0,-.5,0,4,.93,4,k.BLACK)
- for j in 10:k.part(0,-.06,j*.4-1.8,3.85,.12,.34,k.STEEL)
- for s in [-1,1]:k.part(1.68*s,.01,0,.1,.02,3.85,k.GOLD)
+ if !k.models.has("wing_bridge"):
+  k.part(0,-.5,0,4,.93,4,k.BLACK)
+  for j in 10:k.part(0,-.06,j*.4-1.8,3.85,.12,.34,k.STEEL)
+  for s in [-1,1]:k.part(1.68*s,.01,0,.1,.02,3.85,k.GOLD)
  batch(k,"bridge",256)
- k.part(0,.78,0,4,1.56,.5,k.BLACK)
- for j in 4:
-  k.part(j-1.5,.79,0,.94,1.34,.58,k.STEEL)
-  k.part(j-1.5,1.24,0,.72,.08,.61,k.ICE)
- k.part(0,1.56,0,4,.08,.62,k.EDGE)
+ if !k.models.has("wing_rim"):
+  k.part(0,.78,0,4,1.56,.5,k.BLACK)
+  for j in 4:
+   k.part(j-1.5,.79,0,.94,1.34,.58,k.STEEL)
+   k.part(j-1.5,1.24,0,.72,.08,.61,k.ICE)
+  k.part(0,1.56,0,4,.08,.62,k.EDGE)
  batch(k,"rim",1000)
  for side in [-1,1]:
   var door=MeshInstance3D.new()
-  if side==-1:
+  if !k.models.has("vault_panel"):
    k.part(0,.78,0,4,1.56,.5,k.BLACK)
    for j in 4:
     k.part(j-1.5,.79,0,.94,1.34,.58,k.STEEL)

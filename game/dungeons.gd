@@ -339,11 +339,12 @@ func atmosphere(w,k):
    rooms[i].node.add_child(steam)
    steam.position=Vector3(side*6,1.69,0)
    vents.append(steam)
- k.part(0,0,0,4,.82,1.6,k.STEEL)
- k.part(.4,.56,0,2.3,.46,1.44,k.BLACK)
- for side in [-1,1]:
-  k.part(-1.1,0,side*.92,2,.7,.54,k.BLACK,1,1)
-  k.part(-2.23,0,side*.92,.61,.45,.45,k.ICE,1,1)
+ if !k.models.has("courier"):
+  k.part(0,0,0,4,.82,1.6,k.STEEL)
+  k.part(.4,.56,0,2.3,.46,1.44,k.BLACK)
+  for side in [-1,1]:
+   k.part(-1.1,0,side*.92,2,.7,.54,k.BLACK,1,1)
+   k.part(-2.23,0,side*.92,.61,.45,.45,k.ICE,1,1)
  shuttle=k.finish(w,"courier")
  shuttle.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  shuttle.hide()

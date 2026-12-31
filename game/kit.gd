@@ -14,15 +14,21 @@ var material
 var suit
 var shop_material
 var pilot
-func _init(lighting):
+func _init(lighting,use_assets=true):
  var lib=lighting.library
  suit=lib.shader("suit",preload("res://fabric.gdshader"),{"grain":lighting.surface_map,"relief":lighting.plates})
  pilot=preload("res://operator.gd").new(self)
  var params={"surface_map":lighting.surface_map,"plates":lighting.plates,"service":preload("res://service.png")}
+ lib.finish_maps(params,"district")
  material=lib.shader("alloy",preload("res://alloy.gdshader"),params)
  params["shop"]=true
  params["irradiance"]=lighting.baked.light_data.lightmap_textures[0]
  shop_material=lib.shader("store",preload("res://alloy.gdshader"),params)
+ if use_assets:
+  lib.assets.assemblies(models,material)
+  for i in 3:
+   var key="holo"+str(i)
+   if models.has(key):models[key].surface_set_material(0,lib.shader(key,preload("res://holo.gdshader"),{"tint":[ICE,PINK,GOLD][i]}))
  shapes=[rail(),lathe([[0.,-.5],[.48,-.5],[.5,-.46],[.45,-.41],[.45,.41],[.5,.46],[.48,.5],[0.,.5]],10),lathe([[0.,-.5],[.28,-.42],[.46,-.21],[.5,0.],[.46,.21],[.28,.42],[0.,.5]],12),chamfer()]
  batch.begin(Mesh.PRIMITIVE_TRIANGLES)
 # Reuse one indexed bevel profile for hard-surface props, including corner caps.
@@ -306,41 +312,45 @@ func district(parent):
  for x in [-97,-43,-27,-11,11,27,43,97]:
   for z in ([-30,-15,15,30] if abs(x)>90 else [-25,-11,11,25]):
    tower(parent,x,z,posmod(int(x/4)+int(z/7),3))
- for x in [-97,-43,-27,-11,11,27,43,97]:
-  for z in ([-30,-15,15,30] if abs(x)>90 else [-25,-11,11,25]):
-   part(x,.08,z,11.12,.16,10.12,STEEL)
-   part(x,.17,z,10.7,.04,9.7,BLACK)
-   for s in [-1,1]:
-    part(x,.23,z+s*4.93,10.8,.09,.1,PINK)
  for s in [-1,1]:
   for t in [-1,1]:
-   for i in 3:
-    var x=s*(6+16*i)
-    var z=t*4
-    parent.obstacle(Vector2(x,z),Vector2(5,1),false)
-    part(x,.44,z,5,.88,1,BLACK,BEVEL)
-    for j in range(-2,3):
-     part(x+j,.61,z,.92,.68,1.04,STEEL,BEVEL)
-     part(x+j,.98,z,.81,.08,.76,BLACK,BEVEL)
-     part(x+j,1.04,z,.72,.045,.12,ICE)
-     part(x+j,.44,z+.54,.57,.15,.04,Color("ff9234"))
-     for side in [-1,1]:
-      part(x+j+side*.35,.59,z,.07,.85,1.11,BLACK,BEVEL)
-      part(x+j,.74,z+side*.54,.46,.065,.055,EDGE)
-  for i in range(-13,14):
-   part(i*4,.64,s*42,3.94,1.28,1,STEEL)
-   part(i*4,1.3,s*42,3.52,.08,.19,GOLD)
-  for x in [19,35]:
-   for j in range(-4,5):
-    part(s*x,.012,j*.7,3,.02,.33,EDGE)
+   for i in 3:parent.obstacle(Vector2(s*(6+16*i),t*4),Vector2(5,1),false)
+ if !models.has("world"):
+  for x in [-97,-43,-27,-11,11,27,43,97]:
+   for z in ([-30,-15,15,30] if abs(x)>90 else [-25,-11,11,25]):
+    part(x,.08,z,11.12,.16,10.12,STEEL)
+    part(x,.17,z,10.7,.04,9.7,BLACK)
+    for s in [-1,1]:
+     part(x,.23,z+s*4.93,10.8,.09,.1,PINK)
+  for s in [-1,1]:
+   for t in [-1,1]:
+    for i in 3:
+     var x=s*(6+16*i)
+     var z=t*4
+     part(x,.44,z,5,.88,1,BLACK,BEVEL)
+     for j in range(-2,3):
+      part(x+j,.61,z,.92,.68,1.04,STEEL,BEVEL)
+      part(x+j,.98,z,.81,.08,.76,BLACK,BEVEL)
+      part(x+j,1.04,z,.72,.045,.12,ICE)
+      part(x+j,.44,z+.54,.57,.15,.04,Color("ff9234"))
+      for side in [-1,1]:
+       part(x+j+side*.35,.59,z,.07,.85,1.11,BLACK,BEVEL)
+       part(x+j,.74,z+side*.54,.46,.065,.055,EDGE)
+   for i in range(-13,14):
+    part(i*4,.64,s*42,3.94,1.28,1,STEEL)
+    part(i*4,1.3,s*42,3.52,.08,.19,GOLD)
+   for x in [19,35]:
+    for j in range(-4,5):
+     part(s*x,.012,j*.7,3,.02,.33,EDGE)
  finish(parent,"world")
  # One instanced drain cassette per service bay with open slats and exposed bus.
- part(0,.009,0,1.54,.012,.464,BLACK,BEVEL)
- for s in [-1,1]:
-  part(0,.025,s*.212,1.57,.043,.058,EDGE,BEVEL)
-  part(0,.018,s*.098,1.41,.012,.025,GOLD)
-  for t in [-1,1]:part(.723*t,.051,.208*s,.058,.026,.058,STEEL,1)
- for i in 15:part((i-7)*.103,.039,0,.058,.035,.39,STEEL)
+ if !models.has("grate"):
+  part(0,.009,0,1.54,.012,.464,BLACK,BEVEL)
+  for s in [-1,1]:
+   part(0,.025,s*.212,1.57,.043,.058,EDGE,BEVEL)
+   part(0,.018,s*.098,1.41,.012,.025,GOLD)
+   for t in [-1,1]:part(.723*t,.051,.208*s,.058,.026,.058,STEEL,1)
+  for i in 15:part((i-7)*.103,.039,0,.058,.035,.39,STEEL)
  var grates=MultiMesh.new()
  grates.transform_format=MultiMesh.TRANSFORM_3D
  grates.mesh=bake("grate")

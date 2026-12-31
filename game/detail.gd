@@ -36,10 +36,13 @@ func setup(w,k):
  for i in 3:
   civilian(k,i)
   combine(k,"walker"+str(i))
-  facade(k,i)
-  combine(k,"tower"+str(i))
-  chassis(k,i)
-  combine(k,"car"+str(i))
+  for prefix in ["tower","car"]:
+   var key=prefix+str(i)
+   if k.models.has(key+"_near"):pairs[k.models[key]]=k.models[key+"_near"]
+   else:
+    if prefix=="tower":facade(k,i)
+    else:chassis(k,i)
+    combine(k,key)
  for i in range(1,6):
   soldier(k,i)
   combine(k,"body"+str(i))
@@ -59,8 +62,10 @@ func setup(w,k):
   if i<15:
    for n in parts:n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    shadow_proxy(k,parts[0],"squad_shadow")
- plant(k)
- combine(k,"works")
+ if k.models.has("works_near"):pairs[k.models.works]=k.models.works_near
+ else:
+  plant(k)
+  combine(k,"works")
  works_base=k.models["works"]
  for room in w.dungeon.rooms:
   for child in room.node.get_children():

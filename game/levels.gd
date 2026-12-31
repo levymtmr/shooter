@@ -11,6 +11,24 @@ func height(p):
 
 func build(w,k,id,c):
  var boss=id>=2
+ var built=k.models.has("room"+str(id))
+ for s in [-1,1]:
+  for t in [-1,1]:
+   w.obstacle(Vector2(16.55*s,6.75*t),Vector2(.5,9.5),true)
+   w.obstacle(Vector2(21.25*s,8.75*t),Vector2(9.,5.5),true)
+  w.obstacle(Vector2(23.8*s,-3.6),Vector2(2.,2.),true)
+  for t in [-1,1]:
+   w.obstacle(Vector2(s*10.5,t*4.85),Vector2(4.,6.05),true)
+   if boss:
+    var point=Vector2(5*s,[5,3,4][id-2]*t)
+    w.layout.cover(w,k,point,Vector2(1,3) if id==4 else Vector2(3,1),false,c,built)
+   elif id==0:w.layout.cover(w,k,Vector2(5*s,4*t),Vector2(5,1),false,c,built)
+   else:w.layout.cover(w,k,Vector2(4*s,3*t),Vector2(2,2),true,c,built)
+  if id==1:w.layout.cover(w,k,Vector2(0,7*s),Vector2(5,1),false,c,built)
+  if id==4:
+   w.layout.cover(w,k,Vector2(s*3,7*s),Vector2(2,2),true,c,built)
+  elif boss:w.layout.cover(w,k,Vector2(0,s*6) if id==3 else Vector2(0,s*7),Vector2(1,2) if id==3 else Vector2(2,2),true,c,built)
+ if built:return
  for s in [-1,1]:
   # Three staircases feed each elevated perimeter walk.
   k.part(14.5*s,1.,0,4.,2.,23.,k.BLACK)
@@ -20,8 +38,6 @@ func build(w,k,id,c):
    k.part(15.8*s,2.05,j,.12,.06,.7,c)
   # Side labs behind a split bulkhead. The only opening faces the middle staircase.
   for t in [-1,1]:
-   w.obstacle(Vector2(16.55*s,6.75*t),Vector2(.5,9.5),true)
-   w.obstacle(Vector2(21.25*s,8.75*t),Vector2(9.,5.5),true)
    k.part(16.55*s,2.87,6.75*t,.5,1.74,9.5,k.STEEL)
    k.part(16.55*s,3.78,6.75*t,.52,.09,9.5,c)
    k.part(21.15*s,2.68,6.14*t,9,.14+1.22,.35,k.BLACK)
@@ -39,7 +55,6 @@ func build(w,k,id,c):
   for j in 15:
    var v=Vector2.from_angle(TAU*j/15)*1.8
    k.part(21*s+v.x,2.05,v.y,.48,.05,.23,c)
-  w.obstacle(Vector2(23.8*s,-3.6),Vector2(2.,2.),true)
   for j in 4:
    k.part(23.8*s,2.3+.55*j,-3.6,1.96 if j%2==0 else 1.68,.55,1.96 if j%2==0 else 1.68,k.BLACK if j%2==0 else c,1)
   for z in [-9.7,0.,9.7]:
@@ -52,7 +67,6 @@ func build(w,k,id,c):
     for side in [-1,1]:k.part(x,h+.03,z+side*1.55,.27,.035,.18,c if j%3==0 else k.STEEL)
   for t in [-1,1]:
    var pos=Vector2(s*10.5,t*4.85)
-   w.obstacle(pos,Vector2(4.,6.05),true)
    k.part(pos.x,1.43,pos.y,4.,2.86,6.05,k.BLACK)
    for j in 3:
     var z=pos.y+j*1.88-1.88
@@ -69,15 +83,6 @@ func build(w,k,id,c):
     k.part(pos.x,3.05,pos.y,2.2,.15,2.2,k.BLACK,1)
     k.part(pos.x,3.14,pos.y,1.65,.08,1.65,c,1)
     k.part(pos.x,3.22,pos.y,1.39,.11,1.39,k.STEEL,1)
-   if boss:
-    var point=Vector2(5*s,[5,3,4][id-2]*t)
-    w.layout.cover(w,k,point,Vector2(1,3) if id==4 else Vector2(3,1),false,c)
-   elif id==0:w.layout.cover(w,k,Vector2(5*s,4*t),Vector2(5,1),false,c)
-   else:w.layout.cover(w,k,Vector2(4*s,3*t),Vector2(2,2),true,c)
-  if id==1:w.layout.cover(w,k,Vector2(0,7*s),Vector2(5,1),false,c)
-  if id==4:
-   w.layout.cover(w,k,Vector2(s*3,7*s),Vector2(2,2),true,c)
-  elif boss:w.layout.cover(w,k,Vector2(0,s*6) if id==3 else Vector2(0,s*7),Vector2(1,2) if id==3 else Vector2(2,2),true,c)
  if boss:
   for j in 64:
    var v=Vector2.from_angle(TAU*j/64)
@@ -96,7 +101,7 @@ func build(w,k,id,c):
 
 func setup(w,k):
  for p in SITES:
-  if hazards.is_empty():
+  if !k.models.has("pulse"):
    for j in 16:
     var v=Vector2.from_angle(j*TAU/16)*1.13
     k.part(v.x,.12,v.y,.23,.09,.23,k.GOLD)

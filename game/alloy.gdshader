@@ -1,5 +1,9 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D skin_albedo : source_color,repeat_enable,filter_linear_mipmap;
+uniform sampler2D skin_normal : hint_normal,repeat_enable,filter_linear_mipmap;
+uniform sampler2D skin_orm : repeat_enable,filter_linear_mipmap;
+uniform bool has_skin=false;
 uniform sampler2D surface_map : repeat_enable, filter_linear_mipmap;
 uniform sampler2D service : repeat_enable, filter_linear_mipmap;
 uniform sampler2D plates : repeat_enable, filter_linear_mipmap;
@@ -17,11 +21,21 @@ void vertex(){
  if(deck)local_pos=mat3(MODEL_MATRIX)*VERTEX;
 }
 void fragment(){
- vec4 plate=texture(plates,UV*.55);
- float n=texture(surface_map,UV*.23).r;
+ vec2 uv=UV*.55;
+ vec3 skin=vec3(.3);
+ vec3 finish=vec3(1.,.5,.6);
+ vec4 plate;
+ if(has_skin){
+  skin=texture(skin_albedo,uv).rgb;
+  finish=texture(skin_orm,uv).rgb;
+  plate=vec4(texture(skin_normal,uv).rg,finish.g,finish.r*.69);
+ }else{
+  plate=texture(plates,uv);
+ }
+ float n=has_skin?finish.g:texture(surface_map,UV*.23).r;
  // Offset the grime from the panel UVs to break up repeating modules.
  vec2 dirt_uv=vec2(local_pos.x+local_pos.z*.78,local_pos.y*.34+local_pos.z*.13);
- float dirt=texture(surface_map,dirt_uv*.22).r;
+ float dirt=has_skin?.37+.22*finish.r:texture(surface_map,dirt_uv*.22).r;
  float led=COLOR.a;
  float cavity=smoothstep(.15,.62,plate.a);
  float bare=smoothstep(.57,.73,plate.b*.47+n*.32+dirt*.21);
@@ -38,6 +52,14 @@ void fragment(){
  NORMAL_MAP=vec3(plate.rg,1.);
  NORMAL_MAP_DEPTH=(.62+.19*rust)*(1.-led);
  AO=.37+.63*cavity;
+ if(has_skin){
+  vec3 coat=COLOR.rgb*(.57+skin*1.36)+skin*.056;
+  ALBEDO=coat*(1.-led)*(.47+.53*finish.r);
+  ROUGHNESS=clamp(finish.g+.035-.095*enamel,.19,.85);
+  METALLIC=finish.b*(1.-.32*enamel);
+  NORMAL_MAP_DEPTH=.73*(1.-led);
+  AO=finish.r;
+ }
  vec3 lamp=mix(COLOR.rgb,vec3(1.),.065);
  if(sector>=0){
   vec3 tint=sector==0?vec3(1.,.29,.037):(sector==1?vec3(.07,.79,1.):vec3(.29,.91,.085));

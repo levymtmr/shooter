@@ -30,10 +30,11 @@ func setup(world,kit):
   people.back().set_instance_shader_parameter("dye",[Vector3.ONE,Vector3(.34,.73,1.5),Vector3(1.25,.36,.54),Vector3(.62,1.3,.51)][i%4])
  for i in 3:
   vendors.append(kit.citizen(world,2))
- kit.part(0,.74,0,.79,1.48,.64,kit.STEEL)
- kit.part(0,1.04,.34,.68,.61,.09,kit.ICE)
- kit.part(.26,1.88,0,.08,1.02,.08,kit.BLACK)
- kit.part(.26,2.4,0,.17,.17,.17,kit.PINK)
+ if !kit.models.has("terminal"):
+  kit.part(0,.74,0,.79,1.48,.64,kit.STEEL)
+  kit.part(0,1.04,.34,.68,.61,.09,kit.ICE)
+  kit.part(.26,1.88,0,.08,1.02,.08,kit.BLACK)
+  kit.part(.26,2.4,0,.17,.17,.17,kit.PINK)
  terminal=kit.finish(world,"terminal")
  terminal.position=world.xyz(ROUTES[2][1])
  reset()

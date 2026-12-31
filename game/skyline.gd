@@ -32,6 +32,7 @@ func setup(w,k):
   deck.position=w.xyz(p)
   deck.material_override=ShaderMaterial.new()
   deck.material_override.shader=preload("res://bridge.gdshader")
+  w.lighting.library.apply_finish(deck.material_override,"district")
   decks.append(deck)
  for i in 6:
   var key="air"+str(i%2)

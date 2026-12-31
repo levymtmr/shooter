@@ -74,3 +74,19 @@ func module(slot):
   m.emission_energy_multiplier=.9
  cache[slot]=m
  return m
+
+# A complete pack replaces three procedural lookups. Partial packs fall back
+# together so the tangent relief always matches the painted panel seams.
+func finish_maps(params,zone):
+ var pack={}
+ for key in ["albedo","normal","orm"]:
+  var tex=assets.texture(zone,key)
+  if !tex:return
+  pack["skin_"+key]=tex
+ params.merge(pack,true)
+ params["has_skin"]=true
+
+func apply_finish(material,zone):
+ var params={"has_skin":false}
+ finish_maps(params,zone)
+ for key in params:material.set_shader_parameter(key,params[key])

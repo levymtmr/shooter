@@ -11,16 +11,17 @@ func rooms(w,kit):
  for i in 5:
   w.walls=[]
   var color=[kit.GOLD,kit.ICE,kit.GOLD,kit.ICE,Color("95ff45")][i]
-  for side in [-1,1]:
-   kit.part(side*17,.7,0,1,1.4,24,kit.STEEL)
-   kit.part(side*16.55,1.45,0,.16,.11,24,color)
-   kit.part(0,.66,side*12,35,1.32,1,kit.BLACK)
-   kit.part(0,1.37,side*11.6,35,.07,.14,color)
-   for j in range(-8,9):
-    kit.part(j*2,.02,side*10.6,1.33,.02,.13,color)
-    kit.part(j*2,.88,side*12,1.85,.66,1.1,kit.STEEL)
+  if !kit.models.has("room"+str(i)):
+   for side in [-1,1]:
+    kit.part(side*17,.7,0,1,1.4,24,kit.STEEL)
+    kit.part(side*16.55,1.45,0,.16,.11,24,color)
+    kit.part(0,.66,side*12,35,1.32,1,kit.BLACK)
+    kit.part(0,1.37,side*11.6,35,.07,.14,color)
+    for j in range(-8,9):
+     kit.part(j*2,.02,side*10.6,1.33,.02,.13,color)
+     kit.part(j*2,.88,side*12,1.85,.66,1.1,kit.STEEL)
   w.levels.build(w,kit,i,color)
-  w.dungeon.industrial(kit,color)
+  if !kit.models.has("room"+str(i)):w.dungeon.industrial(kit,color)
   var node=kit.finish(w,"room"+str(i))
   node.hide()
   var grid=AStarGrid2D.new()
@@ -35,8 +36,9 @@ func rooms(w,kit):
  w.walls=w.dungeon.city_walls
  build_edge(w,w.lighting.library)
 
-func cover(w,k,p,d,tall,c):
+func cover(w,k,p,d,tall,c,built):
  w.obstacle(p,d,tall)
+ if built:return
  var h=2.35 if tall else .93
  k.part(p.x,h/2,p.y,d.x,h,d.y,k.STEEL,k.BEVEL)
  k.part(p.x,.048,p.y,d.x+.26,.09,d.y+.24,Color("060911"),k.BEVEL)

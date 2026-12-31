@@ -25,18 +25,20 @@ var total=0
 var legendary=""
 
 func setup(w,kit):
- kit.part(0,.4,0,1.6,.73,1.03,kit.STEEL,kit.BEVEL)
- kit.trim_case(0,0,1.6,.71,1.03,kit.ICE)
- kit.part(0,.39,.52,1.34,.43,.04,kit.BLACK)
- for side in [-1,1]:
-  kit.part(side*.61,.45,0,.12,.8,1.09,kit.GOLD)
- kit.part(0,.55,.57,.34,.23,.08,kit.ICE)
+ if !kit.models.has("cache"):
+  kit.part(0,.4,0,1.6,.73,1.03,kit.STEEL,kit.BEVEL)
+  kit.trim_case(0,0,1.6,.71,1.03,kit.ICE)
+  kit.part(0,.39,.52,1.34,.43,.04,kit.BLACK)
+  for side in [-1,1]:
+   kit.part(side*.61,.45,0,.12,.8,1.09,kit.GOLD)
+  kit.part(0,.55,.57,.34,.23,.08,kit.ICE)
  chest=kit.finish(w,"cache")
- kit.part(0,.11,.52,1.66,.23,1.1,kit.BLACK,kit.BEVEL)
- for s in [-1,1]:
-  kit.part(.56*s,.22,.52,.14,.1,1.04,kit.EDGE,kit.BEVEL)
-  kit.part(.49*s,.04,.02,.43,.13,.13,kit.STEEL,1,1)
- kit.part(0,.24,.52,1.34,.06,.25,kit.GOLD)
+ if !kit.models.has("cache_lid"):
+  kit.part(0,.11,.52,1.66,.23,1.1,kit.BLACK,kit.BEVEL)
+  for s in [-1,1]:
+   kit.part(.56*s,.22,.52,.14,.1,1.04,kit.EDGE,kit.BEVEL)
+   kit.part(.49*s,.04,.02,.43,.13,.13,kit.STEEL,1,1)
+  kit.part(0,.24,.52,1.34,.06,.25,kit.GOLD)
  lid=kit.finish(chest,"cache_lid")
  lid.position=Vector3(0,.77,-.52)
  for i in 33:

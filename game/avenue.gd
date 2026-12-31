@@ -28,18 +28,19 @@ func setup(w,k):
   speeds.append(6.)
  for i in 421:chart.append(point(LENGTH*i/420.))
  # Baked lane edges follow the same centreline used by steering.
- for i in 420:
-  var a=chart[i]
-  var b=chart[i+1]
-  if maxf(absf(a.x),absf(b.x))<42.:continue
-  var normal=(b-a).normalized().orthogonal()
-  for side in [-1,1]:
-   var offset=normal*side*1.38
-   k.segment(w.xyz(a+offset,.026),w.xyz(b+offset,.026),.056,k.EDGE if i%5 else k.GOLD)
-  if i%6==0:
-   var v=(b-a).normalized()
-   for s in [-1,1]:
-    k.segment(w.xyz(a+normal*.38*s,.035),w.xyz(a+v*.49,.035),.076,k.EDGE)
+ if !k.models.has("lane_marks"):
+  for i in 420:
+   var a=chart[i]
+   var b=chart[i+1]
+   if maxf(absf(a.x),absf(b.x))<42.:continue
+   var normal=(b-a).normalized().orthogonal()
+   for side in [-1,1]:
+    var offset=normal*side*1.38
+    k.segment(w.xyz(a+offset,.026),w.xyz(b+offset,.026),.056,k.EDGE if i%5 else k.GOLD)
+   if i%6==0:
+    var v=(b-a).normalized()
+    for s in [-1,1]:
+     k.segment(w.xyz(a+normal*.38*s,.035),w.xyz(a+v*.49,.035),.076,k.EDGE)
  k.finish(w,"lane_marks").cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func drive(dt,p,raised):

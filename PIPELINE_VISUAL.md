@@ -1,10 +1,29 @@
-# Neon Rift · pipeline visual 1.0.33
+# Neon Rift · pipeline visual 1.0.34
 
-A pasta `game/` do repositório corresponde a `res://` no editor. Os cinco módulos básicos já acompanham o APK. Para experimentar um modelo novo, substitua só o encaixe desejado, importe no Godot e gere outro APK. O app não lê modelos da pasta Downloads do celular.
+A pasta `game/` do repositório corresponde a `res://` no editor. O APK inclui os cinco módulos de borda e 78 arquivos GLB de cenário, veículos e detalhes. Para experimentar um modelo novo, substitua só o encaixe desejado, importe no Godot e gere outro APK. O app não lê modelos da pasta Downloads do celular.
+
+## Kit instalado
+
+- [Distrito](game/art/district) reúne 41 GLBs. Inclui fachadas e interiores de três lojas, ruas, veículos terrestres e aéreos, passarelas, entradas subterrâneas, comportas e os dois biomas. Os arquivos com sufixo `_near` substituem os modelos distantes no raio de detalhe.
+- [Dungeons](game/art/dungeon) reúne 37 GLBs. Inclui os cinco núcleos de sala, passarelas, placas, tampas, corredores, portas de cofre, recipientes, três famílias de máquinas e coberturas, sinalização e armadilhas. O kit de borda continua em [base](game/art/base).
+- [Acabamentos](game/art/pbr) contém cinco conjuntos de albedo, normal e ORM. O piso de 1024² repete em 8 m. Chapas de serviço, grelhas da fábrica, painéis de laboratório e tampas de inspeção do esgoto compartilham conjuntos de 512² por zona. O canal A da cor de vértice dos modelos internos identifica emissão. A UV0 usa repetição e os shaders aplicam a cor da liga e da pintura. Os mapas usam mipmaps e compressão ASTC no Android.
+- O manifesto `BUILT` de [asset_registry.gd](game/asset_registry.gd) seleciona malhas estáticas de uma superfície. Malhas ausentes recorrem à construção anterior. Os testes exigem que todos os recursos novos carreguem para publicar. O posicionamento, a colisão, a geração das alas e a animação de atores e efeitos continuam no código.
+
+### Autoria e testes
+
+Os modelos são originais, produzidos offline a partir dos perfis do jogo, com acabamentos adicionais em [tools/atlas.gd](tools/atlas.gd). A ferramenta reutiliza a geometria anterior como base e exporta malhas prontas. Os mapas PBR são produzidos por [tools/finishes.py](tools/finishes.py) com Python e Pillow. Os comandos abaixo sobrescrevem as peças do kit distribuído. Preserve cópias de personalizações antes de regenerar.
+
+```bash
+source env.sh
+python3 tools/finishes.py
+"$engine" --headless --path game -s ../tools/atlas.gd
+"$engine" --headless --path game --editor --quit
+"$engine" --headless --path game -s ../tests/play.gd
+```
 
 ## Migração incremental e arquivos
 
-1. **Layout** — [layout_builder.gd](game/layout_builder.gd) monta as cinco salas a partir dos dados de [levels.gd](game/levels.gd), registra colisões, coberturas, grade e pontos Marker3D. [wings.gd](game/wings.gd) recebe a mesma fórmula de semente. [dungeons.gd](game/dungeons.gd) e [industrial.gd](game/industrial.gd) deixam de fabricar o antigo conjunto de torres e cabos das bordas. As alas procedurais, escadas, estruturas centrais, personagens e lojas mantêm a geometria existente.
+1. **Layout** — [layout_builder.gd](game/layout_builder.gd) monta as cinco salas a partir dos dados de [levels.gd](game/levels.gd), registra colisões, coberturas, grade e pontos Marker3D. [wings.gd](game/wings.gd) recebe a mesma fórmula de semente. [dungeons.gd](game/dungeons.gd) e [industrial.gd](game/industrial.gd) deixam de fabricar o antigo conjunto de torres e cabos das bordas. A versão 1.0.34 usa malhas importadas na cidade e nas salas. As sementes continuam controlando a posição das alas.
 2. **Modelos** — [asset_registry.gd](game/asset_registry.gd) resolve uma vez os recursos importados. A ordem é GLB personalizado, glTF personalizado, GLB de [art/base](game/art/base). Na ausência de todos, omite a camada visual daquele encaixe, preservando o layout. [tools/perimeter.gd](tools/perimeter.gd) é uma ferramenta offline para reconstruir os cinco originais, não é executada pelo jogo. Mantenha os arquivos .import versionados. Os marcadores alimentam um MultiMesh por tipo ao construir a arena.
 3. **Materiais** — [material_library.gd](game/material_library.gd) mantém os materiais compartilhados de [kit.gd](game/kit.gd), piso e módulos. [floor_maps.gdshaderinc](game/floor_maps.gdshaderinc) é comum a [wet.gdshader](game/wet.gdshader) e [alloy.gdshader](game/alloy.gdshader). O material das passarelas recebe parâmetros na inicialização. As transições alteram o índice do setor sem recriar shaders.
 4. **Ambiente** — [env_controller.gd](game/env_controller.gd) substitui lighting.gd. [sector.gd](game/sector.gd) seleciona District 07, Factory, Lab ou Sewer. [sky.gdshader](game/sky.gdshader), [holo.gdshader](game/holo.gdshader), [fabric.gdshader](game/fabric.gdshader) e [contact.gdshader](game/contact.gdshader) ajustam reflexos, hologramas, recorte de luz e contato. As curvas de cor são preparadas uma vez.
@@ -47,3 +66,7 @@ Cada linha abaixo é uma pasta. Use os nomes literais dos arquivos da coluna dir
 Com `visual/debug_metrics=true`, o jogo imprime a cada três segundos de partida a zona, FPS, chamadas de desenho, luz pontual, decalques, partículas de impacto ativas, capacidade de faíscas e sombras de drops. Desative o diagnóstico após o teste. Os limites são uma OmniLight temporária compartilhada, além do sol direcional, oito decalques (cinco impactos, duas manchas úmidas e contato do jogador), 64 faíscas GPU e 256 fragmentos instanciados. Inimigos usam sombras suaves em planos. Até 33 sombras de itens são agrupadas em um MultiMesh. O efeito mais antigo é reutilizado quando o pool de marcas enche.
 
 Teste o mesmo save antes e depois, em modo normal e econômico. Confira a ida e volta à cidade, passagens laterais, portas secretas, boss da quinta onda, disparos contínuos e descarte de itens. Meça no S22 Ultra fora do carregador por pelo menos 15 minutos. A meta de 60 FPS equivale a 16,67 ms por quadro. O contador de draw calls sozinho não mede estabilidade térmica.
+
+### Comparação renderizada
+
+Com uma sessão gráfica Vulkan, execute `"$engine" --path game --resolution 1280x720 -s ../tests/visual.gd` após carregar `env.sh`. O teste usa um save temporário, grava as capturas em `.local/visual-*.png` e mede 120 quadros estáticos e 300 quadros com disparos, movimento e inimigos na onda 10. O log indica o percentil 95 do tempo de quadro em milissegundos e o pico de chamadas de desenho. Analise as amostras cronometradas separadamente dos instantes de gravação das imagens.

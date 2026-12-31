@@ -270,7 +270,7 @@ var tanks=[]
 func setup_tanks(w,k):
  for side in [-1,1]:
   for corner in [-1,1]:
-   if tanks.is_empty():
+   if !k.models.has("cell"):
     k.part(0,.65,0,.84,1.23,.84,Color("ba4024"),1)
     for h in [.12,.98,1.27]:
      k.part(0,h,0,.91,.12,.91,k.BLACK,1)

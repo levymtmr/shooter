@@ -8,6 +8,11 @@ func run():
  root.add_child(a)
  await process_frame
  var lib=a.lighting.library
+ assert(lib.assets.loaded_count==78)
+ for surface34 in ["district","floor","factory","lab","sewer"]:
+  for channel34 in ["albedo","normal","orm"]:
+   assert(lib.assets.texture(surface34,channel34)!=null)
+ assert(lib.cache.alloy.get_shader_parameter("has_skin"))
  assert(a.layout.batches.size()==5 and !a.layout.perimeter.visible)
  for slot in lib.assets.SLOTS:
   assert(a.layout.anchors[slot][0] is Marker3D)
