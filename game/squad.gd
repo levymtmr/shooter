@@ -25,7 +25,7 @@ func setup(w,k):
   materials.append(mat)
   for elite in [false,true]:
    var key=str(t)+str(elite)
-   suit(w,k,t,c,elite)
+   if !k.models.has("troop"+key):suit(w,k,t,c,elite)
    shells.append(k.bake("troop"+key))
    gun(w,k,t,c,elite)
    weapons.append(k.bake("troop_gun"+key))

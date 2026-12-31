@@ -1,0 +1,83 @@
+extends Skeleton3D
+# Bones are local to the existing torso and foot carriers. The carriers keep
+# root motion, terrain elevation, weapon sockets and collision independent.
+const NAMES=["hips","spine","head","arm_L","forearm_L","hand_L","arm_R","forearm_R","hand_R","thigh_L","calf_L","foot_L","thigh_R","calf_R","foot_R"]
+const PARENTS=[-1,0,1,1,3,4,1,6,7,0,9,10,0,12,13]
+const ID=Transform3D.IDENTITY
+var rest=[Vector3.ZERO,Vector3(0,1.,0),Vector3(.04,1.56,0)]
+var binding=Skin.new()
+var civilian=false
+
+func _init(npc=false):
+ civilian=npc
+ name="Skeleton3D"
+ if npc:rest[2].y=1.375
+ for s in [-1,1]:
+  if npc:
+   rest.append_array([Vector3(.01,1.285,.25*s),Vector3(-.055,1.01,.344*s),Vector3(.141,.744,.303*s)])
+  else:
+   rest.append_array([Vector3(0,1.386,.345*s),Vector3(.203 if s<0 else .046,1.092,.438*s),Vector3(.797,1.227,.159) if s<0 else Vector3(.455,1.205,.277)])
+ for s in 2:
+  if npc:rest.append_array([Vector3.ZERO,Vector3(.05,-.267,0),Vector3(-.022,-.55,0)])
+  else:rest.append_array([Vector3(0,.866,0),Vector3(.061,.5,0),Vector3(0,.152,0)])
+ for i in NAMES.size():
+  add_bone(NAMES[i])
+  var parent=PARENTS[i]
+  if parent>=0:set_bone_parent(i,parent)
+  set_bone_rest(i,Transform3D(Basis.IDENTITY,rest[i]-rest[parent] if parent>=0 else rest[i]))
+  binding.add_bind(i,Transform3D(Basis.IDENTITY,-rest[i]))
+ reset_bone_poses()
+
+func attach(node):
+ node.skin=binding
+ node.skeleton=node.get_path_to(self)
+
+# Specify a rigid transform at each joint, then convert to parent space.
+# Only rotations and translations are blended, never non-uniform scale.
+func joint(i,rotation,origin,parent=ID):
+ var pose=Transform3D(rotation,origin)
+ set_bone_pose(i,parent.inverse()*pose)
+ return pose
+
+func link(i,a,b,parent=ID):
+ var from=(rest[i+1]-rest[i]).normalized()
+ var to=(b-a).normalized()
+ return joint(i,Basis(Quaternion(from,to)),a,parent)
+
+func step(i,hip,knee):
+ var leg=9+(i-1)*3
+ var upper=link(leg,hip,knee)
+ var lower=link(leg+1,knee,rest[leg+2],upper)
+ joint(leg+2,Basis.IDENTITY,rest[leg+2],lower)
+
+func aim(left,right,m):
+ var chest=joint(1,Basis(Vector3.BACK,.009*sin(m.breath)-m.kick*.016),rest[1])
+ var pitch=.074*m.raised-.148*sin(PI*m.reload_progress)-.046*m.kick+.009*sin(m.breath)
+ joint(2,Basis.from_euler(Vector3(0,-.092*m.stride.y,pitch)),rest[2],chest)
+ for side in 2:
+  var arm=3+side*3
+  var delta=left if !side else right
+  var shoulder=rest[arm]
+  var wrist=rest[arm+2]+delta
+  var elbow=rest[arm+1]+delta*.43+Vector3(-.026*m.kick,-.042*m.duck,.045*m.sight*(side*2-1))
+  var upper=link(arm,shoulder,elbow,chest)
+  var lower=link(arm+1,elbow,wrist,upper)
+  joint(arm+2,Basis(Vector3.BACK,pitch*.4),wrist,lower)
+
+func stroll(swing,phase,weight):
+ var chest=joint(1,Basis(Vector3.UP,swing*.13),rest[1])
+ joint(2,Basis.from_euler(Vector3(.026*swing,.088*sin(phase*.32),.035*weight)),rest[2],chest)
+ for index in 2:
+  var s=index*2-1
+  var arm=3+index*3
+  var upper=joint(arm,Basis(Vector3.BACK,swing*s),rest[arm],chest)
+  set_bone_pose_rotation(arm+1,Quaternion(Vector3.BACK,.39*absf(swing)+.05*weight))
+  var lift=maxf(0.,-cos(phase)*s)*weight
+  set_bone_pose_rotation(10+index*3,Quaternion(Vector3.BACK,-.51*lift))
+  set_bone_pose_rotation(11+index*3,Quaternion(Vector3.BACK,.26*lift))
+
+func relax(t):
+ set_bone_pose_rotation(2,Quaternion(Vector3.BACK,-.36*t))
+ for i in 2:
+  set_bone_pose_rotation(3+i*3,Quaternion(Vector3.RIGHT,(i*2-1)*.5*t))
+  set_bone_pose_rotation(4+i*3,Quaternion(Vector3.BACK,-.58*t))

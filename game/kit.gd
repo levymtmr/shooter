@@ -16,7 +16,7 @@ var shop_material
 var pilot
 func _init(lighting,use_assets=true):
  var lib=lighting.library
- suit=lib.shader("suit",preload("res://fabric.gdshader"),{"grain":lighting.surface_map,"relief":lighting.plates})
+ suit=lib.shader("suit",preload("res://fabric.gdshader"),{"cloth":preload("res://art/pbr/actors/albedo.png"),"relief":preload("res://art/pbr/actors/normal.png"),"packed":preload("res://art/pbr/actors/orm.png")})
  pilot=preload("res://operator.gd").new(self)
  var params={"surface_map":lighting.surface_map,"plates":lighting.plates,"service":preload("res://service.png")}
  lib.finish_maps(params,"district")
@@ -26,6 +26,7 @@ func _init(lighting,use_assets=true):
  shop_material=lib.shader("store",preload("res://alloy.gdshader"),params)
  if use_assets:
   lib.assets.assemblies(models,material)
+  lib.assets.cast_meshes(models)
   for i in 3:
    var key="holo"+str(i)
    if models.has(key):models[key].surface_set_material(0,lib.shader(key,preload("res://holo.gdshader"),{"tint":[ICE,PINK,GOLD][i]}))
@@ -169,11 +170,14 @@ func actor(parent,kind):
  if kind==0:shadow.scale=Vector3(.75,1.,.69)
  var feet=[]
  for s in [-1,1]:
-  if !models.has("operator_leg"):
+  var part="leg0" if s<0 else "leg1"
+  if !models.has(part):part="operator_leg"
+  if !models.has(part):
    joint=4
    pilot.leg()
    joint=0
-  var foot=finish(parent,"operator_leg")
+  var foot=finish(parent,part)
+  foot.material_override=suit
   foot.position.z=s*.25
   feet.append(foot)
  return [torso,feet[0],feet[1],weapon]
@@ -445,14 +449,17 @@ func citizen(parent,style):
   pilot.civilian(style,coat)
  var walker=finish(parent,key)
  for side in [-1,1]:
-  if !models.has("shoe"):
+  var part="shoe0" if side<0 else "shoe1"
+  if !models.has(part):part="shoe"
+  if !models.has(part):
    joint=5
    pilot.sleeve(Vector3.ZERO,Vector3(.05,-.267,0),.117,.097,pilot.CLOTH)
    pilot.sleeve(Vector3(.05,-.267,0),Vector3(-.022,-.55,0),.093,.071,pilot.CLOTH)
    pilot.pad(Vector3(.045,-.526,0),Vector3(.338,.156,.186),BLACK)
    pilot.pad(Vector3(.045,-.582,0),Vector3(.347,.055,.193),STEEL)
   joint=0
-  var leg=finish(walker,"shoe")
+  var leg=finish(walker,part)
+  leg.material_override=suit
   leg.position=Vector3(0,.61,side*.14)
   leg.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  if models.has("shadow"):
@@ -460,6 +467,11 @@ func citizen(parent,style):
   shade.position.y=.045
   shade.scale=Vector3(.56,1.,.5)
   shade.visibility_range_end=12.
+ if models.has("shoe0"):
+  var bones=preload("res://puppet.gd").new(true)
+  walker.add_child(bones)
+  bones.attach(walker)
+  for i in 2:bones.attach(walker.get_child(i))
  return walker
 
 func upgrades(torso,weapon):

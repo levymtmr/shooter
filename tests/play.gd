@@ -32,6 +32,16 @@ func run():
  assert(lamp33.metallic_texture_channel==BaseMaterial3D.TEXTURE_CHANNEL_BLUE)
  assert(lamp33.emission_energy_multiplier<=1.05)
  assert(a.lighting.zone==0)
+ for unit35 in a.actors:
+  assert(unit35.bones.get_bone_count()==15)
+  for j35 in 3:
+   var part35=unit35.parts[j35]
+   assert(part35.skin==unit35.bones.binding and part35.get_node(part35.skeleton)==unit35.bones)
+   assert(part35.mesh.surface_get_format(0)&Mesh.ARRAY_FORMAT_WEIGHTS)
+ for npc35 in a.city.people+a.city.vendors:
+  assert(npc35.get_node(npc35.skeleton) is Skeleton3D)
+  assert(npc35.skin.get_bind_count()==15)
+ for armor35 in a.encounter.armor:assert(armor35.skin==a.actors[15].bones.binding)
  var lod=a.detail
  assert(lod.pairs.size()==15 and lod.units.size()==15 and lod.works.size()==5)
  for base in lod.pairs:
@@ -747,6 +757,8 @@ func run():
    assert(player24.parts[3].transform.is_finite())
    if frame24==int(reload_time*30.):
     assert(a.ammo==1 and player24.motion.reload_progress>.45)
+    var palm35=player24.bones.get_bone_global_pose(5)
+    assert(palm35.is_finite() and palm35.origin.distance_to(player24.bones.rest[5])>.015)
     if gun_id==20:assert(a.arsenal.drum.position.length()>.2)
     else:assert(a.arsenal.loads[a.gear.model].visible)
     var cant=player24.parts[3].rotation.x

@@ -34,8 +34,11 @@ func register(group,node,radius):
 
 func setup(w,k):
  for i in 3:
-  civilian(k,i)
-  combine(k,"walker"+str(i))
+  var base="walker"+str(i)
+  if k.models.has(base+"_near"):pairs[k.models[base]]=k.models[base+"_near"]
+  else:
+   civilian(k,i)
+   combine(k,base)
   for prefix in ["tower","car"]:
    var key=prefix+str(i)
    if k.models.has(key+"_near"):pairs[k.models[key]]=k.models[key+"_near"]
@@ -44,8 +47,11 @@ func setup(w,k):
     else:chassis(k,i)
     combine(k,key)
  for i in range(1,6):
-  soldier(k,i)
-  combine(k,"body"+str(i))
+  var base="body"+str(i)
+  if k.models.has(base+"_near"):pairs[k.models[base]]=k.models[base+"_near"]
+  else:
+   soldier(k,i)
+   combine(k,base)
   var gun=k.models["gun"+str(i)]
   gun.surface_set_material(0,k.suit)
  for n in w.city.people+w.city.vendors:
@@ -71,7 +77,10 @@ func setup(w,k):
   for child in room.node.get_children():
    if child is MeshInstance3D and child.mesh==k.models["works"]:works.append(child)
  for mode in 3:
-  boss(w,k,mode)
+  if k.models.has("regalia"+str(mode)):
+   for s in ([-1,0,1] if mode==2 else [-1,1]):
+    w.encounter.rig.joint(w,k,mode,s,Vector3(-.38,1.13,.33*s) if mode==2 else Vector3(-.18,1.4,s*.34))
+  else:boss(w,k,mode)
   var node=k.finish(w.actors[15].parts[0],"regalia"+str(mode))
   node.material_override=k.suit
   w.encounter.armor.append(node)

@@ -1,8 +1,9 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
-uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
-uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
-varying vec3 pos;
+uniform sampler2D cloth : source_color, repeat_disable, filter_linear_mipmap;
+uniform sampler2D relief : hint_normal, repeat_disable, filter_linear_mipmap;
+uniform sampler2D packed : repeat_disable, filter_linear_mipmap;
+varying vec2 pattern;
 // UV2.x identifies vertices authored for a limb, including wearable layers.
 // The fitting room uses the same meshes with neutral instance parameters.
 instance uniform vec3 dye=vec3(1.);
@@ -17,8 +18,11 @@ void vertex(){
  if(squad_paint.a>.5 && COLOR.a<.5 && max(COLOR.r,max(COLOR.g,COLOR.b))>.083){
   COLOR.rgb=mix(COLOR.rgb,squad_paint.rgb,.54);
  }
- pos=VERTEX;
- int joint=int(UV2.x+.5);
+ vec3 pos=VERTEX;
+ // Weighted surfaces store rest coordinates above the legacy joint tags.
+ bool bound=UV2.y>1.;
+ pattern=bound?UV2:vec2(pos.x+.73*pos.z,pos.y-.44*pos.z)*1.53;
+ int joint=bound?0:int(UV2.x+.5);
  if(joint==1 || joint==2){
   vec3 hand=joint==1?limb_a.xyz:limb_b.xyz;
   float wrist=smoothstep(joint==1?.19:.045,joint==1?.702:.364,pos.x);
@@ -42,32 +46,24 @@ void vertex(){
  }
 }
 void fragment(){
- vec2 p=vec2(pos.x+.82*pos.z,pos.y+.27*pos.z);
- vec3 g=texture(grain,p*.81).rgb;
- float fine=texture(grain,p*4.6).r;
- vec4 trim=texture(relief,p*.54);
  float peak=max(COLOR.r,max(COLOR.g,COLOR.b));
  float chroma=peak-min(COLOR.r,min(COLOR.g,COLOR.b));
- float plate=smoothstep(.046,.15,peak);
- float enamel=plate*smoothstep(.05,.22,chroma);
+ vec2 tile=vec2(step(.076,peak),step(.055,chroma));
+ vec2 uv=.5*tile+.012+fract(pattern)*.476;
+ vec2 dx=dFdx(pattern)*.476;
+ vec2 dy=dFdy(pattern)*.476;
+ vec3 tex=textureGrad(cloth,uv,dx,dy).rgb;
+ vec3 orm=textureGrad(packed,uv,dx,dy).rgb;
+ NORMAL_MAP=textureGrad(relief,uv,dx,dy).rgb;
+ NORMAL_MAP_DEPTH=.64;
+ ALBEDO=COLOR.rgb*(.15+tex*1.17)+vec3(.006,.009,.014);
+ ALBEDO*=mix(vec3(1.),dye,smoothstep(.025,.095,abs(COLOR.r-COLOR.b)));
+ AO=orm.r;
+ ROUGHNESS=clamp(orm.g,.23,.9);
+ METALLIC=orm.b;
+ float wear=smoothstep(.69,.87,tex.r)*tile.x;
+ ALBEDO=mix(ALBEDO,vec3(.34,.39,.42),wear*.68);
  float rim=pow(1.-clamp(dot(normalize(NORMAL),VIEW),0.,1.),3.);
- float closeup=1.-smoothstep(.002,.012,max(fwidth(p.x),fwidth(p.y)));
- float weave=sin((p.x+p.y)*390.)*sin((p.y-p.x)*340.)*closeup;
- float scuff=closeup*smoothstep(.62,.77,fine*.58+trim.b*.42);
- float grit=(1.-smoothstep(.26,.52,g.r))*(1.-COLOR.a);
- // Woven underlayer, machined substrate, chipped lacquer and grime in seams.
- float chip=smoothstep(.61,.79,.37*g.r+.31*fine+.32*trim.b)*plate;
- float seam=(1.-smoothstep(.12,.59,trim.a))*plate;
- vec3 alloy=vec3(.43,.48,.51)*(.71+.48*fine);
- vec3 cloth=COLOR.rgb*(.72+.38*g.r+.17*weave);
- vec3 paint=mix(COLOR.rgb*(.64+.41*g.r+.26*trim.b),alloy,chip);
- ALBEDO=mix(cloth,paint,plate)*(1.-.48*seam)+vec3(.007,.011,.015);
- ALBEDO*=mix(vec3(1.),dye,smoothstep(.025,.095,max(COLOR.r,COLOR.b)-min(COLOR.r,COLOR.b)));
- ALBEDO=mix(ALBEDO,alloy,scuff*.37*plate)*(1.-.31*grit);
- METALLIC=mix(.035,.79,plate)-.46*enamel*(1.-chip);
- ROUGHNESS=clamp(.85-.5*plate+.22*(fine-.45)+.19*seam+.12*chip+.09*grit,.24,.92);
- NORMAL_MAP=vec3(.5+(g.rg-.5)*.19+(trim.rg-.5)*plate*.4+vec2(weave,-weave)*.066*(1.-plate),1.);
- AO=1.-.44*seam;
  vec3 key=mat3(VIEW_MATRIX)*normalize(vec3(.70,.63,.34));
  float facing=.35+.65*max(0.,dot(NORMAL,key));
  EMISSION=min(vec3(1.03),COLOR.rgb*COLOR.a*.86+vec3(.105,.163,.21)*rim*facing);

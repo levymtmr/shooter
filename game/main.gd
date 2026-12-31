@@ -134,6 +134,14 @@ func _ready():
  squad.setup(self,kit)
  sector.setup(self,kit)
  encounter.setup(self,kit)
+ for actor in actors:
+  actor.bones=preload("res://puppet.gd").new()
+  actor.n.add_child(actor.bones)
+  if kit.models.has("leg0"):
+   for i in 3:actor.bones.attach(actor.parts[i])
+   if actor.has("shell"):actor.bones.attach(actor.shell)
+ if kit.models.has("leg0"):
+  for armor in encounter.armor:actors[15].bones.attach(armor)
  attachments=kit.upgrades(actors[0].parts[0],actors[0].parts[3])
  forge.begin(kit)
  arsenal.setup(self,kit)
@@ -191,6 +199,9 @@ func follow(p,dt):
   var inside=abs(rel.x)<5.5 and abs(rel.y)<5.
   var open=inside or (abs(rel.x)<2.7 and rel.y< -4. and rel.y> -7.6)
   b[4].visible=open
+  if open:
+   var clerk=b[4].get_child(0).get_node_or_null("Skeleton3D")
+   if clerk:clerk.stroll(.05*sin(clock*2.),clock,0.)
   b[0].visible=!open
   b[5].visible=!eco and height>.85 and rel.length_squared()<324.
   if b[5].visible:

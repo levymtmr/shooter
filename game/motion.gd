@@ -102,6 +102,7 @@ func pose(a,delta,dt):
   var axis=top-ankle
   var pole=Vector3(1,0,side*.18).slide(axis.normalized()).normalized()
   var knee=(ankle+top)*.5+pole*sqrt(maxf(.002,.135-axis.length_squared()*.25))
+  a.bones.step(i,top,knee)
   bend(foot,i,Vector4(top.x,top.y-.866,top.z,0.),Vector4(knee.x-.061,knee.y-.5,knee.z,0.))
  var handling=HANDLING[weapon]
  var t=reload_progress
@@ -133,6 +134,7 @@ func pose(a,delta,dt):
  if t>.068 and t<.895:
   var hold=smoothstep(.068,.23,t)*(1.-smoothstep(.73,.895,t))
   hand=hand.lerp(gun.transform*contact-SUPPORT,hold)
+ a.bones.aim(hand,offset,self)
  bend(torso,0,Vector4(hand.x,hand.y,hand.z,0),Vector4(offset.x,offset.y,offset.z,0))
  kick=maxf(0.,kick-dt*handling[1])
  push=push.move_toward(Vector2.ZERO,dt*24.)
@@ -141,6 +143,7 @@ func collapse(a,dt):
  fall+=dt
  if a.has("spare"):a.spare.hide()
  var t=smoothstep(.02,.49,fall)
+ a.bones.relax(t)
  var bounce=maxf(0.,sin((fall-.49)*26.))*.09 if fall>.49 and fall<.62 else 0.
  var body=a.parts[0]
  body.rotation=Vector3(tilt*t,0.,1.47*t-bounce)

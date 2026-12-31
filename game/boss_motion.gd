@@ -210,6 +210,7 @@ func death(w,a,dt):
  var body=a.parts[0]
  var collapse=smoothstep(.38,1.12,t)
  var fall=smoothstep(.0,.74,t)
+ a.bones.relax(fall)
  var tr=dying_pose
  match kind:
   0:

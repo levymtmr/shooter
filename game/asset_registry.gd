@@ -59,3 +59,52 @@ func assemblies(models,material):
    mesh.surface_set_material(0,material)
    models[key]=mesh
    loaded_count+=1
+
+# Keep both LODs atomic if the pack is incomplete.
+func cast_meshes(models):
+ var meshes={}
+ for key in [
+  "body0",
+  "body1",
+  "body1_near",
+  "body2",
+  "body2_near",
+  "body3",
+  "body3_near",
+  "body4",
+  "body4_near",
+  "body5",
+  "body5_near",
+  "leg0",
+  "leg1",
+  "link0_-1",
+  "link0_1",
+  "link1_-1",
+  "link1_1",
+  "link2_-1",
+  "link2_0",
+  "link2_1",
+  "regalia0",
+  "regalia1",
+  "regalia2",
+  "shoe0",
+  "shoe1",
+  "troop0false",
+  "troop0true",
+  "troop1false",
+  "troop1true",
+  "troop2false",
+  "troop2true",
+  "walker0",
+  "walker0_near",
+  "walker1",
+  "walker1_near",
+  "walker2",
+  "walker2_near",
+ ]:
+  var path="res://art/actors/"+key+".res"
+  if !ResourceLoader.exists(path):return
+  var mesh=load(path)
+  if !(mesh is ArrayMesh):return
+  meshes[key]=mesh
+ models.merge(meshes)
