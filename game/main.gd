@@ -23,6 +23,7 @@ func floor_y(p):
  return -clampf((abs(p.x)-61.)*.25,0.,2.) if abs(p.y)<2.2 and abs(p.x)<73. else 0.
 func at(p,h=0.):
  return xyz(p,h+floor_y(p))
+var shift=preload("res://first_shift.gd").new()
 var city=preload("res://city.gd").new()
 var streets=AStarGrid2D.new()
 var frontier=preload("res://frontier.gd").new()
@@ -153,6 +154,7 @@ func _ready():
  forge.release_builder()
  gear.apply(self)
  hp=gear.growth.life()
+ shift.setup(self,kit)
  impacts.prewarm(self,pools,kit)
  add_child(hud)
  hud.draw.connect(paint)
@@ -366,6 +368,7 @@ func _physics_process(dt):
   if pad.active and absf(pad.sticks[1].x)>.2:fitting.rotate(-pad.sticks[1].x*dt*3.)
   fitting.refresh(self)
  if state!="play":return
+ if shift.active() and shift.tick(self,dt):return
  readout.tick(dt)
  impacts.tick(dt)
  impacts.contacts(self,dt)
@@ -398,7 +401,7 @@ func _physics_process(dt):
  var me=actors[0]
  var moved=move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed*(1.+.02*gear.growth.stats[1]+.01*gear.bonus[2]))*dt,dt)
  var p=me.p
- if frontier.traverse(self,p,dt):return
+ if !shift.active() and frontier.traverse(self,p,dt):return
  follow(p,dt)
  gear.tick(self,dt)
  gear.growth.alert=maxf(0.,gear.growth.alert-dt)
@@ -455,7 +458,8 @@ func _physics_process(dt):
    if dist>2.:ordnance.trace(self,muzzle,end)
  if dungeon.index<0:
   loot.tick(self,p,dt)
-  city.tick(self,p,dt)
+  if shift.active():city.animate(dt,p)
+  else:city.tick(self,p,dt)
   frontier.tick(self,p)
   for mark in pools["mark"]:
    if mark.life>0.:
@@ -586,7 +590,7 @@ func menu():
   hud.draw_rect(city_exit(),Y)
   label(city_exit().get_center(),"VOLTAR À CIDADE",17,D)
  else:label(Vector2(260,554),"RECORDE   /   %d ABATES"%record.get_value("stats","best",0),18,C)
- label(Vector2(260,605),slot.note if slot.note else "Use o mapa para encontrar as descidas.",15,Y)
+ label(Vector2(260,605),slot.note if slot.note else (("NEW GAME  •  Story" if lang.english else "NOVO JOGO  •  Campanha") if state=="menu" else "Use o mapa para encontrar as descidas."),15,Y)
  if pad.active:
   hud.draw_rect(tile(pad.cursor).grow(3),Y,false,2.)
   label(Vector2(260,647),"A confirmar    Y áudio    X voltar à cidade",15)
@@ -594,6 +598,7 @@ func _joy_connection(id,connected):
  pad.connection_changed(self,id,connected)
 func _input(e):
  if ending!="":return
+ if shift.handle(self,e):return
  if pad.handle(self,e):return
  if !(e is InputEventScreenTouch or e is InputEventScreenDrag):return
  if state=="bag":
@@ -624,6 +629,7 @@ func _input(e):
     dungeon.switch(self,gate)
     return
   if state in ["pause","upgrade"] and dungeon.index>=0 and city_exit().has_point(p):
+   if shift.active():shift.go(self,shift.STREET)
    dungeon.switch(self,-1)
    return
   if gear.touch(self,p):return
@@ -669,6 +675,7 @@ func _input(e):
      screen("play")
     elif i==0:
      if state!="pause":
+      if shift.active():shift.go(self,shift.STREET)
       hp=gear.growth.life()
       city.reset()
       if dungeon.index>=0:dungeon.switch(self,-1)
@@ -723,6 +730,9 @@ func paint():
  if state=="shop":
   gear.paint(self)
   return
+ if state=="play" and (shift.indoors() or shift.modal()):
+  shift.paint(self)
+  return
  if !eco and dungeon.index<0:
   for i in 82:
    var p=Vector2(fmod(i*131.+clock*64,size.x),fmod(i*79.+clock*410,size.y))
@@ -775,6 +785,7 @@ func paint():
  draw_map()
  gear.overlay(self)
  label(Vector2(size.x-106,42),"II   PAUSA")
+ if shift.active():shift.paint(self)
  pad.paint(self)
  if frontier.fade>0.:hud.draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.025,.045,frontier.fade))
  if pad.active:return

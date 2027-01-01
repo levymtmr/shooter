@@ -1,0 +1,334 @@
+extends RefCounted
+enum {FREE, WAKE, COFFEE, RENT, CHANGE, LEAVE, STREET, VEKTOR, LINK, LOGIN, PURGE, FIX_A, FIX_B, FIX_C, CORE, SCAN, ASK, ANSWER, HIDE, SHOCK, REPORT, DONE}
+const BASE=Vector3(0,135,0)
+const STOP=Vector2(16.45,-5.23)
+const POINTS={COFFEE:Vector2(1,-1),CHANGE:Vector2(-3,2),LEAVE:Vector2(3,2),STREET:STOP,LINK:Vector2(1,-1),FIX_A:Vector2(-5,-3.37),FIX_B:Vector2(5,-3.37),FIX_C:Vector2(5,3.37),CORE:Vector2(0,-6),SCAN:Vector2(-2,-7)}
+const GOALS={
+ COFFEE:["Tome café com Maya","Have coffee with Maya"],
+ CHANGE:["Troque de roupa no armário","Get dressed at the locker"],
+ LEAVE:["Saia pelo elevador","Take the elevator"],
+ STREET:["Vá à Vektor pela calçada","Walk to Vektor along the sidewalk"],
+ LINK:["Conecte-se na cadeira neural","Connect at the neural chair"],
+ PURGE:["Elimine os processos corrompidos","Clear the corrupted processes"],
+ FIX_A:["Restaure o terminal  1 / 3","Restore terminal  1 / 3"],
+ FIX_B:["Restaure o terminal  2 / 3","Restore terminal  2 / 3"],
+ FIX_C:["Restaure o terminal  3 / 3","Restore terminal  3 / 3"],
+ CORE:["Reinicie o núcleo","Restart the core"],
+ SCAN:["Examine a anomalia","Scan the anomaly"]}
+# Speaker, two lines in each language, action.
+const SCRIPT={
+ WAKE:["06:42   /   MAYA","Amor, levanta. Vai se atrasar de novo.","E nem vem com aqueles cinco minutos.","Wake up, love. You're going to be late again.","Don't even ask for five more minutes.","Levantar","Get up"],
+ RENT:["MAYA   /   07:05","Achei um apê com varanda. Dá pra ver o céu.","Quanto? Melhor você terminar o café primeiro.","I found a flat with a balcony. You can see the sky.","How much? Better finish your coffee first.","Ver contas","Check bills"],
+ VEKTOR:["VEKTOR   /   OS 8841","Turno de rotina. Elimine os processos corrompidos.","Restaure três terminais e reinicie o núcleo. 160 CR.","Routine shift. Clear the corrupted processes.","Restore three terminals and restart the core. 160 CR.","Aceitar turno","Clock in"],
+ ASK:["NEXUS   /   ID  NULL   •   ORIGEM  NULL","Você consegue me ver?","Faz tanto tempo que ninguém responde.","Can you see me?","It's been so long since anyone answered."],
+ HIDE:["LYRA   /   01","Tem alguém atrás de você.","Por favor… não deixa eles me encontrarem.","There's someone behind you.","Please… don't let them find me.","Olhar para trás","Look behind you"],
+ SHOCK:["NEXUS   /   8841","PROTOCOLO DE CONTENÇÃO","Sinal neural instável. Desconexão forçada.","CONTAINMENT PROTOCOL","Unstable neural signal. Forced disconnect.","Despertar","Wake up"],
+ REPORT:["VEKTOR   /   08:19","O supervisor confere a gravação. Só você entrou.","No cache, uma voz. “Você consegue me ver?”","Your supervisor checks the log. Only you signed in.","A voice in the cache. “Can you see me?”","Concluir  •  +160 CR","Finish  •  +160 CR"]}
+const QUESTIONS=[["Quem é você?","Who are you?"],["Onde está seu corpo?","Where is your body?"],["Como entrou aqui?","How did you get in?"]]
+const REPLIES=[
+ ["Lyra. Acho que esse é meu nome.","Você pode procurar por mim lá fora?","Lyra. I think that's my name.","Will you look for me out there?"],
+ ["Me chamo Lyra. Lembro de uma janela vermelha.","Quando você sai daqui, acorda? Eu nunca acordo.","I'm Lyra. I remember a red window.","Do you wake up when you leave? I never do."],
+ ["Sou Lyra. Sempre estive aqui.","Se existe uma saída, nunca encontrei.","I'm Lyra. I've always been here.","If there's a way out, I never found it."]]
+var step=FREE
+var choice=0
+var pos=Vector2(-1.7,0)
+var home
+var office
+var maya
+var lyra
+var resident
+var uniform
+var desk
+var nodes=[]
+var elapsed=0.
+var stride=0.
+var selected=0
+var bills=false
+var beacon
+func active():return step>FREE and step<DONE
+func indoors():return step in [WAKE,COFFEE,RENT,CHANGE,LEAVE,VEKTOR,LINK,LOGIN,REPORT]
+func modal():return SCRIPT.has(step) or step==ANSWER
+func setup(w,k):
+ home=room(w,k,false)
+ office=room(w,k,true)
+ maya=k.citizen(home,1)
+ maya.position=Vector3(1,.05,-1.85)
+ resident=k.citizen(w,0)
+ uniform=k.citizen(w,2)
+ lyra=k.citizen(w,1)
+ var mat=ShaderMaterial.new()
+ mat.shader=preload("res://signal_loss.gdshader")
+ mat.set_shader_parameter("skin_map",lyra.mesh.surface_get_material(0).albedo_texture)
+ lyra.material_override=mat
+ lyra.position=w.xyz(POINTS[SCAN])
+ desk=k.metropolis.prop(w,"terminal",w.xyz(STOP),0.,48.)
+ for i in range(FIX_A,CORE+1):
+  var point=POINTS[i]
+  var console=k.metropolis.prop(w,"terminal",w.xyz(point),PI if point.y>0 else 0.,50.)
+  nodes.append(console)
+ beacon=Label3D.new()
+ beacon.text="VEKTOR    /    07"
+ beacon.pixel_size=.008
+ beacon.font_size=58
+ beacon.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+ beacon.modulate=w.C
+ desk.add_child(beacon)
+ beacon.position.y=2.2
+ sync(w)
+
+func room(w,k,work):
+ var root=Node3D.new()
+ w.add_child(root)
+ root.position=BASE
+ var trim=k.ICE if work else k.GOLD
+ var wall=Color("27364a") if work else Color("51414a")
+ for i in 9:
+  for j in 7:k.part(i-4,-.1,j-3,.994,.2,.992,wall if (i+j)%3 else k.STEEL)
+ for i in 9:
+  k.part(i-4,1.6,-3.5,.98,3.2,.16,k.BLACK,3)
+  k.part(i-4,2.88,-3.38,.94,.07,.06,trim)
+  k.part(i-4,.18,-3.38,.92,.05,.09,k.ICE)
+  for j in 4:k.part(i-4,1.5+.29*j,-3.38,.86,.22,.04,Color("305872") if j!=2 else Color("386f91"))
+ for i in 7:
+  k.part(-4.48,1.5,i-3,.14,3,.99,wall)
+  k.part(-4.36,2.68,i-3,.06,.045,.94,trim)
+  k.part(4.45,.16,i-3,.1,.32,.99,k.STEEL)
+ for x in [-3,0,3]:
+  k.part(x,.08,3.44,2.96,.14,.08,k.BLACK)
+  k.part(x,.16,3.44,2.6,.03,.05,trim)
+ if work:
+  for x in [-3.5,-2.1,3.4]:
+   k.metropolis.prop(root,"cabinet",Vector3(x,0,-2.45))
+  k.metropolis.prop(root,"panel",Vector3(1,1.85,-2.7))
+  k.metropolis.prop(root,"terminal",Vector3(2,0,-1.55))
+  k.part(1,.35,-1.6,1.35,.68,1.3,k.BLACK,3)
+  k.part(1,1.12,-2.13,1.36,1.65,.36,k.STEEL,3)
+  k.part(1,1.74,-1.91,.89,.48,.22,k.BLACK,3)
+  for s in [-1,1]:
+   k.part(1+s*.65,.88,-1.53,.16,.46,1.27,k.STEEL,3)
+   k.part(1+s*.65,1.13,-1.53,.08,.04,.93,trim)
+ else:
+  k.part(-3,.25,-1.66,2.4,.5,3.15,k.BLACK,3)
+  k.part(-3,.56,-1.66,2.36,.26,3.1,Color("ced2c7"),3)
+  for s in [-1,1]:k.part(-3+s*.54,.77,-2.72,.92,.26,.62,Color("ddd7cb"),3)
+  k.part(-3,.72,-1.19,2.41,.22,2.13,Color("27616d"),3)
+  for j in 3:k.part(-3,.84,-1.93+j*.08,2.33,.02,.03,k.EDGE)
+  k.part(-3.91,1.21,2.,.88,2.42,2.,wall,3)
+  for z in [1.6,2.4]:k.part(-3.45,1.38,z,.04,.67,.07,k.GOLD)
+  k.part(1,.47,-.88,2.2,.94,.74,k.BLACK,3)
+  k.part(1,.99,-.88,2.32,.1,.84,Color("a57453"),3)
+  for x in [.62,1.42]:
+   k.part(x,1.15,-.88,.19,.23,.19,k.EDGE,1)
+   k.part(x,1.27,-.88,.16,.015,.16,k.BLACK,1)
+  k.metropolis.prop(root,"vendor",Vector3(3.55,0,-2.6))
+  k.part(4.19,1.36,2,.4,2.72,2.1,k.STEEL,3)
+  for z in [1.14,2.86,2.]:k.part(3.96,1.36,z,.05,2.55,.05,k.ICE)
+ k.finish(root,"shift_office" if work else "shift_home")
+ return root
+
+func sync(w):
+ home.visible=step in [WAKE,COFFEE,RENT,CHANGE,LEAVE]
+ office.visible=step in [VEKTOR,LINK,LOGIN,REPORT]
+ resident.visible=home.visible and step<LEAVE
+ uniform.visible=office.visible or step==LEAVE
+ desk.visible=step==STREET
+ lyra.visible=step in [SCAN,ASK,ANSWER,HIDE]
+ for i in nodes.size():nodes[i].visible=step>=PURGE and step<=FIX_A+i
+ if indoors():interior(w,0.)
+ elif lyra.visible and modal():close_up(w)
+
+func go(w,next):
+ step=next
+ elapsed=0.
+ selected=0
+ w.screen("play")
+ sync(w)
+
+func start(w):
+ pos=Vector2(-1.45,-.26)
+ choice=0
+ bills=false
+ go(w,WAKE)
+ w.mixer.cue("cash",-19.,.75)
+
+func snapshot():return [step,pos,choice,bills]
+func restore(w,data):
+ step=data[0]
+ pos=data[1]
+ choice=data[2]
+ bills=data[3]
+ elapsed=0.
+ selected=0
+ sync(w)
+
+func interior(w,dt):
+ var body=uniform if uniform.visible else resident
+ var v=w.axis[0] if !modal() else Vector2.ZERO
+ for d in [Vector2(v.x,0),Vector2(0,v.y)]:
+  var q=(pos+d*dt*3.7).clamp(Vector2(-3.87,-2.83),Vector2(3.67,3.05))
+  if home.visible:
+   if (q.x< -1.57 and q.y<.24) or (q.x< -3.21 and q.y>.72):continue
+   if (q.x> -.42 and q.x<2.42 and q.y< -.22) or (q.x>2.6 and q.y< -1.64):continue
+  elif q.y< -.58:continue
+  pos=q
+ var face=Vector2(1,-1.85)-pos
+ maya.rotation.y=-(-face).angle()
+ maya.get_node("Skeleton3D").stroll(.04*sin(w.clock*2.),w.clock,0.)
+ body.rotation.x=0.
+ body.position=BASE+w.xyz(pos)
+ if v.length()>.05:body.rotation.y=-v.angle()
+ elif home.visible:body.rotation.y=-face.angle()
+ if step==WAKE:
+  body.rotation=Vector3(-PI*.5,0,0)
+  body.position=BASE+Vector3(-2.57,1.09,-.66)
+ if step==LOGIN:
+  body.position=BASE+Vector3(1,.2,-1.41)
+  body.rotation=Vector3(-.18,-PI*.5,0)
+ stride+=dt*9.*v.length()
+ body.get_node("Skeleton3D").stroll(-.42*sin(stride)*v.length(),stride,v.length())
+ var look=BASE+w.xyz(pos*.54,.68)
+ if step==WAKE:look=BASE+Vector3(-1.45,.5,-.8)
+ if step==LOGIN:look=BASE+Vector3(1,1.,-1.5)
+ var zoom=9.8 if modal() else 14.
+ var offset=Vector3(.49,.72,.49)
+ w.cam.position=look+offset*(zoom+maxf(0.,2.-elapsed) if step==WAKE else zoom)
+ w.cam.look_at(look)
+
+func close_up(w):
+ var look=lyra.position+Vector3.UP*1.05
+ w.cam.position=look+Vector3(3.2,2.2,3.2)
+ w.cam.look_at(look)
+ lyra.rotation.y=-PI*.25
+
+func tick(w,dt):
+ elapsed+=dt
+ if indoors():interior(w,dt)
+ if lyra.visible:
+  lyra.get_node("Skeleton3D").stroll(.05*sin(w.clock*2.),w.clock,0.)
+  if step==SCAN:lyra.rotation.y=PI*.5
+ if step==LOGIN and elapsed>=1.6:
+  w.dungeon.switch(w,0)
+  go(w,PURGE)
+  return true
+ if step==PURGE and w.loot.cleared:go(w,FIX_A)
+ return indoors() or modal()
+
+func near(w):
+ if !POINTS.has(step):return false
+ var p=pos if indoors() else w.actors[0].p
+ return p.distance_to(POINTS[step])<1.85
+
+func use(w,index=0):
+ if !modal() and !near(w):return
+ match step:
+  RENT:
+   if !bills:
+    bills=true
+    w.mixer.cue("cash")
+    return
+  LEAVE:
+   w.dungeon.arrival=Vector2(2,-5.23)
+   w.spawn()
+  STREET:
+   pos=Vector2(-1,1)
+  LINK:
+   w.mixer.cue("dash")
+  FIX_A,FIX_B,FIX_C,CORE:
+   w.mixer.cue("reload")
+   w.impacts.burst(w.xyz(POINTS[step],1.),Vector3.UP,12,w.impacts.BLUE)
+  ASK:choice=index
+  HIDE:w.mixer.cue("blast")
+  SHOCK:
+   w.dungeon.switch(w,-1)
+   pos=Vector2(1,0)
+  REPORT:
+   w.gear.earn(160)
+   w.mixer.cue("cash")
+   w.focus=w.actors[0].p
+   w.follow(w.focus,1.)
+ go(w,step+1)
+
+func button(w,i):
+ return Rect2(w.size*.5+Vector2(-324+i*218,w.size.y*.5-100),Vector2(212,62)) if step==ASK else w.gear.shop(w)
+
+func handle(w,e):
+ if w.state!="play" or !active():return false
+ if step==LOGIN:return true
+ if e is InputEventJoypadButton and e.pressed:
+  if e.button_index==JOY_BUTTON_START:return false
+  if step==ASK and e.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
+   selected=posmod(selected+(1 if e.button_index==JOY_BUTTON_DPAD_RIGHT else -1),3)
+   return true
+  if e.button_index==JOY_BUTTON_A and (modal() or near(w)):
+   use(w,selected)
+   return true
+  if indoors():return true
+ if e is InputEventScreenTouch and e.pressed:
+  if e.position.y<95 and e.position.x>w.size.x-185:
+   w.screen("pause")
+   return true
+  if modal() or near(w):
+   for i in (3 if step==ASK else 1):
+    if button(w,i).has_point(e.position):
+     use(w,i)
+     return true
+  if indoors():
+   if w.sticks[0]<0:
+    w.sticks[0]=e.index
+    w.origin[0]=e.position
+   return true
+  if w.gear.shop(w).has_point(e.position) and (w.loot.cleared or w.dungeon.gate(w.actors[0].p)>=0):return true
+ return modal()
+
+func paint(w):
+ var mid=w.size.x*.5
+ var en=int(w.lang.english)
+ var hud=w.hud
+ if indoors() or modal():
+  w.label(Vector2(w.size.x-106,42),"II   PAUSA")
+  var title="VEKTOR   /   8841" if office.visible else ("NEXUS   /   01" if !home.visible else ("PROLOGUE   /   07" if en else "PRÓLOGO   /   07"))
+  hud.draw_rect(Rect2(mid-124,18,248,46),Color("051320de"))
+  w.label(Vector2(mid,42),title,21,w.C)
+ if step==LOGIN:
+  hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color(.01,.08,.12,minf(1.,elapsed*.77)))
+  for i in 14:
+   var y=fposmod(i*53.+elapsed*380.,w.size.y)
+   hud.draw_line(Vector2(0,y),Vector2(w.size.x,y),Color(.1,.9,1,.15),1.)
+  w.label(w.size*.5,"N E X U S    /    %02d%%"%mini(100,int(elapsed*68.)),31,w.C)
+  return
+ if step==WAKE and elapsed<1.5:hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color(0,0,0,1.-elapsed/1.5))
+ if step==SHOCK and elapsed<.45:hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color(.2,.79,1.,.7-elapsed))
+ if modal():
+  var line=SCRIPT.get(step,[])
+  if step==ANSWER:line=["LYRA"]+REPLIES[choice]+["Continuar","Continue"]
+  if step==RENT and bills:line=["HABITAT   /   350 CR","Aluguel em três dias. Turno às 08:00.","Maya deixou sua roupa no armário.","Rent due in three days. Shift starts at 08:00.","Maya left your clothes in the locker.","Guardar celular","Put phone away"]
+  var panel=Rect2(mid-343,w.size.y-251,686,229)
+  hud.draw_rect(panel,Color("040e1aed"))
+  w.glass.panel(hud,panel)
+  var anchor=Vector2(mid,panel.position.y+29)
+  w.label(anchor,line[0],18,w.Y if home.visible else w.C)
+  for j in 2:w.label(anchor+Vector2(0,40+30*j),line[1+en*2+j],19)
+  for i in (3 if step==ASK else 1):
+   var rect=button(w,i)
+   w.glass.panel(hud,rect)
+   hud.draw_rect(rect,w.Y if selected==i else w.C,false,2.)
+   w.label(rect.get_center(),QUESTIONS[i][en] if step==ASK else line[5+en],16)
+  return
+ if indoors():w.glass.stick(hud,w.origin[0] if w.sticks[0]>=0 else Vector2(176,w.size.y-150),w.axis[0].rotated(w.YAW)*70)
+ var banner=Rect2(mid-198,82,396,45)
+ hud.draw_rect(banner,Color("051320ec"))
+ w.label(banner.get_center(),GOALS[step][en],18,w.Y)
+ if step==PURGE:
+  if elapsed<8.:w.label(Vector2(mid,150),["Mova à esquerda  •  Arraste à direita para atirar","Move on the left  •  Drag on the right to fire"][en],16)
+  return
+ var target=w.xyz(POINTS[step],1.65)
+ if indoors():target+=BASE
+ var pt=w.cam.unproject_position(target)
+ var tip=pt.clamp(Vector2(42,142),w.size-Vector2(42,130))
+ var dir=(pt-tip).normalized() if pt!=tip else Vector2.DOWN
+ hud.draw_colored_polygon(PackedVector2Array([tip,tip-dir*20+dir.orthogonal()*10,tip-dir*20-dir.orthogonal()*10]),w.Y)
+ if near(w):
+  var rect=button(w,0)
+  hud.draw_rect(rect,w.D)
+  w.glass.panel(hud,rect)
+  w.label(rect.get_center(),["INTERAGIR","INTERACT"][en],19,w.Y)

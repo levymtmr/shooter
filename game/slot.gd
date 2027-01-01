@@ -19,7 +19,7 @@ func path(w):
 
 func save_run(w):
  var d=w.dungeon
- var data={schema=1,worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
+ var data={schema=1,shift=w.shift.snapshot(),worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
   room=capture(d,ROOM),loot=capture(w.loot,LOOT),stage=w.city.stage,progress=w.city.progress,
   arena=w.levels.current,duel=capture(w.encounter,w.encounter.STATE),survey=w.wings.snapshot(),expedition=w.dungeon.expedition,bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
  for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
@@ -111,6 +111,7 @@ func load_run(w):
  w.focus=w.actors[0].p
  w.follow(w.focus,1.)
  w.screen("play")
+ w.shift.restore(w,data.get("shift",[0,Vector2.ZERO,0,false]))
 
 func new_game(w):
  var old_path=w.gear.path
@@ -129,4 +130,4 @@ func new_game(w):
  w.high=false
  w.aim=Vector2.RIGHT
  w.spawn()
- w.screen("play")
+ w.shift.start(w)

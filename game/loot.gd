@@ -162,7 +162,7 @@ func tick(w,p,dt):
 
 func paint(w):
  var hud=w.hud
- if cleared and w.state!="map":
+ if cleared and !w.shift.active() and w.state!="map":
   w.glass.panel(hud,w.gear.shop(w))
   w.label(w.gear.shop(w).get_center(),"AVANÇAR  ›" if confirm<=0 else "DEIXAR SAQUE?",19,Color.WHITE)
  for d in drops:

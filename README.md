@@ -39,3 +39,8 @@ Use GRAN na tela ou ↓ no direcional do controle. A granada segue a mira atual 
 Nas lojas, abra Armas e avance para as páginas 2 e 3. A Brasa dispara sete fragmentos a curta distância. A Turbina perde precisão se você mantiver o gatilho pressionado. A Prisma atravessa alvos alinhados até encontrar cobertura e amplia o campo de visão ao mirar. O Vulcão lança foguetes com dano radial. Tanques vermelhos nas dungeons explodem quando destruídos.
 
 A câmera usa perspectiva com 30° de campo de visão vertical e rotação de 45°. Os analógicos e o toque acompanham a orientação da tela. O minimapa mantém o norte fixo. O modo ECO reduz partículas e desativa vapor, tráfego aéreo, brilho, sombras dinâmicas e luzes locais.
+
+## Campanha • Primeiro turno
+Confirme NOVO JOGO para acordar no apartamento com Maya. A opção JOGAR mantém o acesso ao modo livre. Use o direcional esquerdo e INTERAGIR ou A. Na conversa com Lyra, use o toque ou esquerda/direita e A. PAUSA → SALVAR registra também a etapa e a resposta escolhida. Um novo salvamento manual substitui o anterior.
+
+Para testar o percurso, execute `godot --headless --path game -s ../tests/shift.gd` e confira SHIFT OK. O teste simula a eliminação dos inimigos para validar a sequência e o retorno ao diálogo após carregar.
