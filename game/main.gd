@@ -368,6 +368,10 @@ func _physics_process(dt):
   if pad.active and absf(pad.sticks[1].x)>.2:fitting.rotate(-pad.sticks[1].x*dt*3.)
   fitting.refresh(self)
  if state!="play":return
+ if shift.case.pending and dungeon.index<0:
+  shift.case.pending=false
+  shift.pos=Vector2(1,0)
+  shift.go(self,shift.Case.LOG)
  if shift.active() and shift.tick(self,dt):return
  readout.tick(dt)
  impacts.tick(dt)
@@ -539,6 +543,7 @@ func screen(s):
   record.set_value("stats","best",kills)
   record.save("user://stats.cfg")
  state=s
+ shift.case.voice.stream_paused=s!="play"
  if s=="shop":
   fitting.reset()
   gear.notice=""
@@ -589,6 +594,7 @@ func menu():
  if dungeon.index>=0 and state=="pause":
   hud.draw_rect(city_exit(),Y)
   label(city_exit().get_center(),"VOLTAR À CIDADE",17,D)
+ elif state=="pause" and shift.case.answer>=0:label(Vector2(260,554),shift.case.status(lang.english),16,C)
  else:label(Vector2(260,554),"RECORDE   /   %d ABATES"%record.get_value("stats","best",0),18,C)
  label(Vector2(260,605),slot.note if slot.note else (("NEW GAME  •  Story" if lang.english else "NOVO JOGO  •  Campanha") if state=="menu" else "Use o mapa para encontrar as descidas."),15,Y)
  if pad.active:
@@ -636,6 +642,7 @@ func _input(e):
   if state!="play":
    if audio_rect().has_point(p):
     mixer.set_mode((mixer.mode+1)%3)
+    if mixer.mode==2:shift.case.voice.stop()
     record.set_value("audio","mode",mixer.mode)
     record.save("user://stats.cfg")
     mixer.cue("cash",-18.)

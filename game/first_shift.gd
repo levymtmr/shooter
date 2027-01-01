@@ -1,5 +1,12 @@
 extends RefCounted
-enum {FREE, WAKE, COFFEE, RENT, CHANGE, LEAVE, STREET, VEKTOR, LINK, LOGIN, PURGE, FIX_A, FIX_B, FIX_C, CORE, SCAN, ASK, ANSWER, HIDE, SHOCK, REPORT, DONE}
+enum {FREE, WAKE, COFFEE, RENT, CHANGE, LEAVE, STREET, VEKTOR, LINK, LOGIN, PURGE, FIX_A, FIX_B, FIX_C, CORE, SCAN, ASK, ANSWER, HIDE, SHOCK, REPORT}
+const Case=preload("res://no_record.gd")
+const DONE=Case.DONE
+var case=Case.new()
+func target():return Case.TARGETS.get(step,POINTS.get(step))
+func options():return Case.BUTTONS.get(step,QUESTIONS if step==ASK else [])
+func count_buttons():return maxi(1,options().size())
+func on_street():return step==STREET or Case.MARKERS.has(step)
 const BASE=Vector3(0,135,0)
 const STOP=Vector2(16.45,-5.23)
 const POINTS={COFFEE:Vector2(1,-1),CHANGE:Vector2(-3,2),LEAVE:Vector2(3,2),STREET:STOP,LINK:Vector2(1,-1),FIX_A:Vector2(-5,-3.37),FIX_B:Vector2(5,-3.37),FIX_C:Vector2(5,3.37),CORE:Vector2(0,-6),SCAN:Vector2(-2,-7)}
@@ -46,8 +53,9 @@ var selected=0
 var bills=false
 var beacon
 func active():return step>FREE and step<DONE
-func indoors():return step in [WAKE,COFFEE,RENT,CHANGE,LEAVE,VEKTOR,LINK,LOGIN,REPORT]
-func modal():return SCRIPT.has(step) or step==ANSWER
+func indoors():return at_home() or step in [WAKE,COFFEE,RENT,CHANGE,LEAVE,VEKTOR,LINK,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
+func at_home():return step in [Case.DINNER,Case.TALK,Case.REACTION,Case.AFTER]
+func modal():return (step>=Case.LOG and step<DONE and !Case.TARGETS.has(step)) or SCRIPT.has(step) or step==ANSWER
 func setup(w,k):
  home=room(w,k,false)
  office=room(w,k,true)
@@ -72,6 +80,7 @@ func setup(w,k):
  beacon.font_size=58
  beacon.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  beacon.modulate=w.C
+ case.setup(w,k,office,home)
  desk.add_child(beacon)
  beacon.position.y=2.2
  sync(w)
@@ -127,9 +136,10 @@ func room(w,k,work):
  return root
 
 func sync(w):
- home.visible=step in [WAKE,COFFEE,RENT,CHANGE,LEAVE]
- office.visible=step in [VEKTOR,LINK,LOGIN,REPORT]
- resident.visible=home.visible and step<LEAVE
+ case.sync(w,step)
+ home.visible=at_home() or step in [WAKE,COFFEE,RENT,CHANGE,LEAVE]
+ office.visible=step in [VEKTOR,LINK,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
+ resident.visible=home.visible and (step<LEAVE or at_home())
  uniform.visible=office.visible or step==LEAVE
  desk.visible=step==STREET
  lyra.visible=step in [SCAN,ASK,ANSWER,HIDE]
@@ -148,15 +158,23 @@ func start(w):
  pos=Vector2(-1.45,-.26)
  choice=0
  bills=false
+ case.reset()
  go(w,WAKE)
  w.mixer.cue("cash",-19.,.75)
 
-func snapshot():return [step,pos,choice,bills]
+func snapshot():return [step,pos,choice,bills,case.snapshot()]
 func restore(w,data):
  step=data[0]
  pos=data[1]
  choice=data[2]
  bills=data[3]
+ case.reset(data[4] if data.size()>4 else {})
+ if step==Case.LOG and data.size()==4:
+  # Legacy completion could be saved mid-expedition. Resume after returning.
+  if w.dungeon.index>=0:
+   case.pending=true
+   step=DONE
+  else:pos=Vector2(1,0)
  elapsed=0.
  selected=0
  sync(w)
@@ -187,9 +205,10 @@ func interior(w,dt):
  stride+=dt*9.*v.length()
  body.get_node("Skeleton3D").stroll(-.42*sin(stride)*v.length(),stride,v.length())
  var look=BASE+w.xyz(pos*.54,.68)
+ if at_home() and modal():look=BASE+Vector3(1.33,.44,-.26)
  if step==WAKE:look=BASE+Vector3(-1.45,.5,-.8)
  if step==LOGIN:look=BASE+Vector3(1,1.,-1.5)
- var zoom=9.8 if modal() else 14.
+ var zoom=(8.6 if at_home() else 9.8) if modal() else 14.
  var offset=Vector3(.49,.72,.49)
  w.cam.position=look+offset*(zoom+maxf(0.,2.-elapsed) if step==WAKE else zoom)
  w.cam.look_at(look)
@@ -214,12 +233,15 @@ func tick(w,dt):
  return indoors() or modal()
 
 func near(w):
- if !POINTS.has(step):return false
+ if target()==null:return false
  var p=pos if indoors() else w.actors[0].p
- return p.distance_to(POINTS[step])<1.85
+ return p.distance_to(target())<1.85
 
 func use(w,index=0):
  if !modal() and !near(w):return
+ if step>=Case.LOG:
+  case.interact(w,self,index)
+  return
  match step:
   RENT:
    if !bills:
@@ -249,15 +271,18 @@ func use(w,index=0):
  go(w,step+1)
 
 func button(w,i):
- return Rect2(w.size*.5+Vector2(-324+i*218,w.size.y*.5-100),Vector2(212,62)) if step==ASK else w.gear.shop(w)
+ var count=count_buttons()
+ if count==1:return w.gear.shop(w)
+ var center=w.size.x*.5+(i-(count-1)*.5)*220.
+ return Rect2(center-106,w.size.y-100,212,62)
 
 func handle(w,e):
  if w.state!="play" or !active():return false
  if step==LOGIN:return true
  if e is InputEventJoypadButton and e.pressed:
   if e.button_index==JOY_BUTTON_START:return false
-  if step==ASK and e.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
-   selected=posmod(selected+(1 if e.button_index==JOY_BUTTON_DPAD_RIGHT else -1),3)
+  if count_buttons()>1 and e.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
+   selected=posmod(selected+(1 if e.button_index==JOY_BUTTON_DPAD_RIGHT else -1),count_buttons())
    return true
   if e.button_index==JOY_BUTTON_A and (modal() or near(w)):
    use(w,selected)
@@ -268,7 +293,7 @@ func handle(w,e):
    w.screen("pause")
    return true
   if modal() or near(w):
-   for i in (3 if step==ASK else 1):
+   for i in count_buttons():
     if button(w,i).has_point(e.position):
      use(w,i)
      return true
@@ -287,6 +312,7 @@ func paint(w):
  if indoors() or modal():
   w.label(Vector2(w.size.x-106,42),"II   PAUSA")
   var title="VEKTOR   /   8841" if office.visible else ("NEXUS   /   01" if !home.visible else ("PROLOGUE   /   07" if en else "PRÓLOGO   /   07"))
+  if step>=Case.LOG:title="02  /  NO RECORD" if en else "02  /  SEM REGISTRO"
   hud.draw_rect(Rect2(mid-124,18,248,46),Color("051320de"))
   w.label(Vector2(mid,42),title,21,w.C)
  if step==LOGIN:
@@ -299,7 +325,7 @@ func paint(w):
  if step==WAKE and elapsed<1.5:hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color(0,0,0,1.-elapsed/1.5))
  if step==SHOCK and elapsed<.45:hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color(.2,.79,1.,.7-elapsed))
  if modal():
-  var line=SCRIPT.get(step,[])
+  var line=case.line(step,en) if step>=Case.LOG else SCRIPT.get(step,[])
   if step==ANSWER:line=["LYRA"]+REPLIES[choice]+["Continuar","Continue"]
   if step==RENT and bills:line=["HABITAT   /   350 CR","Aluguel em três dias. Turno às 08:00.","Maya deixou sua roupa no armário.","Rent due in three days. Shift starts at 08:00.","Maya left your clothes in the locker.","Guardar celular","Put phone away"]
   var panel=Rect2(mid-343,w.size.y-251,686,229)
@@ -308,22 +334,28 @@ func paint(w):
   var anchor=Vector2(mid,panel.position.y+29)
   w.label(anchor,line[0],18,w.Y if home.visible else w.C)
   for j in 2:w.label(anchor+Vector2(0,40+30*j),line[1+en*2+j],19)
-  for i in (3 if step==ASK else 1):
+  if step==Case.PLAYBACK:
+   var ratio=clampf(elapsed/3.,0.,1.)
+   for j in 80:
+    var x=mid-200+j*5
+    var h=2.+absf(sin(j*1.17)*cos(j*.31))*9.
+    hud.draw_line(Vector2(x,panel.position.y+130-h),Vector2(x,panel.position.y+130+h),w.C if j<ratio*80 else Color("486282"),3.)
+  for i in count_buttons():
    var rect=button(w,i)
    w.glass.panel(hud,rect)
    hud.draw_rect(rect,w.Y if selected==i else w.C,false,2.)
-   w.label(rect.get_center(),QUESTIONS[i][en] if step==ASK else line[5+en],16)
+   w.label(rect.get_center(),options()[i][en] if !options().is_empty() else line[5+en],16)
   return
  if indoors():w.glass.stick(hud,w.origin[0] if w.sticks[0]>=0 else Vector2(176,w.size.y-150),w.axis[0].rotated(w.YAW)*70)
  var banner=Rect2(mid-198,82,396,45)
  hud.draw_rect(banner,Color("051320ec"))
- w.label(banner.get_center(),GOALS[step][en],18,w.Y)
+ w.label(banner.get_center(),Case.TASKS.get(step,GOALS.get(step))[en],18,w.Y)
  if step==PURGE:
   if elapsed<8.:w.label(Vector2(mid,150),["Mova à esquerda  •  Arraste à direita para atirar","Move on the left  •  Drag on the right to fire"][en],16)
   return
- var target=w.xyz(POINTS[step],1.65)
- if indoors():target+=BASE
- var pt=w.cam.unproject_position(target)
+ var anchor3=w.xyz(target(),1.65)
+ if indoors():anchor3+=BASE
+ var pt=w.cam.unproject_position(anchor3)
  var tip=pt.clamp(Vector2(42,142),w.size-Vector2(42,130))
  var dir=(pt-tip).normalized() if pt!=tip else Vector2.DOWN
  hud.draw_colored_polygon(PackedVector2Array([tip,tip-dir*20+dir.orthogonal()*10,tip-dir*20-dir.orthogonal()*10]),w.Y)
