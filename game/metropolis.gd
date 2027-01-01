@@ -2,6 +2,10 @@ extends RefCounted
 # Source meshes are adapted offline to the collision envelopes. The importer
 # generates native index LODs. Never duplicate meshes or textures per instance.
 const KIT={
+ "link_seat":"gaming-chair","recliner":"fabric-recliner-chair","bed":"wooden-platform-bed",
+ "wardrobe":"sliding-door-wardrobe","table":"oak-dining-table","fridge":"mini-fridge",
+ "lamp":"industrial-pipe-lamp","display":"desktop-computer-monitor","keyboard":"mechanical-keyboard",
+ "laptop":"open-laptop-computer","desk":"standing-desk","task_seat":"executive-leather-office-chair",
  "car0":"cyberpunk-sports-car","car1":"futuristic-concept-car","car2":"futuristic-police-car",
  "air0":"futuristic-flying-car","spire0":"cyberpunk-city-building",
  "spire1":"futuristic-skyscraper","spire2":"industrial-factory-building",

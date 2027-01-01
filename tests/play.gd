@@ -10,7 +10,7 @@ func run():
  var lib=a.lighting.library
  assert(lib.assets.loaded_count==66)
  var modules39=a.sector.metropolis.meshes
- assert(modules39.size()==19)
+ assert(modules39.size()==31)
  for model39 in modules39.values():
   for channel39 in ["paint","grain","finish_map"]:
    assert(model39.surface_get_material(0).get_shader_parameter(channel39)!=null)

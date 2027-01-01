@@ -139,8 +139,10 @@ func activate(w,row):
   running=i
  if remote:
   remote=false
-  w.shift.go(w,w.shift.FREE)
-  w.dungeon.switch(w,i)
+  if owned & (1<<4):w.shift.go(w,w.shift.LOGIN)
+  else:
+   w.shift.go(w,w.shift.FREE)
+   w.dungeon.switch(w,i)
  else:w.shift.go(w,w.shift.LOGIN)
 func leave(w):
  var s=w.shift

@@ -46,6 +46,10 @@ var home
 var office
 var lyra
 var resident
+var staff=[]
+var domestic=false
+var login_yaw=0.
+const LINK_TIME=2.8
 var uniform
 var nodes=[]
 var elapsed=0.
@@ -54,7 +58,7 @@ var selected=0
 var bills=false
 func active():return step>FREE and step!=DONE
 func indoors():return at_home() or step in [WAKE,COFFEE,RENT,CHANGE,LEAVE,VEKTOR,WORK,LINK,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
-func at_home():return step in [VISIT,Case.DESK,Case.TALK,Case.REACTION,Case.AFTER]
+func at_home():return (step==LOGIN and domestic) or step in [VISIT,Case.DESK,Case.TALK,Case.REACTION,Case.AFTER]
 func modal():return (step>=Case.LOG and step<DONE and !Case.TARGETS.has(step)) or SCRIPT.has(step) or step==ANSWER
 func setup(w,k):
  home=room(w,k,false)
@@ -102,24 +106,29 @@ func room(w,k,work):
    var x=Addr.SEATS[i].x
    k.metropolis.prop(root,"panel",Vector3(x,1.65,-2.98))
    k.metropolis.prop(root,"terminal",Vector3(x+.94,0,-1.55))
-   k.part(x,.35,-1.6,1.35,.68,1.3,k.BLACK,3)
-   k.part(x,1.12,-2.13,1.36,1.65,.36,k.STEEL,3)
-   k.part(x,1.74,-1.91,.89,.48,.22,k.BLACK,3)
-   for side in [-1,1]:
-    k.part(x+side*.65,.88,-1.53,.16,.46,1.27,k.STEEL,3)
-    k.part(x+side*.65,1.13,-1.53,.08,.04,.93,trim)
+   k.metropolis.prop(root,"link_seat",w.xyz(Addr.SEATS[i])).scale=Vector3(.94,.77,.85)
+   var z=.62+i*1.82
+   var height=.79 if i==0 else .97
+   k.metropolis.prop(root,"desk",Vector3(-3.83,0,z),PI*.5).scale.y=height/.92
+   if i==0:
+    k.metropolis.prop(root,"task_seat",Vector3(-3.03,0,z),PI*.5).scale.y=.82
+    k.metropolis.prop(root,"display",Vector3(-4.,height,z),PI*.5)
+    k.metropolis.prop(root,"keyboard",Vector3(-3.54,height,z),PI*.5)
+   else:
+    k.metropolis.prop(root,"laptop",Vector3(-3.66,height,z),PI*.5)
+   var worker=k.citizen(root,i)
+   worker.position=Vector3(-3.13,0,z)
+   worker.rotation.y=PI
+   staff.append(worker.get_node("Skeleton3D"))
+   w.net.address.sign_at(root,"NEXUS   //   0"+str(i+1),Vector3(x+.94,1.12,-1.37),trim,.0011)
    var tag=w.net.address.sign_at(root,"NEXUS   0"+str(i+1),Vector3(x,2.39,-1.84),trim,.0047)
    tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  else:
-  k.part(-3,.25,-1.66,2.4,.5,3.15,k.BLACK,3)
-  k.part(-3,.56,-1.66,2.36,.26,3.1,Color("ced2c7"),3)
-  for s in [-1,1]:k.part(-3+s*.54,.77,-2.72,.92,.26,.62,Color("ddd7cb"),3)
-  k.part(-3,.72,-1.19,2.41,.22,2.13,Color("27616d"),3)
-  for j in 3:k.part(-3,.84,-1.93+j*.08,2.33,.02,.03,k.EDGE)
-  k.part(-3.91,1.21,2.,.88,2.42,2.,wall,3)
-  for z in [1.6,2.4]:k.part(-3.45,1.38,z,.04,.67,.07,k.GOLD)
-  k.part(1,.47,-.88,2.2,.94,.74,k.BLACK,3)
-  k.part(1,.99,-.88,2.32,.1,.84,Color("a57453"),3)
+  k.metropolis.prop(root,"bed",Vector3(-3,0,-1.66))
+  k.metropolis.prop(root,"wardrobe",Vector3(-3.91,0,2),PI*.5)
+  k.metropolis.prop(root,"table",Vector3(1,0,-.88))
+  k.metropolis.prop(root,"laptop",Vector3(1.29,1.04,-.95),-.19)
+  k.metropolis.prop(root,"lamp",Vector3(1.96,1.04,-.96)).scale=Vector3.ONE*.78
   for x in [.62]:
    k.part(x,1.15,-.88,.19,.23,.19,k.EDGE,1)
    k.part(x,1.27,-.88,.16,.015,.16,k.BLACK,1)
@@ -131,9 +140,12 @@ func room(w,k,work):
  return root
 
 func sync(w):
+ if step!=LOGIN:
+  resident.get_node("Skeleton3D").reset_bone_poses()
+  uniform.get_node("Skeleton3D").reset_bone_poses()
  case.sync(w,step)
  home.visible=at_home() or step in [WAKE,COFFEE,RENT,CHANGE,LEAVE]
- office.visible=step in [VEKTOR,WORK,LINK,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
+ office.visible=!home.visible and step in [VEKTOR,WORK,LINK,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
  resident.visible=home.visible
  uniform.visible=office.visible
  lyra.visible=step in [SCAN,ASK,ANSWER,HIDE]
@@ -143,6 +155,8 @@ func sync(w):
  if w.net.walker:w.net.sync(w)
 
 func go(w,next):
+ domestic=next==LOGIN and step==VISIT
+ if next==LOGIN:login_yaw=resident.rotation.y if domestic else uniform.rotation.y
  step=next
  elapsed=0.
  selected=0
@@ -161,6 +175,7 @@ func start(w):
 func snapshot(w):return [step,pos,choice,bills,case.snapshot(),w.net.snapshot()]
 func restore(w,data):
  step=data[0]
+ domestic=false
  pos=data[1]
  choice=data[2]
  bills=data[3]
@@ -187,14 +202,14 @@ func restore(w,data):
 
 func interior(w,dt):
  var body=uniform if uniform.visible else resident
- var v=w.axis[0] if !modal() else Vector2.ZERO
+ var v=w.axis[0] if !modal() and step!=LOGIN else Vector2.ZERO
  for d in [Vector2(v.x,0),Vector2(0,v.y)]:
   var q=(pos+d*dt*3.7).clamp(Vector2(-3.87,-2.83),Vector2(3.67,3.05))
   if home.visible:
    if (q.x< -1.57 and q.y<.24) or (q.x< -3.21 and q.y>.72):continue
    if (q.x> -.42 and q.x<2.42 and q.y< -.22) or (q.x>2.6 and q.y< -1.64):continue
    if w.net.life.blocks(q,w.net.owned):continue
-  elif q.y< -.58:continue
+  elif q.y< -.58 or (q.x< -2.48 and q.y> -.52):continue
   pos=q
  w.net.address.animate_inside(pos,dt)
  var face=Vector2(1,-1.85)-pos
@@ -206,20 +221,38 @@ func interior(w,dt):
  if step==WAKE:
   body.rotation=Vector3(-PI*.5,0,0)
   body.position=BASE+Vector3(-2.57,1.09,-.66)
+ if office.visible:
+  for i in staff.size():staff[i].console_pose(1.-i,w.clock+i*2.,true)
+ var rig=body.get_node("Skeleton3D")
+ var seat=BASE
+ var yaw=0.
  if step==LOGIN:
-  body.position=BASE+Vector3(Addr.SEATS[w.net.seat].x,.2,-1.41)
-  body.rotation=Vector3(-.18,-PI*.5,0)
- stride+=dt*9.*v.length()
- body.get_node("Skeleton3D").stroll(-.42*sin(stride)*v.length(),stride,v.length())
+  var chair=w.net.life.pieces[4] if domestic else null
+  seat=chair.global_position if domestic else BASE+w.xyz(Addr.SEATS[w.net.seat])
+  yaw=chair.rotation.y if domestic else 0.
+  var forward=Vector3(sin(yaw),0,cos(yaw))
+  var approach=1. if domestic else smoothstep(0.,.85,elapsed)
+  var sit=smoothstep(.94,1.84,elapsed)
+  body.position=body.position.lerp(seat+forward*.54,approach)-forward*(.24 if domestic else .32)*sit
+  body.rotation.y=lerp_angle(login_yaw,yaw-PI*.5,smoothstep(.48,1.03,elapsed))
+  if elapsed<.85 and !domestic:rig.stroll(.32*sin(elapsed*12.),elapsed*12.,1.-approach)
+  else:rig.console_pose(sit,elapsed)
+ else:
+  stride+=dt*9.*v.length()
+  rig.stroll(-.42*sin(stride)*v.length(),stride,v.length())
  var look=BASE+w.xyz(pos*.54,.68)
  if at_home() and modal():look=BASE+Vector3(1.33,.44,-.26)
  if step==WAKE:look=BASE+Vector3(-1.45,.5,-.8)
  if step==VEKTOR:look=BASE+Vector3(0,.62,-.47)
- if step==LOGIN:look=BASE+Vector3(Addr.SEATS[w.net.seat].x,1.,-1.5)
  if step in [WORK,LINK,VISIT]:look=BASE+w.xyz(pos*.27,1.04)
  var zoom=(8.6 if at_home() else 9.8) if modal() else 14.
  if step in [WORK,LINK,VISIT,VEKTOR]:zoom=16.5
  var offset=Vector3(.49,.72,.49)
+ if step==LOGIN:
+  var focus=1. if domestic else smoothstep(0.,1.45,elapsed)
+  look=(BASE+w.xyz(pos*.27,1.04)).lerp(seat+Vector3(0,.81,.12),focus)
+  zoom=lerpf(16.5,5.,focus)
+  offset=offset.lerp(Vector3(.68,.44,.66).rotated(Vector3.UP,yaw),focus)
  w.cam.position=look+offset*(zoom+maxf(0.,2.-elapsed) if step==WAKE else zoom)
  w.cam.look_at(look)
 
@@ -235,7 +268,7 @@ func tick(w,dt):
  if lyra.visible:
   lyra.get_node("Skeleton3D").stroll(.05*sin(w.clock*2.),w.clock,0.)
   if step==SCAN:lyra.rotation.y=PI*.5
- if step==LOGIN and elapsed>=1.6:
+ if step==LOGIN and elapsed>=LINK_TIME:
   var side=w.net.running>=0
   w.dungeon.switch(w,w.net.running if side else 0)
   go(w,FREE if side else PURGE)
@@ -329,16 +362,17 @@ func paint(w):
  if indoors() or modal():
   w.label(Vector2(w.size.x-106,42),"II   PAUSA")
   var title="VEKTOR   /   8841" if office.visible else ("NEXUS   /   01" if !home.visible else ("PROLOGUE   /   07" if en else "PRÓLOGO   /   07"))
+  if step==LOGIN:title="N E X U S"
   if step in [VISIT,WORK,LINK]:title="HAB   /   412" if step==VISIT else "VEKTOR   /   NEXUS"
   elif step>=Case.LOG:title="02  /  NO RECORD" if en else "02  /  SEM REGISTRO"
   hud.draw_rect(Rect2(mid-124,18,248,46),Color("051320de"))
   w.label(Vector2(mid,42),title,21,w.C)
  if step==LOGIN:
-  hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color(.01,.08,.12,minf(1.,elapsed*.77)))
+  hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color(.01,.08,.12,smoothstep(2.18,LINK_TIME,elapsed)))
   for i in 14:
    var y=fposmod(i*53.+elapsed*380.,w.size.y)
    hud.draw_line(Vector2(0,y),Vector2(w.size.x,y),Color(.1,.9,1,.15),1.)
-  w.label(w.size*.5,"N E X U S    /    %02d%%"%mini(100,int(elapsed*68.)),31,w.C)
+  w.label(w.size*Vector2(.5,.87),"N E X U S    /    %02d%%"%mini(100,int(elapsed*101./LINK_TIME)),31,w.C)
   return
  if step==WAKE and elapsed<1.5:hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color(0,0,0,1.-elapsed/1.5))
  if step==SHOCK and elapsed<.45:hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color(.2,.79,1.,.7-elapsed))

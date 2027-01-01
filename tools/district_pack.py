@@ -28,20 +28,54 @@ sizes={
  'asphalt-road-segment':(10.,.295,6.73),
  'cast-iron-manhole-cover':(1.16,.033,1.16)
 }
+def merge_lamp(doc,raw):
+    # Bake the translations of bulb and switch into the shared atlas mesh.
+    vertices,indices=bytearray(),bytearray()
+    def offset(a):
+        return doc['bufferViews'][a['bufferView']].get('byteOffset',0)+a.get('byteOffset',0)
+    for node in doc['nodes']:
+        part=doc['meshes'][node['mesh']]['primitives'][0]
+        a=doc['accessors'][part['attributes']['POSITION']]
+        b=doc['accessors'][part['indices']]
+        base=len(vertices)//32
+        for i in range(a['count']):
+            v=list(struct.unpack_from('<8f',raw,offset(a)+32*i))
+            for j,x in enumerate(node['translation']):
+                v[j]+=x
+            vertices.extend(struct.pack('<8f',*v))
+        for i in range(b['count']):
+            index=struct.unpack_from('<H',raw,offset(b)+2*i)[0]
+            indices.extend(struct.pack('<H',index+base))
+    doc['nodes']=[dict(mesh=0)]
+    doc['scenes'][0]['nodes']=[0]
+    doc['meshes']=doc['meshes'][:1]
+    doc['accessors']=doc['accessors'][:4]
+    for i,a in enumerate(doc['accessors']):
+        data=vertices if i<3 else indices
+        a['count']=len(data)//(32 if i<3 else 2)
+        a.pop('min',None)
+        a.pop('max',None)
+        if i in (0,3):
+            view=doc['bufferViews'][a['bufferView']]
+            view.update(byteOffset=len(raw),byteLength=len(data))
+            raw.extend(data)
+
 def make(name,dims):
     data=(Path(sys.argv[1])/(name+'.glb')).read_bytes()
     n=struct.unpack_from('<I',data,12)[0]
     doc=json.loads(data[20:20+n])
     raw=bytearray(data[n+28:])
+    if name=='industrial-pipe-lamp':merge_lamp(doc,raw)
     prim=doc['meshes'][0]['primitives'][0]
     def rotate(x,y,z):
         return (z,y,-x) if name.endswith('-car') else (x,y,z)
     for key in ('POSITION','NORMAL'):
         a=doc['accessors'][prim['attributes'][key]]
         v=doc['bufferViews'][a['bufferView']]
-        assert a['componentType']==5126 and 'byteStride' not in v
+        assert a['componentType']==5126
+        stride=v.get('byteStride',12)
         start=v.get('byteOffset',0)+a.get('byteOffset',0)
-        points=[rotate(*struct.unpack_from('<3f',raw,start+i*12)) for i in range(a['count'])]
+        points=[rotate(*struct.unpack_from('<3f',raw,start+i*stride)) for i in range(a['count'])]
         if key=='POSITION':
             low=list(map(min,zip(*points)))
             high=list(map(max,zip(*points)))
@@ -52,7 +86,7 @@ def make(name,dims):
         else:
             points=[tuple(x/s for x,s in zip(p,scale)) for p in points]
             points=[tuple(x/sum(y*y for y in p)**.5 for x in p) for p in points]
-        for i,p in enumerate(points):struct.pack_into('<3f',raw,start+12*i,*p)
+        for i,p in enumerate(points):struct.pack_into('<3f',raw,start+stride*i,*p)
         a.update(min=list(map(min,zip(*points))),max=list(map(max,zip(*points))))
     images={im['bufferView']:i for i,im in enumerate(doc['images'])}
     out=bytearray()
@@ -69,6 +103,7 @@ def make(name,dims):
             buf=BytesIO()
             image.save(buf,'JPEG',quality=94)
             chunk=buf.getvalue()
+            doc['images'][idx]['mimeType']='image/jpeg'
         out.extend(bytes(-len(out)%4))
         v.update(byteOffset=len(out),byteLength=len(chunk))
         out.extend(chunk)
@@ -83,4 +118,5 @@ def make(name,dims):
     settings=Path('game/art/cast/sci-fi-soldier-character.glb.import').read_text().split('[params]')[1].replace('force_disable_compression=true','force_disable_compression=false')
     if not Path(str(f)+'.import').exists():
         Path(str(f)+'.import').write_text('[remap]\nimporter="scene"\ntype="PackedScene"\n\n[params]'+settings)
-for key,dims in sizes.items():make(key,dims)
+if __name__=="__main__":
+    for key,dims in sizes.items():make(key,dims)

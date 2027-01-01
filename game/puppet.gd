@@ -82,3 +82,24 @@ func relax(t):
  for i in 2:
   set_bone_pose_rotation(3+i*3,Quaternion(Vector3.RIGHT,(i*2-1)*.5*t))
   set_bone_pose_rotation(4+i*3,Quaternion(Vector3.BACK,-.58*t))
+
+# Blend a civilian into the seat. Opposing calf rotation keeps shoes level.
+func console_pose(sit,t,working=false):
+ reset_bone_poses()
+ var bend=sin(PI*sit)
+ var reach=1. if working else sit
+ var pitch=(-.16 if working else .12*sit)-.33*bend+.014*sin(t*3.)
+ set_bone_pose_position(0,Vector3(0,-.205*sit,0))
+ set_bone_pose_rotation(1,Quaternion(Vector3.BACK,pitch))
+ set_bone_pose_rotation(2,Quaternion(Vector3.UP,.18*sin(t*1.5) if working else 0.)*Quaternion(Vector3.BACK,-.16*reach+.05*sin(t*4.)))
+ for side in 2:
+  var leg=9+3*side
+  var arm=3+3*side
+  var tap=sin(t*13.+side*2.) if working else 0.
+  set_bone_pose_rotation(leg,Quaternion(Vector3.BACK,1.23*sit))
+  set_bone_pose_rotation(leg+1,Quaternion(Vector3.BACK,-1.12*sit))
+  set_bone_pose_rotation(leg+2,Quaternion(Vector3.BACK,-.11*sit))
+  var upper=(.85 if working else .54)*reach-pitch+.035*tap
+  set_bone_pose_rotation(arm,Quaternion(Vector3.BACK,upper))
+  set_bone_pose_rotation(arm+1,Quaternion(Vector3.BACK,(.94 if working else .85)*reach-upper-pitch+.055*tap))
+  set_bone_pose_rotation(arm+2,Quaternion(Vector3.BACK,-.18*reach+.13*tap))

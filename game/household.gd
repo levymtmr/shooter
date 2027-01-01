@@ -24,21 +24,12 @@ func blocks(q,owned):
  return false
 func setup(w,k):
  var room=w.shift.home
- for key in ["panel","vendor","cabinet","terminal"]:
+ for key in ["display","fridge","cabinet","terminal","recliner","lamp"]:
   pieces.append(k.metropolis.prop(room,key,Vector3.ZERO))
- k.part(0,-.76,0,.13,1.42,.13,k.EDGE,1)
- k.part(0,-1.4,0,.74,.12,.55,k.BLACK,3)
+ pieces[4].scale=Vector3(.94,.78,.81)
+ k.part(0,-.57,0,.13,1.14,.13,k.EDGE,1)
+ k.part(0,-1.09,0,.74,.12,.55,k.BLACK,3)
  k.finish(pieces[0],"monitor_stand")
- k.part(0,.34,0,1.08,.59,.93,k.BLACK,3)
- k.part(0,.64,0,.96,.22,.84,Color("984736"),3)
- k.part(0,1.,-.46,1.12,.98,.23,Color("804336"),3)
- for s in [-1,1]:k.part(s*.52,.67,0,.18,.53,1.,k.STEEL,3)
- pieces.append(k.finish(room,"flat_chair"))
- k.part(0,.05,0,.56,.1,.56,k.STEEL,1)
- k.part(0,.88,0,.072,1.7,.072,k.EDGE,1)
- k.part(0,1.69,0,.55,.41,.55,k.GOLD,1)
- k.part(0,1.94,0,.58,.09,.58,k.BLACK,1)
- pieces.append(k.finish(room,"flat_light"))
 func restore(d,owned):
  sleep_time=0.
  hour=d.get("hour",6)
@@ -74,7 +65,7 @@ func pay(w,cost):
  return true
 func locate(i,slot,angle):
  var p=SITES[slot]
- pieces[i].position=Vector3(p.x,1.45 if i==0 else 0.,p.y)
+ pieces[i].position=Vector3(p.x,1.15 if i==0 else 0.,p.y)
  pieces[i].rotation.y=angle*PI*.5
 func refresh(mask):
  for i in pieces.size():

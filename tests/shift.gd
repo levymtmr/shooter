@@ -57,7 +57,11 @@ func run():
  assert(w.state=="services" and w.net.list_ids(w)==[3,0,1,2])
  await snap("lobby")
  w.net.activate(w,0)
- for i in 98:w._physics_process(1./60.)
+ for i in 120:w._physics_process(1./60.)
+ assert(s.staff.size()==2 and s.uniform.get_node("Skeleton3D").get_bone_pose_position(0).y<-.19)
+ await snap("seat")
+ for i in 52:w._physics_process(1./60.)
+ assert(s.uniform.get_node("Skeleton3D").get_bone_pose_position(0)==Vector3.ZERO)
  assert(s.step==s.PURGE and w.dungeon.index==0)
  for a in w.actors.slice(1):
   if a.hp>0:w.hit(a,10000)
@@ -155,7 +159,7 @@ func run():
   tap()
   assert(w.state=="services" and w.net.seat==i%2)
   w.net.activate(w,i)
-  for tick in 98:w._physics_process(1./60.)
+  for tick in 172:w._physics_process(1./60.)
   assert(w.dungeon.index==i and w.net.running==i and !w.net.walker.visible and w.actors[0].n.visible)
   w.slot.save_run(w)
   w.slot.new_game(w)
@@ -213,6 +217,16 @@ func run():
  assert(w.dungeon.index==1)
  w.net.leave(w)
  assert(s.home.visible)
+ w.net.owned|=1<<4
+ life.pieces[4].show()
+ w.net.remote=true
+ w.net.activate(w,0)
+ for tick in 120:w._physics_process(1./60.)
+ assert(s.step==s.LOGIN and s.home.visible and !s.office.visible)
+ await snap("recliner")
+ for tick in 52:w._physics_process(1./60.)
+ assert(w.dungeon.index==0)
+ w.net.leave(w)
  walk(s.Addr.EXIT)
  tap()
  assert(!s.indoors())
@@ -239,6 +253,8 @@ func run():
  w.slot.load_run(w)
  assert(s.step==s.ASK and w.net.owned==0)
  print("SHIFT OK")
+ for frame in 6:await process_frame
  w.queue_free()
+ s=null
  await process_frame
  quit()

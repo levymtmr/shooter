@@ -124,3 +124,20 @@ Fontes Mint, CC0. Baixe cada original como `<slug>.glb` em uma pasta externa e r
 - [cast-iron-manhole-cover](https://mint.gg/free-3d-models/cast-iron-manhole-cover)
 
 O kit em `game/art/metropolis` usa uma superfície por modelo. `metropolis.gd` compartilha malhas e materiais entre instâncias. O shader lê cor, normal e metal/roughness. As torres retraem com o prédio e a avenida reta mantém as bifurcações originais. As máquinas ocupam pontos das salas industriais e alas. A colmeia conserva o conjunto orgânico.
+
+## Interiores do 412 e da Vektor
+
+Modelos realistas do Mint, CC0. Salve os originais como `<nome>.glb` em uma pasta externa e execute `python3 tools/room_pack.py pasta` na raiz. O preparo ajusta dimensões em metros, combina as três peças da luminária e reduz os mapas PBR. Preserve os arquivos de importação do Godot para os LODs e a compressão mobile.
+
+- [desktop-computer-monitor](https://mint.gg/free-3d-models/desktop-computer-monitor)
+- [executive-leather-office-chair](https://mint.gg/free-3d-models/executive-leather-office-chair)
+- [fabric-recliner-chair](https://mint.gg/free-3d-models/fabric-recliner-chair)
+- [gaming-chair](https://mint.gg/free-3d-models/gaming-chair)
+- [industrial-pipe-lamp](https://mint.gg/free-3d-models/industrial-pipe-lamp)
+- [mechanical-keyboard](https://mint.gg/free-3d-models/mechanical-keyboard)
+- [mini-fridge](https://mint.gg/free-3d-models/mini-fridge)
+- [oak-dining-table](https://mint.gg/free-3d-models/oak-dining-table)
+- [open-laptop-computer](https://mint.gg/free-3d-models/open-laptop-computer)
+- [sliding-door-wardrobe](https://mint.gg/free-3d-models/sliding-door-wardrobe)
+- [standing-desk](https://mint.gg/free-3d-models/standing-desk)
+- [wooden-platform-bed](https://mint.gg/free-3d-models/wooden-platform-bed)
