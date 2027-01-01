@@ -64,7 +64,7 @@ func handle(w,e):
    JOY_BUTTON_START:w.screen("pause")
    JOY_BUTTON_BACK,JOY_BUTTON_DPAD_UP:tap(w,g.bag(w).get_center())
    JOY_BUTTON_A:
-    if w.loot.cleared or !g.nearby.is_empty() or (w.dungeon.index<0 and w.dungeon.gate(w.actors[0].p)>=0):tap(w,g.shop(w).get_center())
+    if w.loot.cleared or !g.nearby.is_empty():tap(w,g.shop(w).get_center())
    JOY_BUTTON_B:w.action(1)
    JOY_BUTTON_X:w.action(4)
    JOY_BUTTON_Y:w.action(0)

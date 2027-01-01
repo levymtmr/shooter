@@ -926,11 +926,9 @@ func run():
   var side30=entry30*2-1
   a.actors[0].p=Vector2(side30*60.,.78)
   a.axis[0]=Vector2(side30,0.)
-  for frame30 in 95:
+  for frame30 in 160:
    a._physics_process(1./60.)
-   if a.net.place(a)=="tunnel":break
-  assert(a.dungeon.index<0 and a.net.place(a)=="tunnel")
-  a.net.open(a,"tunnel")
+   if a.net.trail.zone>=0:break
   assert(a.net.trail.zone==entry30 and a.dungeon.index<0)
   a.net.trail.leave(a)
   a.actors[0].p=a.dungeon.GATES[entry30]
@@ -961,7 +959,7 @@ func run():
  assert(a.dungeon.gate(gate37)==2)
  assert(a.streets.get_point_path(Vector2i.ZERO,Vector2i(gate37)).size()>1)
  a.actors[0].p=gate37
- assert(a.net.place(a)=="tunnel")
+ assert(a.net.place(a)=="" and a.net.trail.zone<0)
  a.dungeon.switch(a,2)
  assert(a.dungeon.index==2 and a.levels.title(a)=="COLÔNIA 09")
  assert(a.actors[1].role=="stalker" and a.actors[3].role=="warden")

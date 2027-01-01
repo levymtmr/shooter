@@ -232,8 +232,16 @@ func run():
  assert(!s.indoors())
  var t=w.net.trail
  for zone in 3:
-  w.actors[0].p=w.dungeon.GATES[zone]
-  tap()
+  var gate=w.dungeon.GATES[zone]
+  var inward=gate.normalized()
+  w.actors[0].p=gate-inward*1.5
+  w.axis[0]=inward.orthogonal()
+  for j in 4:w._physics_process(1./60.)
+  assert(t.zone<0 and w.net.place(w)=="")
+  w.axis[0]=inward
+  for j in 60:
+   w._physics_process(1./60.)
+   if t.zone>=0:break
   assert(t.zone==zone and w.dungeon.index<0)
   w.axis[0]=Vector2.UP
   for j in 230:w._physics_process(1./60.)
@@ -243,7 +251,18 @@ func run():
   tap()
   assert(t.reading)
   await snap("tunnel"+str(zone))
-  t.leave(w)
+  tap()
+  for j in 55:
+   if absf(t.pos.x)<.1:break
+   w.axis[0]=Vector2(-signf(t.pos.x),0.)
+   w._physics_process(1./60.)
+  w.axis[0]=Vector2.DOWN
+  for j in 300:
+   w._physics_process(1./60.)
+   if t.zone<0:break
+  assert(t.zone<0 and w.dungeon.gate(w.actors[0].p)<0)
+  for j in 5:w._physics_process(1./60.)
+  assert(t.zone<0)
  assert(t.found==7)
  w.slot.save_run(w)
  w.slot.new_game(w)

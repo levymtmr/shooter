@@ -352,7 +352,7 @@ func handle(w,e):
     w.sticks[0]=e.index
     w.origin[0]=e.position
    return true
-  if w.gear.shop(w).has_point(e.position) and (w.loot.cleared or w.dungeon.gate(w.actors[0].p)>=0):return true
+  if w.gear.shop(w).has_point(e.position) and w.loot.cleared:return true
  return modal()
 
 func paint(w):

@@ -57,16 +57,29 @@ func restore(d):
  reading=false
  actor.visible=zone>=0
  for i in 3:roots[i].visible=i==zone
-func enter(w):
- zone=w.dungeon.gate(w.actors[0].p)
- if zone<0:return
+func try_enter(w,moved):
+ if moved.is_zero_approx() or (w.shift.active() and w.shift.step!=w.shift.STREET):return false
+ var p=w.actors[0].p
+ var i=w.dungeon.gate(p)
+ if i<0:return false
+ # Cross the stair landing toward the interior, never by passing across the street.
+ var gate=w.dungeon.GATES[i]
+ var inward=gate.normalized()
+ if moved.dot(inward)<=0. or (p-gate).dot(inward)<-.35:return false
+ if absf((p-gate).cross(inward))>(1.3 if i==2 else 1.8):return false
+ zone=i
  pos=START
  roots[zone].show()
  actor.show()
  w.net.walker.hide()
  w.screen("play")
  tick(w,0.)
+ return true
 func leave(w):
+ var gate=w.dungeon.GATES[zone]
+ var me=w.actors[0]
+ me.p=gate-gate.normalized()*2.6
+ w.slide(me,Vector2.ZERO)
  roots[zone].hide()
  zone=-1
  actor.hide()
@@ -81,6 +94,9 @@ func tick(w,dt):
   var q=(pos+step*dt*4.6*w.net.life.pace()).clamp(Vector2(-3,-6.6),Vector2(3,6.75))
   if q.y> -4.25 and abs(q.x)>1.5:continue
   if q.distance_to(TARGETS[zone])>.65:pos=q
+ if pos.y>=6.65 and v.y>0. and dt>0.:
+  leave(w)
+  return
  actor.position=BASE+w.xyz(pos)
  if v.length()>.1:actor.rotation.y=-v.angle()
  phase+=dt*v.length()*10.

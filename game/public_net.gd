@@ -75,7 +75,6 @@ func place(w):
  if s.indoors() or (s.active() and s.step!=s.STREET):return ""
  var p=w.actors[0].p
  if p.distance_to(PORT)<1.85:return "office"
- if w.dungeon.gate(p)>=0:return "tunnel"
  if p.distance_to(FLAT)<1.42:return "flat"
  return ""
 func exit_room(w):
@@ -89,9 +88,6 @@ func exit_room(w):
  w.mixer.cue("dash",-20.,.58)
 func open(w,which):
  var s=w.shift
- if which=="tunnel":
-  trail.enter(w)
-  return
  if which=="leave":
   exit_room(w)
   return
@@ -262,4 +258,4 @@ func overlay(w):
  var box=w.gear.shop(w)
  w.hud.draw_rect(box,w.D)
  w.glass.panel(w.hud,box)
- w.label(box.get_center(),{"tunnel":["EXPLORAR TÚNEL","EXPLORE TUNNEL"],"office":["ENTRAR • VEKTOR","ENTER • VEKTOR"],"flat":["ENTRAR • 412","ENTER • 412"]}[where][en],18,w.Y)
+ w.label(box.get_center(),{"office":["ENTRAR • VEKTOR","ENTER • VEKTOR"],"flat":["ENTRAR • 412","ENTER • 412"]}[where][en],18,w.Y)
