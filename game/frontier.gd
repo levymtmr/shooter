@@ -14,27 +14,7 @@ func open_roof(p):
  return opening
 
 var fade=0.
-const THRESHOLD=69.75
 
-func traverse(w,p,dt):
- fade=maxf(0.,fade-dt*3.2)
- if w.dungeon.index>=0:return false
- var delta=p-w.hive.GATE
- if absf(delta.x)<1.15 and delta.y<-.45 and delta.y> -1.1:
-  w.dungeon.switch(w,2)
-  w.dungeon.arrival=w.hive.GATE+Vector2(0,2.6)
-  fade=1.
-  return true
- if absf(p.y)>1.9:return false
- var x=absf(p.x)
- # Only cross from inside the stairwell. The street behind it stays traversable.
- if x<THRESHOLD or x>72.:return false
- var id=int(p.x>0.)
- w.dungeon.switch(w,id)
- w.dungeon.arrival=w.dungeon.GATES[id]
- fade=1.
- w.mixer.cue("dash",-11.,.72)
- return true
 
 var clusters=[]
 var caches=[]

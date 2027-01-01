@@ -100,6 +100,8 @@ func handle(w,e):
   JOY_BUTTON_A:tap(w,w.tile(cursor).get_center())
   JOY_BUTTON_B,JOY_BUTTON_START:
    if w.state=="pause":w.screen("play")
+  JOY_BUTTON_LEFT_SHOULDER:
+   if w.state in ["menu","pause"]:tap(w,w.save_card((w.slot.selected+1)%3).get_center())
   JOY_BUTTON_RIGHT_SHOULDER:tap(w,w.language_rect().get_center())
   JOY_BUTTON_Y:tap(w,w.audio_rect().get_center())
   JOY_BUTTON_X:

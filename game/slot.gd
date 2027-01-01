@@ -1,5 +1,17 @@
 extends RefCounted
+var selected=0
+var headers=[]
 var note=""
+func scan(w):
+ headers.clear()
+ for i in 3:
+  var cfg=ConfigFile.new()
+  var data={}
+  if cfg.load(file_path(w,i))==OK:data=cfg.get_value("run","snapshot",{})
+  headers.append(data)
+func file_path(w,i):
+ return w.gear.path+".run"+("" if i==0 else str(i+1))
+
 var confirm=""
 const PLAYER=["hp","wave","power","speed","kills","ammo","cd","aim","dash","high","fire"]
 const BAG=["credits","equipped","owned","counts"]
@@ -15,11 +27,11 @@ func apply(obj,values,keys):
  for key in keys:obj.set(key,values[key])
 
 func path(w):
- return w.gear.path+".run"
+ return file_path(w,selected)
 
 func save_run(w):
  var d=w.dungeon
- var data={schema=1,shift=w.shift.snapshot(),worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
+ var data={schema=1,date=Time.get_datetime_string_from_system(false,true),shift=w.shift.snapshot(w),worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
   room=capture(d,ROOM),loot=capture(w.loot,LOOT),stage=w.city.stage,progress=w.city.progress,
   arena=w.levels.current,duel=capture(w.encounter,w.encounter.STATE),survey=w.wings.snapshot(),expedition=w.dungeon.expedition,bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
  for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
@@ -31,6 +43,7 @@ func save_run(w):
  if cfg.save(file+".tmp")!=OK or DirAccess.rename_absolute(file+".tmp",file)!=OK:
   note="Erro ao salvar a partida"
   return
+ scan(w)
  note="Partida salva   /   %s   •   %d CR"%[d.NAMES[d.index] if d.index>=0 else "Distrito 07",w.gear.credits]
 
 func load_run(w):

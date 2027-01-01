@@ -15,7 +15,7 @@ Cada abate rende 10 CR e cada missão concluída rende 100 CR. Perto de uma fach
 O botão abaixo do menu principal e da pausa alterna entre música com efeitos, só efeitos e silêncio. A seleção fica salva no dispositivo. A trilha instrumental e a ambiência de chuva e trânsito tocam em loop. Os efeitos de combate usam dez canais reutilizáveis.
 
 ## Dungeons
-A cidade mantém missões, pedestres e lojas, sem ondas nem inimigos. A partir do centro, caminhe até o círculo âmbar à esquerda (Fundição) ou azul à direita (Núcleo) e toque em ENTRAR. Cada incursão começa na onda 1. Use ALTA para atingir guardas atrás das muretas. Os flanqueadores verdes convergem pelos lados, os atiradores roxos disparam de longe e os pesados usam tiros em leque.
+Na cidade, use o mural JOBS para aceitar serviços. Entre em um terminal NEXUS e escolha um contrato aceito. As antigas descidas também dão acesso ao lobby. As missões de limpeza, quarentena e caça à Matriarca pagam 120, 280 e 750 CR ao concluir as ondas 1, 2 e 5 dos respectivos destinos. Use RECEBER ao concluir e escolha voltar à cidade ou prosseguir nas ondas. A desistência mantém o contrato disponível para outra tentativa.
 
 A cada quinta onda, Titã e Espectro se alternam. Titã usa uma salva larga e Espectro antecipa o movimento do jogador. Ambos aceleram os ataques abaixo de metade da vida. Cada chefe rende 150 CR. Volte à cidade pela pausa ou entre ondas. Bônus de onda duram só na incursão. Créditos e equipamentos permanecem na mochila.
 
@@ -41,11 +41,13 @@ Nas lojas, abra Armas e avance para as páginas 2 e 3. A Brasa dispara sete frag
 A câmera usa perspectiva com 30° de campo de visão vertical e rotação de 45°. Os analógicos e o toque acompanham a orientação da tela. O minimapa mantém o norte fixo. O modo ECO reduz partículas e desativa vapor, tráfego aéreo, brilho, sombras dinâmicas e luzes locais.
 
 ## Campanha • Primeiro turno
-Confirme NOVO JOGO para acordar no apartamento com Maya. A opção JOGAR mantém o acesso ao modo livre. Use o direcional esquerdo e INTERAGIR ou A. Na conversa com Lyra, use o toque ou esquerda/direita e A. PAUSA → SALVAR registra também a etapa e a resposta escolhida. Um novo salvamento manual substitui o anterior.
+NOVO JOGO inicia a vida solo no apartamento 412. Aceite o primeiro serviço na Vektor e selecione a ordem 8841 em um terminal público. MODO LIVRE abre a cidade. O equipamento de combate é usado na NEXUS. No Distrito 07, procure 412 perto do terminal para comprar itens com instalação automática. O servidor é decorativo e não conecta à rede.
+
+Escolha um dos três espaços e use CARREGAR ou, na pausa, SALVAR. O primeiro espaço lê o save legado. No controle, LB alterna o espaço e A confirma a opção. Substituir uma partida já salva pede confirmação.
 
 Para testar o percurso, execute `godot --headless --path game -s ../tests/shift.gd` e confira SHIFT OK. O teste simula a eliminação dos inimigos para validar a sequência e o retorno ao diálogo após carregar.
 
 ## Capítulo 2 • Sem registro
-CARREGAR retoma uma partida salva após o turno da versão 1.0.40. Se o personagem estava numa dungeon, volte à cidade para iniciar a investigação. Consulte o terminal da Vektor e siga os marcadores. A gravação tem legendas e repetição em PT-BR e inglês. O modo silencioso mantém as legendas. A escolha do jantar determina a confiança, a tensão e a disposição de Maya para ajudar. Consulte PAUSA e use SALVAR para guardar os resultados.
+Após recuperar a gravação, volte ao apartamento e escolha na mesa qual pista investigar. O jogo salva a linha de investigação escolhida. Partidas antigas no diálogo final voltam à seleção de pistas.
 
 A fala sintética de Lyra foi preparada offline com eSpeak NG via `python3 tools/cache_voice.py`. Os dois WAV já estão incluídos.

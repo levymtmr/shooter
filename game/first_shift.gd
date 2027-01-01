@@ -2,20 +2,21 @@ extends RefCounted
 enum {FREE, WAKE, COFFEE, RENT, CHANGE, LEAVE, STREET, VEKTOR, LINK, LOGIN, PURGE, FIX_A, FIX_B, FIX_C, CORE, SCAN, ASK, ANSWER, HIDE, SHOCK, REPORT}
 const Case=preload("res://no_record.gd")
 const DONE=Case.DONE
+const VISIT=DONE+1
 var case=Case.new()
 func target():return Case.TARGETS.get(step,POINTS.get(step))
 func options():return Case.BUTTONS.get(step,QUESTIONS if step==ASK else [])
 func count_buttons():return maxi(1,options().size())
-func on_street():return step==STREET or Case.MARKERS.has(step)
+func on_street():return step in [STREET,LINK] or Case.MARKERS.has(step)
 const BASE=Vector3(0,135,0)
 const STOP=Vector2(16.45,-5.23)
-const POINTS={COFFEE:Vector2(1,-1),CHANGE:Vector2(-3,2),LEAVE:Vector2(3,2),STREET:STOP,LINK:Vector2(1,-1),FIX_A:Vector2(-5,-3.37),FIX_B:Vector2(5,-3.37),FIX_C:Vector2(5,3.37),CORE:Vector2(0,-6),SCAN:Vector2(-2,-7)}
+const POINTS={COFFEE:Vector2(1,-1),CHANGE:Vector2(-3,2),LEAVE:Vector2(3,2),STREET:STOP,LINK:Vector2(4.9,-5.24),FIX_A:Vector2(-5,-3.37),FIX_B:Vector2(5,-3.37),FIX_C:Vector2(5,3.37),CORE:Vector2(0,-6),SCAN:Vector2(-2,-7)}
 const GOALS={
- COFFEE:["Tome café com Maya","Have coffee with Maya"],
+ COFFEE:["Prepare seu café","Make coffee"],
  CHANGE:["Troque de roupa no armário","Get dressed at the locker"],
  LEAVE:["Saia pelo elevador","Take the elevator"],
  STREET:["Vá à Vektor pela calçada","Walk to Vektor along the sidewalk"],
- LINK:["Conecte-se na cadeira neural","Connect at the neural chair"],
+ LINK:["Escolha a missão no terminal NEXUS","Select a job at a NEXUS terminal"],
  PURGE:["Elimine os processos corrompidos","Clear the corrupted processes"],
  FIX_A:["Restaure o terminal  1 / 3","Restore terminal  1 / 3"],
  FIX_B:["Restaure o terminal  2 / 3","Restore terminal  2 / 3"],
@@ -24,8 +25,8 @@ const GOALS={
  SCAN:["Examine a anomalia","Scan the anomaly"]}
 # Speaker, two lines in each language, action.
 const SCRIPT={
- WAKE:["06:42   /   MAYA","Amor, levanta. Vai se atrasar de novo.","E nem vem com aqueles cinco minutos.","Wake up, love. You're going to be late again.","Don't even ask for five more minutes.","Levantar","Get up"],
- RENT:["MAYA   /   07:05","Achei um apê com varanda. Dá pra ver o céu.","Quanto? Melhor você terminar o café primeiro.","I found a flat with a balcony. You can see the sky.","How much? Better finish your coffee first.","Ver contas","Check bills"],
+ WAKE:["06:42   /   412","Primeira manhã no meu canto do Distrito 07.","O colchão chegou ontem. O resto pode esperar.","First morning in my own place in District 07.","The mattress came yesterday. The rest can wait.","Levantar","Get up"],
+ RENT:["07:05   /   VEKTOR","Primeiro contrato disponível no posto da Vektor.","Vou precisar de um terminal público para trabalhar.","First job available at the Vektor desk.","I'll need a public terminal to work.","Ver contas","Check bills"],
  VEKTOR:["VEKTOR   /   OS 8841","Turno de rotina. Elimine os processos corrompidos.","Restaure três terminais e reinicie o núcleo. 160 CR.","Routine shift. Clear the corrupted processes.","Restore three terminals and restart the core. 160 CR.","Aceitar turno","Clock in"],
  ASK:["NEXUS   /   ID  NULL   •   ORIGEM  NULL","Você consegue me ver?","Faz tanto tempo que ninguém responde.","Can you see me?","It's been so long since anyone answered."],
  HIDE:["LYRA   /   01","Tem alguém atrás de você.","Por favor… não deixa eles me encontrarem.","There's someone behind you.","Please… don't let them find me.","Olhar para trás","Look behind you"],
@@ -41,7 +42,6 @@ var choice=0
 var pos=Vector2(-1.7,0)
 var home
 var office
-var maya
 var lyra
 var resident
 var uniform
@@ -53,14 +53,12 @@ var selected=0
 var bills=false
 var beacon
 func active():return step>FREE and step<DONE
-func indoors():return at_home() or step in [WAKE,COFFEE,RENT,CHANGE,LEAVE,VEKTOR,LINK,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
-func at_home():return step in [Case.DINNER,Case.TALK,Case.REACTION,Case.AFTER]
+func indoors():return at_home() or step in [WAKE,COFFEE,RENT,CHANGE,LEAVE,VEKTOR,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
+func at_home():return step in [VISIT,Case.DESK,Case.TALK,Case.REACTION,Case.AFTER]
 func modal():return (step>=Case.LOG and step<DONE and !Case.TARGETS.has(step)) or SCRIPT.has(step) or step==ANSWER
 func setup(w,k):
  home=room(w,k,false)
  office=room(w,k,true)
- maya=k.citizen(home,1)
- maya.position=Vector3(1,.05,-1.85)
  resident=k.citizen(w,0)
  uniform=k.citizen(w,2)
  lyra=k.citizen(w,1)
@@ -126,10 +124,12 @@ func room(w,k,work):
   for z in [1.6,2.4]:k.part(-3.45,1.38,z,.04,.67,.07,k.GOLD)
   k.part(1,.47,-.88,2.2,.94,.74,k.BLACK,3)
   k.part(1,.99,-.88,2.32,.1,.84,Color("a57453"),3)
-  for x in [.62,1.42]:
+  for x in [.62]:
    k.part(x,1.15,-.88,.19,.23,.19,k.EDGE,1)
    k.part(x,1.27,-.88,.16,.015,.16,k.BLACK,1)
-  k.metropolis.prop(root,"vendor",Vector3(3.55,0,-2.6))
+  for i in 2:
+   k.part(-.7+i*.88,.34,-2.8,.82,.68,.72,Color("946342"),3)
+   k.part(-.7+i*.88,.69,-2.8,.09,.02,.69,k.EDGE)
   k.part(4.19,1.36,2,.4,2.72,2.1,k.STEEL,3)
   for z in [1.14,2.86,2.]:k.part(3.96,1.36,z,.05,2.55,.05,k.ICE)
  k.finish(root,"shift_office" if work else "shift_home")
@@ -138,7 +138,7 @@ func room(w,k,work):
 func sync(w):
  case.sync(w,step)
  home.visible=at_home() or step in [WAKE,COFFEE,RENT,CHANGE,LEAVE]
- office.visible=step in [VEKTOR,LINK,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
+ office.visible=step in [VEKTOR,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
  resident.visible=home.visible and (step<LEAVE or at_home())
  uniform.visible=office.visible or step==LEAVE
  desk.visible=step==STREET
@@ -146,6 +146,7 @@ func sync(w):
  for i in nodes.size():nodes[i].visible=step>=PURGE and step<=FIX_A+i
  if indoors():interior(w,0.)
  elif lyra.visible and modal():close_up(w)
+ if w.net.walker:w.net.sync(w)
 
 func go(w,next):
  step=next
@@ -159,16 +160,24 @@ func start(w):
  choice=0
  bills=false
  case.reset()
+ w.net.restore({})
  go(w,WAKE)
  w.mixer.cue("cash",-19.,.75)
 
-func snapshot():return [step,pos,choice,bills,case.snapshot()]
+func snapshot(w):return [step,pos,choice,bills,case.snapshot(),w.net.snapshot()]
 func restore(w,data):
  step=data[0]
  pos=data[1]
  choice=data[2]
  bills=data[3]
  case.reset(data[4] if data.size()>4 else {})
+ w.net.restore(data[5] if data.size()>5 else {})
+ if data.size()<6:
+  if step in [Case.REACTION,Case.AFTER]:step=Case.TALK
+  if step==LINK:
+   w.actors[0].p=STOP
+   w.slide(w.actors[0],Vector2.ZERO)
+   w.follow(STOP,1.)
  if step==Case.LOG and data.size()==4:
   # Legacy completion could be saved mid-expedition. Resume after returning.
   if w.dungeon.index>=0:
@@ -190,8 +199,7 @@ func interior(w,dt):
   elif q.y< -.58:continue
   pos=q
  var face=Vector2(1,-1.85)-pos
- maya.rotation.y=-(-face).angle()
- maya.get_node("Skeleton3D").stroll(.04*sin(w.clock*2.),w.clock,0.)
+
  body.rotation.x=0.
  body.position=BASE+w.xyz(pos)
  if v.length()>.05:body.rotation.y=-v.angle()
@@ -253,8 +261,12 @@ func use(w,index=0):
    w.spawn()
   STREET:
    pos=Vector2(-1,1)
+  VEKTOR:
+   w.dungeon.arrival=STOP
+   w.spawn()
   LINK:
-   w.mixer.cue("dash")
+   w.net.open(w,"port")
+   return
   FIX_A,FIX_B,FIX_C,CORE:
    w.mixer.cue("reload")
    w.impacts.burst(w.xyz(POINTS[step],1.),Vector3.UP,12,w.impacts.BLUE)
@@ -327,7 +339,7 @@ func paint(w):
  if modal():
   var line=case.line(step,en) if step>=Case.LOG else SCRIPT.get(step,[])
   if step==ANSWER:line=["LYRA"]+REPLIES[choice]+["Continuar","Continue"]
-  if step==RENT and bills:line=["HABITAT   /   350 CR","Aluguel em três dias. Turno às 08:00.","Maya deixou sua roupa no armário.","Rent due in three days. Shift starts at 08:00.","Maya left your clothes in the locker.","Guardar celular","Put phone away"]
+  if step==RENT and bills:line=["HABITAT   /   350 CR","Aluguel em três dias. Turno às 08:00.","Minha jaqueta está no armário.","Rent due in three days. Shift starts at 08:00.","My jacket is in the locker.","Guardar celular","Put phone away"]
   var panel=Rect2(mid-343,w.size.y-251,686,229)
   hud.draw_rect(panel,Color("040e1aed"))
   w.glass.panel(hud,panel)
@@ -359,7 +371,7 @@ func paint(w):
  var tip=pt.clamp(Vector2(42,142),w.size-Vector2(42,130))
  var dir=(pt-tip).normalized() if pt!=tip else Vector2.DOWN
  hud.draw_colored_polygon(PackedVector2Array([tip,tip-dir*20+dir.orthogonal()*10,tip-dir*20-dir.orthogonal()*10]),w.Y)
- if near(w):
+ if near(w) and w.net.place(w)=="":
   var rect=button(w,0)
   hud.draw_rect(rect,w.D)
   w.glass.panel(hud,rect)

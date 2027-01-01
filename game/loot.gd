@@ -133,6 +133,7 @@ func advance(w):
    confirm=2.
    return
  if !legendary.is_empty():last=legendary
+ w.net.complete(w)
  w.screen("upgrade")
 
 func tick(w,p,dt):
@@ -164,7 +165,9 @@ func paint(w):
  var hud=w.hud
  if cleared and !w.shift.active() and w.state!="map":
   w.glass.panel(hud,w.gear.shop(w))
-  w.label(w.gear.shop(w).get_center(),"AVANÇAR  ›" if confirm<=0 else "DEIXAR SAQUE?",19,Color.WHITE)
+  var finish=w.net.payable(w)
+  var caption=("GET PAID" if w.lang.english else "RECEBER") if finish else "AVANÇAR  ›"
+  w.label(w.gear.shop(w).get_center(),caption if confirm<=0 else "DEIXAR SAQUE?",19,Color.WHITE)
  for d in drops:
   if d.id>=0 and w.wings.known(d.p):hud.draw_circle(w.map_center+d.p*w.map_scale(),4.,w.gear.color(d.id))
  if !opened and w.dungeon.index>=0 and w.wings.known(pos):

@@ -150,6 +150,9 @@ func run():
  a.actors[0].p=a.dungeon.GATES[0]
  touch.position=a.gear.shop(a).get_center()
  a._input(touch)
+ assert(a.state=="services" and a.net.list_ids(a).is_empty())
+ a.net.close(a)
+ a.dungeon.switch(a,0)
  assert(a.dungeon.index==0 and a.actors[1].hp>0)
  touch.position=a.tile(0).get_center()
  a.axis[1]=Vector2.RIGHT
@@ -435,6 +438,9 @@ func run():
   a.actors[0].p=a.dungeon.GATES[room]
   touch.position=g.shop(a).get_center()
   a._input(touch)
+  assert(a.state=="services")
+  a.net.close(a)
+  a.dungeon.switch(a,room)
   assert(a.dungeon.index==room)
   for level in range(1,11):
    # Free space for independent randomized drops before the next arena.
@@ -475,6 +481,9 @@ func run():
  g.apply(a)
  a.actors[0].p=a.dungeon.GATES[0]
  press(a,JOY_BUTTON_A)
+ assert(a.state=="services")
+ press(a,JOY_BUTTON_B)
+ a.dungeon.switch(a,0)
  assert(a.dungeon.index==0 and a.pad.active)
  var stick=InputEventJoypadMotion.new()
  stick.axis=JOY_AXIS_LEFT_X
@@ -748,8 +757,10 @@ func run():
  assert(a.state=="map" and a.map_scale()>15.)
  a._input(touch)
  assert(a.state=="play")
- # Exercise full reload windows without overwriting the saved test profile.
- a.dungeon.switch(a,-1)
+ # Exercise full reload windows in the virtual world.
+ a.dungeon.switch(a,0)
+ for foe in a.actors.slice(1):foe.stun=999.
+ a.hp=9999
  a.axis.fill(Vector2.ZERO)
  a.high=false
  var player24=a.actors[0]
@@ -901,19 +912,20 @@ func run():
  a.loot.tick(a,Vector2(3,0),1.)
  a.loot.tick(a,Vector2.ZERO,1.)
  assert(g.owned.has(item25) and g.credits==money25 and a.loot.total==0)
- # Walking through either portal must work without a tap or controller command.
+ # Physical stairwells lead to terminals and never bypass contract selection.
  for entry30 in 2:
   a.dungeon.switch(a,-1)
   var side30=entry30*2-1
   a.actors[0].p=Vector2(side30*60.,.78)
   a.axis[0]=Vector2(side30,0.)
-  for frame30 in 160:
+  for frame30 in 95:
    a._physics_process(1./60.)
-   if a.dungeon.index>=0:break
-  assert(a.dungeon.index==entry30 and a.actors[0].p==Vector2.ZERO)
-  a.dungeon.switch(a,-1)
-  a._physics_process(1./60.)
-  assert(a.actors[0].p==a.dungeon.GATES[entry30] and a.dungeon.index<0)
+   if a.net.place(a)=="port":break
+  assert(a.dungeon.index<0 and a.net.place(a)=="port")
+  a.net.open(a,"port")
+  assert(a.net.list_ids(a).is_empty())
+  a.net.close(a)
+  a.actors[0].p=a.dungeon.GATES[entry30]
   a.axis[0]=Vector2(-side30,0.)
   for frame30 in 85:a._physics_process(1./60.)
   assert(abs(a.actors[0].p.x)<61. and a.dungeon.index<0)
@@ -940,7 +952,9 @@ func run():
  var gate37=a.hive.GATE
  assert(a.dungeon.gate(gate37)==2)
  assert(a.streets.get_point_path(Vector2i.ZERO,Vector2i(gate37)).size()>1)
- assert(a.frontier.traverse(a,gate37+Vector2(0,-.65),.016))
+ a.actors[0].p=gate37
+ assert(a.net.place(a)=="port")
+ a.dungeon.switch(a,2)
  assert(a.dungeon.index==2 and a.levels.title(a)=="COLÔNIA 09")
  assert(a.actors[1].role=="stalker" and a.actors[3].role=="warden")
  assert(a.hive.swarm[0].visible and !a.actors[1].parts[0].visible)

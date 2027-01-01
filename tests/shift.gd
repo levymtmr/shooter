@@ -27,6 +27,7 @@ func run():
  w.set_physics_process(false)
  w.mixer.set_mode(2)
  s=w.shift
+ await snap("menu")
  w.slot.new_game(w)
  for i in 120:w._physics_process(1./60.)
  await snap("home")
@@ -49,8 +50,17 @@ func run():
  tap()
  await snap("office")
  tap()
+ assert(w.net.walker.visible and !w.actors[0].n.visible)
+ walk(w.net.BOARD)
+ tap()
+ assert(w.state=="services" and w.net.mode=="board")
+ for j in 3:w.net.activate(w,j)
+ w.net.close(w)
  walk(s.POINTS[s.LINK])
  tap()
+ assert(w.state=="services" and w.net.list_ids(w)==[3,0,1,2])
+ await snap("lobby")
+ w.net.activate(w,0)
  for i in 98:w._physics_process(1./60.)
  assert(s.step==s.PURGE and w.dungeon.index==0)
  for a in w.actors.slice(1):
@@ -110,22 +120,53 @@ func run():
  walk(s.target())
  tap()
  assert(s.step==c.TALK)
- await snap("maya")
+ await snap("desk")
+ w.slot.selected=1
  w.slot.save_run(w)
  for i in 3:
   w.slot.load_run(w)
   tap(i)
-  assert(s.step==c.REACTION and s.case.trust==[2,0,-2][i])
-  assert(s.case.tension==[0,1,2][i] and s.case.ally==(i==0))
-  assert(s.case.voice.playing==(i==0))
+  assert(s.step==c.REACTION and s.case.lead==i)
   tap()
   tap()
   assert(s.step==s.DONE and !s.active() and !s.home.visible)
- w.slot.save_run(w)
- w.slot.new_game(w)
- assert(s.case.answer==-1)
+ assert(w.net.place(w)=="home")
+ tap()
+ assert(w.state=="services" and w.net.mode=="home")
+ var cash=w.gear.credits
+ w.net.activate(w,0)
+ w.net.activate(w,0)
+ assert(w.gear.credits==cash-65 and w.net.props[0].visible)
+ await snap("flat")
+ w.net.close(w)
+ w.slot.selected=2
+ w.actors[0].p=w.net.BOARD
+ tap()
+ assert(w.net.mode=="board")
+ for i in 3:w.net.activate(w,i)
+ w.net.close(w)
+ for i in [2,1,0]:
+  w.actors[0].p=w.net.PORT
+  tap()
+  w.net.activate(w,i)
+  assert(w.dungeon.index==i and w.net.running==i and !w.net.walker.visible and w.actors[0].n.visible)
+  w.slot.save_run(w)
+  w.slot.new_game(w)
+  w.slot.load_run(w)
+  assert(w.net.running==i and w.net.owned==1 and s.case.lead==2)
+  if i>0:w.net.leave(w)
+  else:
+   var balance=w.gear.credits
+   assert(!w.net.complete(w))
+   w.loot.cleared=true
+   w.loot.advance(w)
+   assert(w.state=="upgrade" and w.gear.credits==balance+120)
+   assert(!w.net.complete(w) and w.net.accepted==6)
+   w.net.leave(w)
+ assert(w.net.walker.visible and w.net.props[0].visible)
+ w.slot.selected=0
  w.slot.load_run(w)
- assert(s.step==s.DONE and s.case.answer==2 and s.case.trust==-2 and s.case.evidence)
+ assert(s.step==s.ASK and w.net.owned==0)
  print("SHIFT OK")
  w.queue_free()
  await process_frame

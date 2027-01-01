@@ -23,6 +23,7 @@ func floor_y(p):
  return -clampf((abs(p.x)-61.)*.25,0.,2.) if abs(p.y)<2.2 and abs(p.x)<73. else 0.
 func at(p,h=0.):
  return xyz(p,h+floor_y(p))
+var net=preload("res://public_net.gd").new()
 var shift=preload("res://first_shift.gd").new()
 var city=preload("res://city.gd").new()
 var streets=AStarGrid2D.new()
@@ -155,6 +156,8 @@ func _ready():
  gear.apply(self)
  hp=gear.growth.life()
  shift.setup(self,kit)
+ net.setup(self,kit)
+ slot.scan(self)
  impacts.prewarm(self,pools,kit)
  add_child(hud)
  hud.draw.connect(paint)
@@ -265,6 +268,7 @@ func spawn():
  detail.update(self,focus,1.)
  ammo=gear.capacity()
  cd.fill(0.)
+ net.sync(self)
 func fx(k,p,v,life,dims,h):
  var group=pools[k]
  var e=group.pop_front()
@@ -339,6 +343,7 @@ func hit(a,damage,source_point=null):
    encounter.rig.begin_death(self,a)
   fx("mark",a.p,Vector2.ZERO,8.,Vector3(.87,.012,.52),.022).rotation.y=randf()*PI
 func action(i):
+ if dungeon.index<0:return
  if cd[i]>0:return
  cd[i]=times[i]
  if i==1:mixer.cue("dash",-10.)
@@ -405,9 +410,12 @@ func _physics_process(dt):
  var me=actors[0]
  var moved=move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed*(1.+.02*gear.growth.stats[1]+.01*gear.bonus[2]))*dt,dt)
  var p=me.p
- if !shift.active() and frontier.traverse(self,p,dt):return
+ if dungeon.index<0:axis[1]=Vector2.ZERO
  follow(p,dt)
  gear.tick(self,dt)
+ if dungeon.index<0:
+  net.walk(self,dt,moved)
+  if net.place(self)!="":gear.nearby=""
  gear.growth.alert=maxf(0.,gear.growth.alert-dt)
  var near=false
  for w in walls:
@@ -567,7 +575,7 @@ func center(i):
  return Vector2(size.x-[152,292,396,438,328,308][i],size.y-[360,322,240,127,70,198][i])
 func options():
  if state=="upgrade":return ["+1  DANO","+20%  VELOCIDADE","REPARO TOTAL"]
- var actions=["CONTINUAR" if state=="pause" else "JOGAR","ATUALIZAR","ECO  "+("ON" if eco else "OFF"),"NOVO JOGO","CARREGAR","SALVAR" if state=="pause" else "PERSONAGEM","VIDA INIMIGA  "+("ON" if readout.bars else "OFF"),"DANO  "+("ON" if readout.damage else "OFF")]
+ var actions=["CONTINUAR" if state=="pause" else (("FREE PLAY" if lang.english else "MODO LIVRE") if state=="menu" else "JOGAR"),"ATUALIZAR","ECO  "+("ON" if eco else "OFF"),"NOVO JOGO","CARREGAR","SALVAR" if state=="pause" else "PERSONAGEM","VIDA INIMIGA  "+("ON" if readout.bars else "OFF"),"DANO  "+("ON" if readout.damage else "OFF")]
  return actions
 func tile(i):
  if state=="upgrade":return Rect2(size*.5+Vector2(-410+i*280,68),Vector2(260,68))
@@ -578,7 +586,35 @@ func audio_rect():
 func language_rect():return Rect2(286,460,173,55)
 func city_exit():
  return dungeon.back(size*.5) if state=="upgrade" else Rect2(62,525,397,55)
+func save_card(i):return Rect2(size.x*.5+8,177+111*i,520,94)
 func menu():
+ if state in ["menu","pause"]:
+  if state=="menu":
+   hud.draw_rect(Rect2(Vector2.ZERO,size),Color("050d19"))
+   for j in 22:hud.draw_line(Vector2(0,j*36),Vector2(size.x,j*36),Color("102035"))
+  var en=int(lang.english)
+  var x=save_card(0).get_center().x
+  hud.draw_rect(Rect2(x-286,70,572,571),Color("071523f9"))
+  hud.draw_line(Vector2(x-286,70),Vector2(x+286,70),C,3.)
+  label(Vector2(x,121),["PARTIDAS   /   DISTRITO 07","SAVES   /   DISTRICT 07"][en],24,C)
+  for j in 3:
+   var rect=save_card(j)
+   var data=slot.headers[j]
+   hud.draw_rect(rect,Color("112738"))
+   hud.draw_rect(rect,Y if j==slot.selected else Color("255268"),false,2.)
+   var title="%02d     "%(j+1)
+   var desc=["Livre","Empty"][en]
+   if !data.is_empty():
+    title+=("NEXUS" if data.get("zone",-1)>=0 else ["Cidade","City"][en])+"   •   %d CR"%data.get("bag",{}).get("credits",0)
+    desc=data.get("date","Neon Rift")
+   label(rect.get_center()-Vector2(0,14),title,20,Y if slot.selected==j else C)
+   label(rect.get_center()+Vector2(0,16),desc,16)
+  label(Vector2(x,536),["Selecione o espaço e use CARREGAR ou SALVAR.","Select a slot, then LOAD or SAVE."][en],16)
+  label(Vector2(x,570),["Controle   /   LB para trocar de espaço","Controller   /   LB cycles slots"][en],16,C)
+  if state=="pause":
+   hud.draw_rect(Rect2(x-184,590,368,40),Color("17384a"))
+   label(Vector2(x,610),["MENU PRINCIPAL  •  SEM SALVAR","MAIN MENU  •  WITHOUT SAVING"][en],15,Y)
+
  hud.draw_rect(Rect2(40,32,440,645),Color("071123f5"))
  hud.draw_line(Vector2(40,32),Vector2(480,32),C,4.)
  hud.draw_texture_rect(preload("res://icon.png"),Rect2(62,53,96,96),false)
@@ -594,9 +630,9 @@ func menu():
  if dungeon.index>=0 and state=="pause":
   hud.draw_rect(city_exit(),Y)
   label(city_exit().get_center(),"VOLTAR À CIDADE",17,D)
- elif state=="pause" and shift.case.answer>=0:label(Vector2(260,554),shift.case.status(lang.english),16,C)
+ elif state=="pause" and shift.case.lead>=0:label(Vector2(260,554),"LYRA   /   "+shift.Case.BUTTONS[shift.Case.TALK][shift.case.lead][int(lang.english)],16,C)
  else:label(Vector2(260,554),"RECORDE   /   %d ABATES"%record.get_value("stats","best",0),18,C)
- label(Vector2(260,605),slot.note if slot.note else (("NEW GAME  •  Story" if lang.english else "NOVO JOGO  •  Campanha") if state=="menu" else "Use o mapa para encontrar as descidas."),15,Y)
+ label(Vector2(260,605),slot.note if slot.note else (("NEW GAME  •  Story" if lang.english else "NOVO JOGO  •  Campanha") if state=="menu" else ("JOBS • Contracts   NEXUS • Connect" if lang.english else "JOBS • Contratos   NEXUS • Conectar")),15,Y)
  if pad.active:
   hud.draw_rect(tile(pad.cursor).grow(3),Y,false,2.)
   label(Vector2(260,647),"A confirmar    Y áudio    X voltar à cidade",15)
@@ -604,6 +640,7 @@ func _joy_connection(id,connected):
  pad.connection_changed(self,id,connected)
 func _input(e):
  if ending!="":return
+ if net.handle(self,e):return
  if shift.handle(self,e):return
  if pad.handle(self,e):return
  if !(e is InputEventScreenTouch or e is InputEventScreenDrag):return
@@ -613,6 +650,19 @@ func _input(e):
  var p=e.position
  if state=="shop" and gear.inspect_input(self,e):return
  if e is InputEventScreenTouch and e.pressed:
+  if state in ["menu","pause"]:
+   for j in 3:
+    if save_card(j).has_point(p):
+     slot.selected=j
+     slot.confirm=""
+     slot.note=""
+     return
+   if state=="pause" and Rect2(save_card(0).get_center().x-184,590,368,40).has_point(p):
+    if slot.confirm=="quit":screen("menu")
+    else:
+     slot.confirm="quit"
+     slot.note="Confirm exit" if lang.english else "Toque novamente para sair"
+    return
   if state in ["menu","pause","dead"] and language_rect().has_point(p):
    lang.english=!lang.english
    record.set_value("ui","english",lang.english)
@@ -629,14 +679,8 @@ func _input(e):
   if state=="play" and loot.cleared and gear.shop(self).has_point(p):
    loot.advance(self)
    return
-  if state=="play" and dungeon.index<0 and gear.shop(self).has_point(p):
-   var gate=dungeon.gate(actors[0].p)
-   if gate>=0:
-    dungeon.switch(self,gate)
-    return
   if state in ["pause","upgrade"] and dungeon.index>=0 and city_exit().has_point(p):
-   if shift.active():shift.go(self,shift.STREET)
-   dungeon.switch(self,-1)
+   net.leave(self)
    return
   if gear.touch(self,p):return
   if state!="play":
@@ -654,6 +698,10 @@ func _input(e):
      else:
       slot.confirm="new"
       slot.note="Confirme para zerar mochila e nível. Save mantido."
+     return
+    if i==5 and state=="pause" and !slot.headers[slot.selected].is_empty() and slot.confirm!="save":
+     slot.confirm="save"
+     slot.note="Confirm overwrite" if lang.english else "Confirme para substituir o save"
      return
     slot.confirm=""
     if i==4:
@@ -682,7 +730,13 @@ func _input(e):
      screen("play")
     elif i==0:
      if state!="pause":
-      if shift.active():shift.go(self,shift.STREET)
+      if state=="dead" and dungeon.index>=0:
+       net.leave(self)
+       return
+      if state=="menu":
+       shift.go(self,shift.FREE)
+       net.running=-1
+       net.resume=0
       hp=gear.growth.life()
       city.reset()
       if dungeon.index>=0:dungeon.switch(self,-1)
@@ -707,7 +761,7 @@ func _input(e):
    screen("pause")
    return
   for i in cd.size():
-   if p.distance_to(center(i))<49:
+   if dungeon.index>=0 and p.distance_to(center(i))<49:
     action(i)
     return
   var side=int(p.x>size.x*.5)
@@ -725,6 +779,9 @@ func label(p,t,n=20,c=Color.WHITE):
  hud.draw_string(ThemeDB.fallback_font,p+Vector2(-300,n*.34),lang.localize(t),HORIZONTAL_ALIGNMENT_CENTER,600,n,c)
 func paint():
  var mid=size*.5
+ if state=="services":
+  net.paint(self)
+  return
  if state=="map":
   hud.draw_rect(Rect2(Vector2.ZERO,size),Color("030a16f5"))
   draw_map()
@@ -755,7 +812,10 @@ func paint():
    hud.draw_rect(dungeon.back(mid),Y)
    label(dungeon.back(mid).get_center(),"VOLTAR À CIDADE",19,D)
   label(mid-Vector2(0,125),"DISTRITO  07    /    RECORDE  %03d"%record.get_value("stats","best",0)+"     •     V "+ProjectSettings.get_setting("application/config/version"),17,C)
-  label(mid-Vector2(0,60),"ESCOLHA UM MOD",64)
+  if net.running>=0 and !(net.accepted & (1<<net.running)):
+   var paid=("Paid  •  Return or keep fighting" if lang.english else "Pago  •  Volte ou continue lutando")
+   label(mid-Vector2(0,60),paid+"   +%d CR"%net.PAY[net.running],25,Y)
+  else:label(mid-Vector2(0,60),"ESCOLHA UM MOD",64)
   label(mid+Vector2(0,18),"ONDA  %02d     /     %d ABATES"%[wave,kills],19,Y)
   for i in options().size():
    hud.draw_rect(tile(i),C if !i else Color("243553"))
@@ -781,18 +841,25 @@ func paint():
  readout.draw(self)
  for panel in [Rect2(52,10,246,65),Rect2(mid.x-124,10,248,54),Rect2(size.x-187,10,162,54)]:
   glass.panel(hud,panel)
- if gear.model>=3:
-  hud.draw_rect(Rect2(52,68,246,22),D)
-  label(Vector2(175,78),gear.title(gear.equipped[0]),15,Y)
- label(Vector2(175,38),"HP %03d    /    %02d CAR"%[maxi(hp,0),ammo],22,C)
- hud.draw_rect(Rect2(72,56,210,6),D)
- hud.draw_rect(Rect2(72,56,hp*210./gear.growth.life(),6),glass.CYAN)
+ if dungeon.index<0:
+  label(Vector2(175,42),"CR   %06d"%gear.credits,22,C)
+ else:
+  if gear.model>=3:
+   hud.draw_rect(Rect2(52,68,246,22),D)
+   label(Vector2(175,78),gear.title(gear.equipped[0]),15,Y)
+  label(Vector2(175,38),"HP %03d    /    %02d CAR"%[maxi(hp,0),ammo],22,C)
+  hud.draw_rect(Rect2(72,56,210,6),D)
+  hud.draw_rect(Rect2(72,56,hp*210./gear.growth.life(),6),glass.CYAN)
  var district="DISTRITO  07" if abs(actors[0].p.x)<51. else frontier.NAMES[int(actors[0].p.x>0)]
  label(Vector2(mid.x,42),district if dungeon.index<0 else "ONDA  %02d    •    %03d"%[wave,kills],22)
  draw_map()
  gear.overlay(self)
  label(Vector2(size.x-106,42),"II   PAUSA")
  if shift.active():shift.paint(self)
+ net.overlay(self)
+ if dungeon.index<0:
+  if !pad.active:glass.stick(hud,origin[0] if sticks[0]>=0 else Vector2(176,size.y-150),axis[0].rotated(YAW)*70)
+  return
  pad.paint(self)
  if frontier.fade>0.:hud.draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.025,.045,frontier.fade))
  if pad.active:return
