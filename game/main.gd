@@ -111,6 +111,7 @@ func _ready():
  var kit=preload("res://kit.gd").new(lighting)
  var start=get_child_count()
  kit.district(self)
+ net.address.build(self,kit)
  city.setup(self,kit)
  skyline.setup(self,kit)
  frontier.build(self,kit)
@@ -183,6 +184,7 @@ func follow(p,dt):
  offset=Vector3(sin(YAW)*cos(angle),sin(angle),cos(YAW)*cos(angle))*distance
  lead=lead.lerp(axis[1].normalized()*(2.2 if scoped else 1.1) if axis[1].length()>.1 else Vector2.ZERO,blend)
  if dungeon.index<0:
+  net.address.update(p,dt)
   skyline.update(self,p,dt)
   if abs(p.x)>60.:actors[0].n.position.y=floor_y(p)
   for b in blocks:
@@ -637,7 +639,7 @@ func menu():
   label(city_exit().get_center(),"VOLTAR À CIDADE",17,D)
  elif state=="pause" and shift.case.lead>=0:label(Vector2(260,554),"LYRA   /   "+shift.Case.BUTTONS[shift.Case.TALK][shift.case.lead][int(lang.english)],16,C)
  else:label(Vector2(260,554),"RECORDE   /   %d ABATES"%record.get_value("stats","best",0),18,C)
- label(Vector2(260,605),slot.note if slot.note else (("NEW GAME  •  Story" if lang.english else "NOVO JOGO  •  Campanha") if state=="menu" else ("JOBS • Contracts   NEXUS • Connect" if lang.english else "JOBS • Contratos   NEXUS • Conectar")),15,Y)
+ label(Vector2(260,605),slot.note if slot.note else (("NEW GAME  •  Story" if lang.english else "NOVO JOGO  •  Campanha") if state=="menu" else ("VEKTOR • Missions   412 • Home" if lang.english else "VEKTOR • Missões   412 • Casa")),15,Y)
  if pad.active:
   hud.draw_rect(tile(pad.cursor).grow(3),Y,false,2.)
   label(Vector2(260,647),"A confirmar    Y áudio    X voltar à cidade",15)

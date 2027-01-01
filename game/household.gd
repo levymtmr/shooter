@@ -18,6 +18,10 @@ var preview=0
 var rotation=0
 var pieces=[]
 var sleep_time=0.
+func blocks(q,owned):
+ for i in spots.size():
+  if owned & (1<<i) and q.distance_to(SITES[spots[i]])<(.93 if i in [1,2,4] else .61):return true
+ return false
 func setup(w,k):
  var room=w.shift.home
  for key in ["panel","vendor","cabinet","terminal"]:
@@ -115,7 +119,6 @@ func rows(w):
   "rig":
    for i in [0,2,3]:result.append(ITEMS[i][en]+("   ✓" if n.owned & (1<<i) else "   •   %d CR"%COST[i]))
    result.append(["Conectar","Connect"][en] if built else ["Montar terminal","Assemble terminal"][en])
-   result.append(["Mural de contratos","Contract board"][en])
   "journal":
    for i in 3:result.append(w.net.trail.title(i,en)+("   ✓" if n.trail.found & (1<<i) else "   ?"))
    if w.shift.case.evidence:result.append("8841.wav   ▷")
@@ -154,7 +157,7 @@ func choose(w,i):
      elif !ready_net():n.note=["Regularize energia e internet","Pay overdue power and network bills"][en]
      else:
       n.remote=true
-      n.open(w,"port" if i==3 else "board")
+      n.open(w,"port")
      return
     i=[0,2,3][i]
    item=i

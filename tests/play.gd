@@ -150,8 +150,12 @@ func run():
  a.actors[0].p=a.net.PORT
  touch.position=a.gear.shop(a).get_center()
  a._input(touch)
- assert(a.state=="services" and a.net.list_ids(a).is_empty())
+ assert(a.shift.step==a.shift.WORK and a.shift.office.visible)
+ a.shift.pos=Vector2(1,0)
+ a._input(touch)
+ assert(a.state=="services" and a.net.list_ids(a)==[0,1,2])
  a.net.close(a)
+ a.net.exit_room(a)
  a.dungeon.switch(a,0)
  assert(a.dungeon.index==0 and a.actors[1].hp>0)
  touch.position=a.tile(0).get_center()
@@ -438,8 +442,8 @@ func run():
   a.actors[0].p=a.net.PORT
   touch.position=g.shop(a).get_center()
   a._input(touch)
-  assert(a.state=="services")
-  a.net.close(a)
+  assert(a.shift.office.visible)
+  a.net.exit_room(a)
   a.dungeon.switch(a,room)
   assert(a.dungeon.index==room)
   for level in range(1,11):
@@ -481,8 +485,12 @@ func run():
  g.apply(a)
  a.actors[0].p=a.net.PORT
  press(a,JOY_BUTTON_A)
- assert(a.state=="services")
+ assert(a.shift.office.visible)
+ a.shift.pos=Vector2(-1.7,0)
+ press(a,JOY_BUTTON_A)
+ assert(a.state=="services" and a.net.seat==1)
  press(a,JOY_BUTTON_B)
+ a.net.exit_room(a)
  a.dungeon.switch(a,0)
  assert(a.dungeon.index==0 and a.pad.active)
  var stick=InputEventJoypadMotion.new()

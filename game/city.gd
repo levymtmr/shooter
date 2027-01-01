@@ -154,10 +154,10 @@ func paint(world):
   var enemy=world.actors[i]
   if enemy.hp>0:hud.draw_circle(center+enemy.p*scale,3.,world.R)
  if !world.shift.active() or world.shift.on_street():
-  for point42 in [world.net.PORT,world.net.BOARD,world.net.FLAT]:
-   var pt42=center+point42*scale
-   hud.draw_circle(pt42,4.,MINT if point42==world.net.PORT else GOLD)
-   if world.state=="map":world.label(pt42+Vector2(0,[-38,-10,22][[world.net.PORT,world.net.BOARD,world.net.FLAT].find(point42)]),"NEXUS" if point42==world.net.PORT else ("JOBS" if point42==world.net.BOARD else "412"),14)
+  for door in [world.net.PORT,world.net.FLAT]:
+   var pin=center+door*scale
+   hud.draw_circle(pin,4.,MINT if door==world.net.PORT else GOLD)
+   if world.state=="map":world.label(pin+Vector2(0,-32 if door==world.net.PORT else 24),"VEKTOR" if door==world.net.PORT else "412",16)
  if world.shift.on_street():
   var stop=center+world.shift.target()*scale
   hud.draw_circle(stop,6.,GOLD)

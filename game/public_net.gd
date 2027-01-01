@@ -1,7 +1,11 @@
 extends RefCounted
-const BOARD=Vector2(8.6,-5.24)
-const PORT=Vector2(4.9,-5.24)
-const FLAT=Vector2(2,-5.24)
+const Addr=preload("res://addresses.gd")
+const FLAT=Addr.FLAT
+const PORT=Addr.VEKTOR
+var address=Addr.new()
+var seat=0
+var street=0
+var return_pos=Addr.ENTRY
 const DEST=["FUNDIÇÃO","NÚCLEO","COLÔNIA 09"]
 const JOBS=[["Vektor  /  Limpeza","Vektor  /  Cleanup"],["Helix  /  Quarentena","Helix  /  Quarantine"],["Enxame  /  Matriarca","Swarm  /  Matriarch"]]
 const WAVES=[1,2,5]
@@ -13,7 +17,6 @@ var accepted=0
 var running=-1
 var resume=0
 var owned=0
-var sites=[]
 var walker
 var phase=0.
 var mode=""
@@ -21,25 +24,16 @@ var cursor=0
 var note=""
 func setup(w,k):
  walker=k.citizen(w,0)
- for p in [BOARD,PORT,FLAT]:
-  var node=k.metropolis.prop(w,"panel" if p==FLAT else "terminal",w.at(p),0.,44.)
-  if p==FLAT:node.position.y=1.1
-  sites.append(node)
-  var label=Label3D.new()
-  label.text="JOBS" if p==BOARD else ("412" if p==FLAT else "NEXUS")
-  label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-  label.font_size=52
-  label.pixel_size=.009
-  label.position.y=1.94
-  label.modulate=w.Y if p==BOARD else w.C
-  node.add_child(label)
  life.setup(w,k)
  trail.setup(w,k)
  restore({})
  sync(w)
 
-func snapshot():return {accepted=accepted,running=running,resume=resume,owned=owned,life=life.snapshot(),trail=trail.snapshot()}
+func snapshot():return {street=street,seat=seat,return_pos=return_pos,accepted=accepted,running=running,resume=resume,owned=owned,life=life.snapshot(),trail=trail.snapshot()}
 func restore(data):
+ street=data.get("street",0)
+ seat=data.get("seat",0)
+ return_pos=data.get("return_pos",Addr.ENTRY)
  accepted=data.get("accepted",0)
  running=data.get("running",-1)
  resume=data.get("resume",0)
@@ -55,7 +49,6 @@ func sync(w):
  if trail.zone>=0:trail.tick(w,0.)
  walker.transform=w.actors[0].n.transform
  walker.scale=Vector3(.74,1.,.69)
- for node in sites:node.visible=physical and !w.shift.indoors() and (!w.shift.active() or w.shift.step in [w.shift.STREET,w.shift.LINK])
 func walk(w,dt,moved):
  var me=w.actors[0]
  walker.position=me.n.position
@@ -65,43 +58,70 @@ func walk(w,dt,moved):
  var weight=clampf(moved.length()/maxf(.001,dt*5.),0.,1.)
  walker.get_node("Skeleton3D").stroll(-.49*sin(phase)*weight,phase,weight)
 func place(w):
- if w.dungeon.index>=0 or w.shift.indoors():return ""
- if w.shift.active() and w.shift.step not in [w.shift.STREET,w.shift.LINK]:return ""
+ var s=w.shift
+ if w.dungeon.index>=0:return ""
+ if s.step in [s.VISIT,s.WORK,s.LINK]:
+  if s.pos.distance_to(Addr.EXIT)<1.18:return "leave"
+  if s.step==s.VISIT:
+   if s.pos.distance_to(Vector2(1,-.68))<1.68:return "home"
+   if s.pos.distance_to(Vector2(-2.6,-.14))<1.48:return "bed"
+   if life.built and s.pos.distance_to(life.SITES[life.spots[3]])<1.44:return "rig"
+  else:
+   for i in 2:
+    if s.pos.distance_to(Addr.SEATS[i])<1.95:
+     seat=i
+     return "port"
+  return ""
+ if s.indoors() or (s.active() and s.step!=s.STREET):return ""
  var p=w.actors[0].p
- if p.distance_to(BOARD)<1.65:return "board"
- if p.distance_to(PORT)<1.65:return "port"
+ if p.distance_to(PORT)<1.85:return "office"
  if w.dungeon.gate(p)>=0:return "tunnel"
- if p.distance_to(FLAT)<1.35:return "home"
+ if p.distance_to(FLAT)<1.42:return "flat"
  return ""
+func exit_room(w):
+ var s=w.shift
+ var door=FLAT if s.step==s.VISIT else PORT
+ w.dungeon.arrival=door
+ w.actors[0].p=door
+ w.slide(w.actors[0],Vector2.ZERO)
+ s.go(w,street)
+ w.follow(door,1.)
+ w.mixer.cue("dash",-20.,.58)
 func open(w,which):
+ var s=w.shift
  if which=="tunnel":
   trail.enter(w)
+  return
+ if which=="leave":
+  exit_room(w)
+  return
+ if which in ["office","flat"]:
+  street=s.step
+  s.pos=Addr.ENTRY
+  w.mixer.cue("dash",-20.,.76)
+  if which=="flat":s.go(w,s.VISIT)
+  else:s.go(w,s.VEKTOR if street==s.STREET else s.WORK)
   return
  mode=which
  note=""
  cursor=0
- if which=="home":
-  w.shift.pos=Vector2(2.7,1.6)
-  w.shift.go(w,w.shift.VISIT)
+ if which in ["home","bed","rig"]:
   life.camera(w)
+  if which=="bed":
+   mode="home"
+   cursor=1
  w.screen("services")
 func close(w):
  if remote:
   remote=false
   life.page(w,"rig")
   return
- if mode=="home":
-  w.shift.go(w,resume)
-  w.follow(w.actors[0].p,1.)
  mode=""
  w.screen("play")
+ if w.shift.indoors():w.shift.interior(w,0.)
 func list_ids(w):
- if mode!="port":return [0,1,2]
- var ids=[]
- if w.shift.step==w.shift.LINK or (remote and resume==w.shift.LINK):ids.append(3)
- for i in 3:
-  if accepted & (1<<i):ids.append(i)
- return ids
+ if w.shift.step==w.shift.LINK:return [3,0,1,2]
+ return [0,1,2]
 func activate(w,row):
  var ids=list_ids(w)
  if row<0 or row>ids.size():return
@@ -109,32 +129,44 @@ func activate(w,row):
   close(w)
   return
  var i=ids[row]
- var en=int(w.lang.english)
- if mode=="board":
+ mode=""
+ w.mixer.cue("dash")
+ life.advance([2,3,5,2][i])
+ resume=w.shift.step
+ return_pos=w.shift.pos
+ if i!=3:
   accepted|=1<<i
-  note=["Aceito. Escolha no terminal NEXUS.","Accepted. Select at a NEXUS terminal."][en]
- else:
-  if remote:
-   w.shift.go(w,resume)
-   remote=false
-  life.advance([2,3,5,2][i])
-  mode=""
-  w.mixer.cue("dash")
-  if i==3:
-   w.shift.go(w,w.shift.LOGIN)
-  else:
-   resume=w.shift.step
-   running=i
-   w.shift.go(w,w.shift.FREE)
-   w.dungeon.switch(w,i)
-  return
- w.mixer.cue("cash")
+  running=i
+ if remote:
+  remote=false
+  w.shift.go(w,w.shift.FREE)
+  w.dungeon.switch(w,i)
+ else:w.shift.go(w,w.shift.LOGIN)
 func leave(w):
+ var s=w.shift
+ var destination=s.FREE
  if running>=0:
   running=-1
-  w.shift.go(w,resume)
- elif w.shift.active():w.shift.go(w,w.shift.LINK)
+  destination=resume
+ elif s.active():destination=s.LINK
  w.dungeon.switch(w,-1)
+ s.pos=return_pos
+ s.go(w,destination)
+func indoor_hud(w):
+ var en=int(w.lang.english)
+ var s=w.shift
+ var flat=s.step==s.VISIT
+ var mid=w.size.x*.5
+ var line=["Mesa • Casa     Cama • Descanso","Desk • Home     Bed • Rest"][en] if flat else ["Aproxime-se de uma estação NEXUS","Walk up to a NEXUS station"][en]
+ if s.step==s.LINK:line=["Escolha 8841 em uma estação NEXUS","Select 8841 at a NEXUS station"][en]
+ w.hud.draw_rect(Rect2(mid-218,78,436,42),w.D)
+ w.label(Vector2(mid,99),line,18,w.Y)
+ var action=place(w)
+ if action=="":return
+ var names={"home":["APARTAMENTO","APARTMENT"],"bed":["DESCANSO","REST"],"rig":["TERMINAL","TERMINAL"],"port":["MISSÕES","MISSIONS"],"leave":["SAIR PARA A RUA","EXIT TO STREET"]}
+ var rect=w.gear.shop(w)
+ w.glass.panel(w.hud,rect)
+ w.label(rect.get_center(),names[action][en],18,w.Y)
 func payable(w):
  return running>=0 and (accepted & (1<<running))!=0 and w.wave>=WAVES[running] and w.loot.cleared
 func complete(w):
@@ -145,7 +177,7 @@ func complete(w):
  w.mixer.cue("cash")
  return true
 func rect(w,i):
- var x=w.size.x*.5 if mode!="home" else w.size.x-365.
+ var x=w.size.x*.5
  return Rect2(x-315,w.size.y*.5-151+79*i,630,68)
 func handle(w,e):
  if e is InputEventJoypadButton and e.pressed:
@@ -175,7 +207,6 @@ func handle(w,e):
  var where=place(w)
  if where=="":return false
  if (e is InputEventScreenTouch and e.pressed and w.gear.shop(w).has_point(e.position)) or (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_A):
-  if where=="home":resume=w.shift.step
   open(w,where)
   return true
  return false
@@ -186,13 +217,13 @@ func paint(w):
  var en=int(w.lang.english)
  var ids=list_ids(w)
  var p=rect(w,0).get_center()
- var title={"board":["MURAL   /   ACEITAR","BOARD   /   ACCEPT"],"port":["NEXUS   /   CONECTAR","NEXUS   /   CONNECT"],"home":["412   /   MOBILIAR","412   /   FURNISH"]}[mode][en]
- if mode!="home":w.hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color("020817a8"))
+ var title=("412" if remote else "VEKTOR  0"+str(seat+1))+"  /  "+["ESCOLHER E CONECTAR","SELECT & CONNECT"][en]
+ w.hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color("020817a8"))
  var frame=Rect2(p-Vector2(343,129),Vector2(686,522))
  w.hud.draw_rect(frame,Color("071525f5"))
  w.hud.draw_rect(frame,w.C,false,2.)
  w.label(p-Vector2(0,90),title+"     •     %d CR"%w.gear.credits,22,w.C)
- if ids.is_empty():note=["Sem contratos. Visite o mural JOBS.","No contracts. Visit the JOBS board."][en]
+ note=["Escolha a missão para conectar","Select a mission to connect"][en]
  for j in ids.size()+1:
   var r=rect(w,j)
   w.hud.draw_rect(r,Color("102339f7"))
@@ -209,7 +240,6 @@ func paint(w):
   else:
    name=JOBS[i][en]+"   •   %d CR"%PAY[i]
    desc=w.lang.localize(DEST[i])+"   /   "+(["Concluir onda ","Clear wave "][en])+str(WAVES[i])
-   if mode=="board" and accepted & (1<<i):desc+=["   •   ACEITO","   •   ACCEPTED"][en]
   w.label(r.get_center()-Vector2(0,12),name,19,w.Y)
   w.label(r.get_center()+Vector2(0,14),desc,16)
  w.label(p+Vector2(0,354),note,17,w.C)
@@ -230,4 +260,4 @@ func overlay(w):
  var box=w.gear.shop(w)
  w.hud.draw_rect(box,w.D)
  w.glass.panel(w.hud,box)
- w.label(box.get_center(),{"tunnel":["EXPLORAR TÚNEL","EXPLORE TUNNEL"],"port":["TERMINAL NEXUS","NEXUS TERMINAL"],"board":["CONTRATOS","CONTRACTS"],"home":["CASA  /  412","HOME  /  412"]}[where][en],18,w.Y)
+ w.label(box.get_center(),{"tunnel":["EXPLORAR TÚNEL","EXPLORE TUNNEL"],"office":["ENTRAR • VEKTOR","ENTER • VEKTOR"],"flat":["ENTRAR • 412","ENTER • 412"]}[where][en],18,w.Y)

@@ -3,18 +3,20 @@ enum {FREE, WAKE, COFFEE, RENT, CHANGE, LEAVE, STREET, VEKTOR, LINK, LOGIN, PURG
 const Case=preload("res://no_record.gd")
 const DONE=Case.DONE
 const VISIT=DONE+1
+const WORK=DONE+2
+const Addr=preload("res://addresses.gd")
 var case=Case.new()
 func target():return Case.TARGETS.get(step,POINTS.get(step))
 func options():return Case.BUTTONS.get(step,QUESTIONS if step==ASK else [])
 func count_buttons():return maxi(1,options().size())
 func on_street():return step in [STREET,LINK] or Case.MARKERS.has(step)
 const BASE=Vector3(0,135,0)
-const STOP=Vector2(16.45,-5.23)
-const POINTS={COFFEE:Vector2(1,-1),CHANGE:Vector2(-3,2),LEAVE:Vector2(3,2),STREET:STOP,LINK:Vector2(4.9,-5.24),FIX_A:Vector2(-5,-3.37),FIX_B:Vector2(5,-3.37),FIX_C:Vector2(5,3.37),CORE:Vector2(0,-6),SCAN:Vector2(-2,-7)}
+const STOP=Addr.VEKTOR
+const POINTS={COFFEE:Vector2(1,-1),CHANGE:Vector2(-3,2),LEAVE:Vector2(3,2),STREET:STOP,LINK:Addr.SEATS[0],FIX_A:Vector2(-5,-3.37),FIX_B:Vector2(5,-3.37),FIX_C:Vector2(5,3.37),CORE:Vector2(0,-6),SCAN:Vector2(-2,-7)}
 const GOALS={
  COFFEE:["Prepare seu café","Make coffee"],
  CHANGE:["Troque de roupa no armário","Get dressed at the locker"],
- LEAVE:["Saia pelo elevador","Take the elevator"],
+ LEAVE:["Saia pela porta","Leave through the door"],
  STREET:["Vá à Vektor pela calçada","Walk to Vektor along the sidewalk"],
  LINK:["Escolha a missão no terminal NEXUS","Select a job at a NEXUS terminal"],
  PURGE:["Elimine os processos corrompidos","Clear the corrupted processes"],
@@ -26,8 +28,8 @@ const GOALS={
 # Speaker, two lines in each language, action.
 const SCRIPT={
  WAKE:["06:42   /   412","Primeira manhã no meu canto do Distrito 07.","O colchão chegou ontem. O resto pode esperar.","First morning in my own place in District 07.","The mattress came yesterday. The rest can wait.","Levantar","Get up"],
- RENT:["07:05   /   VEKTOR","Primeiro contrato disponível no posto da Vektor.","Vou precisar de um terminal público para trabalhar.","First job available at the Vektor desk.","I'll need a public terminal to work.","Ver contas","Check bills"],
- VEKTOR:["VEKTOR   /   OS 8841","Turno de rotina. Elimine os processos corrompidos.","Restaure três terminais e reinicie o núcleo. 160 CR.","Routine shift. Clear the corrupted processes.","Restore three terminals and restart the core. 160 CR.","Aceitar turno","Clock in"],
+ RENT:["07:05   /   VEKTOR","Meu primeiro turno na Vektor começa às oito.","Vou escolher o serviço na estação de conexão.","My first shift at Vektor starts at eight.","I can pick a job at the neural station.","Ver contas","Check bills"],
+ VEKTOR:["VEKTOR    /    NEXUS","Bem-vindo ao seu primeiro turno.","Use uma estação e selecione a ordem 8841.","Welcome to your first shift.","Use either station and select work order 8841.","Entrar","Enter"],
  ASK:["NEXUS   /   ID  NULL   •   ORIGEM  NULL","Você consegue me ver?","Faz tanto tempo que ninguém responde.","Can you see me?","It's been so long since anyone answered."],
  HIDE:["LYRA   /   01","Tem alguém atrás de você.","Por favor… não deixa eles me encontrarem.","There's someone behind you.","Please… don't let them find me.","Olhar para trás","Look behind you"],
  SHOCK:["NEXUS   /   8841","PROTOCOLO DE CONTENÇÃO","Sinal neural instável. Desconexão forçada.","CONTAINMENT PROTOCOL","Unstable neural signal. Forced disconnect.","Despertar","Wake up"],
@@ -45,15 +47,13 @@ var office
 var lyra
 var resident
 var uniform
-var desk
 var nodes=[]
 var elapsed=0.
 var stride=0.
 var selected=0
 var bills=false
-var beacon
-func active():return step>FREE and step<DONE
-func indoors():return at_home() or step in [WAKE,COFFEE,RENT,CHANGE,LEAVE,VEKTOR,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
+func active():return step>FREE and step!=DONE
+func indoors():return at_home() or step in [WAKE,COFFEE,RENT,CHANGE,LEAVE,VEKTOR,WORK,LINK,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
 func at_home():return step in [VISIT,Case.DESK,Case.TALK,Case.REACTION,Case.AFTER]
 func modal():return (step>=Case.LOG and step<DONE and !Case.TARGETS.has(step)) or SCRIPT.has(step) or step==ANSWER
 func setup(w,k):
@@ -67,20 +67,11 @@ func setup(w,k):
  mat.set_shader_parameter("skin_map",lyra.mesh.surface_get_material(0).albedo_texture)
  lyra.material_override=mat
  lyra.position=w.xyz(POINTS[SCAN])
- desk=k.metropolis.prop(w,"terminal",w.xyz(STOP),0.,48.)
  for i in range(FIX_A,CORE+1):
   var point=POINTS[i]
   var console=k.metropolis.prop(w,"terminal",w.xyz(point),PI if point.y>0 else 0.,50.)
   nodes.append(console)
- beacon=Label3D.new()
- beacon.text="VEKTOR    /    07"
- beacon.pixel_size=.008
- beacon.font_size=58
- beacon.billboard=BaseMaterial3D.BILLBOARD_ENABLED
- beacon.modulate=w.C
  case.setup(w,k,office,home)
- desk.add_child(beacon)
- beacon.position.y=2.2
  sync(w)
 
 func room(w,k,work):
@@ -104,16 +95,21 @@ func room(w,k,work):
   k.part(x,.08,3.44,2.96,.14,.08,k.BLACK)
   k.part(x,.16,3.44,2.6,.03,.05,trim)
  if work:
-  for x in [-3.5,-2.1,3.4]:
-   k.metropolis.prop(root,"cabinet",Vector3(x,0,-2.45))
-  k.metropolis.prop(root,"panel",Vector3(1,1.85,-2.7))
-  k.metropolis.prop(root,"terminal",Vector3(2,0,-1.55))
-  k.part(1,.35,-1.6,1.35,.68,1.3,k.BLACK,3)
-  k.part(1,1.12,-2.13,1.36,1.65,.36,k.STEEL,3)
-  k.part(1,1.74,-1.91,.89,.48,.22,k.BLACK,3)
-  for s in [-1,1]:
-   k.part(1+s*.65,.88,-1.53,.16,.46,1.27,k.STEEL,3)
-   k.part(1+s*.65,1.13,-1.53,.08,.04,.93,trim)
+  for x in [-3.72,3.62]:
+   k.metropolis.prop(root,"cabinet",Vector3(x,0,-2.64)).scale=Vector3.ONE*.86
+  w.net.address.sign_at(root,"V E K T O R    /    N E U R A L    S Y S T E M S",Vector3(0,2.72,-3.23),k.ICE,.0039)
+  for i in 2:
+   var x=Addr.SEATS[i].x
+   k.metropolis.prop(root,"panel",Vector3(x,1.65,-2.98))
+   k.metropolis.prop(root,"terminal",Vector3(x+.94,0,-1.55))
+   k.part(x,.35,-1.6,1.35,.68,1.3,k.BLACK,3)
+   k.part(x,1.12,-2.13,1.36,1.65,.36,k.STEEL,3)
+   k.part(x,1.74,-1.91,.89,.48,.22,k.BLACK,3)
+   for side in [-1,1]:
+    k.part(x+side*.65,.88,-1.53,.16,.46,1.27,k.STEEL,3)
+    k.part(x+side*.65,1.13,-1.53,.08,.04,.93,trim)
+   var tag=w.net.address.sign_at(root,"NEXUS   0"+str(i+1),Vector3(x,2.39,-1.84),trim,.0047)
+   tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  else:
   k.part(-3,.25,-1.66,2.4,.5,3.15,k.BLACK,3)
   k.part(-3,.56,-1.66,2.36,.26,3.1,Color("ced2c7"),3)
@@ -130,18 +126,16 @@ func room(w,k,work):
   for i in 2:
    k.part(-.98,.34+i*.7,-2.8,.82,.68,.72,Color("946342"),3)
    k.part(-.98,.69+i*.7,-2.8,.09,.02,.69,k.EDGE)
-  k.part(4.19,1.36,2,.4,2.72,2.1,k.STEEL,3)
-  for z in [1.14,2.86,2.]:k.part(3.96,1.36,z,.05,2.55,.05,k.ICE)
+ w.net.address.door(k,root,trim,"work" if work else "flat")
  k.finish(root,"shift_office" if work else "shift_home")
  return root
 
 func sync(w):
  case.sync(w,step)
  home.visible=at_home() or step in [WAKE,COFFEE,RENT,CHANGE,LEAVE]
- office.visible=step in [VEKTOR,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
- resident.visible=home.visible and (step<LEAVE or at_home())
- uniform.visible=office.visible or step==LEAVE
- desk.visible=step==STREET
+ office.visible=step in [VEKTOR,WORK,LINK,LOGIN,REPORT,Case.LOG,Case.TRACE,Case.EXIT]
+ resident.visible=home.visible
+ uniform.visible=office.visible
  lyra.visible=step in [SCAN,ASK,ANSWER,HIDE]
  for i in nodes.size():nodes[i].visible=step>=PURGE and step<=FIX_A+i
  if indoors():interior(w,0.)
@@ -172,6 +166,9 @@ func restore(w,data):
  bills=data[3]
  case.reset(data[4] if data.size()>4 else {})
  w.net.restore(data[5] if data.size()>5 else {})
+ if step in [VEKTOR,LINK] and (data.size()<=5 or !data[5].has("street")):
+  w.net.street=STREET
+  pos=Addr.ENTRY
  if data.size()<6:
   if step in [Case.REACTION,Case.AFTER]:step=Case.TALK
   if step==LINK:
@@ -196,8 +193,10 @@ func interior(w,dt):
   if home.visible:
    if (q.x< -1.57 and q.y<.24) or (q.x< -3.21 and q.y>.72):continue
    if (q.x> -.42 and q.x<2.42 and q.y< -.22) or (q.x>2.6 and q.y< -1.64):continue
+   if w.net.life.blocks(q,w.net.owned):continue
   elif q.y< -.58:continue
   pos=q
+ w.net.address.animate_inside(pos,dt)
  var face=Vector2(1,-1.85)-pos
 
  body.rotation.x=0.
@@ -208,15 +207,18 @@ func interior(w,dt):
   body.rotation=Vector3(-PI*.5,0,0)
   body.position=BASE+Vector3(-2.57,1.09,-.66)
  if step==LOGIN:
-  body.position=BASE+Vector3(1,.2,-1.41)
+  body.position=BASE+Vector3(Addr.SEATS[w.net.seat].x,.2,-1.41)
   body.rotation=Vector3(-.18,-PI*.5,0)
  stride+=dt*9.*v.length()
  body.get_node("Skeleton3D").stroll(-.42*sin(stride)*v.length(),stride,v.length())
  var look=BASE+w.xyz(pos*.54,.68)
  if at_home() and modal():look=BASE+Vector3(1.33,.44,-.26)
  if step==WAKE:look=BASE+Vector3(-1.45,.5,-.8)
- if step==LOGIN:look=BASE+Vector3(1,1.,-1.5)
+ if step==VEKTOR:look=BASE+Vector3(0,.62,-.47)
+ if step==LOGIN:look=BASE+Vector3(Addr.SEATS[w.net.seat].x,1.,-1.5)
+ if step in [WORK,LINK,VISIT]:look=BASE+w.xyz(pos*.27,1.04)
  var zoom=(8.6 if at_home() else 9.8) if modal() else 14.
+ if step in [WORK,LINK,VISIT,VEKTOR]:zoom=16.5
  var offset=Vector3(.49,.72,.49)
  w.cam.position=look+offset*(zoom+maxf(0.,2.-elapsed) if step==WAKE else zoom)
  w.cam.look_at(look)
@@ -234,13 +236,15 @@ func tick(w,dt):
   lyra.get_node("Skeleton3D").stroll(.05*sin(w.clock*2.),w.clock,0.)
   if step==SCAN:lyra.rotation.y=PI*.5
  if step==LOGIN and elapsed>=1.6:
-  w.dungeon.switch(w,0)
-  go(w,PURGE)
+  var side=w.net.running>=0
+  w.dungeon.switch(w,w.net.running if side else 0)
+  go(w,FREE if side else PURGE)
   return true
  if step==PURGE and w.loot.cleared:go(w,FIX_A)
  return indoors() or modal()
 
 func near(w):
+ if step in [VISIT,WORK]:return false
  if target()==null:return false
  var p=pos if indoors() else w.actors[0].p
  return p.distance_to(target())<1.85
@@ -258,13 +262,13 @@ func use(w,index=0):
     return
   COFFEE:w.net.life.food=100
   LEAVE:
-   w.dungeon.arrival=Vector2(2,-5.23)
+   w.dungeon.arrival=Addr.FLAT
    w.spawn()
   STREET:
-   pos=Vector2(-1,1)
+   w.net.street=STREET
+   pos=Addr.ENTRY
   VEKTOR:
-   w.dungeon.arrival=STOP
-   w.spawn()
+   pos=Addr.ENTRY
   LINK:
    w.net.open(w,"port")
    return
@@ -325,7 +329,8 @@ func paint(w):
  if indoors() or modal():
   w.label(Vector2(w.size.x-106,42),"II   PAUSA")
   var title="VEKTOR   /   8841" if office.visible else ("NEXUS   /   01" if !home.visible else ("PROLOGUE   /   07" if en else "PRÓLOGO   /   07"))
-  if step>=Case.LOG:title="02  /  NO RECORD" if en else "02  /  SEM REGISTRO"
+  if step in [VISIT,WORK,LINK]:title="HAB   /   412" if step==VISIT else "VEKTOR   /   NEXUS"
+  elif step>=Case.LOG:title="02  /  NO RECORD" if en else "02  /  SEM REGISTRO"
   hud.draw_rect(Rect2(mid-124,18,248,46),Color("051320de"))
   w.label(Vector2(mid,42),title,21,w.C)
  if step==LOGIN:
@@ -360,6 +365,9 @@ func paint(w):
    w.label(rect.get_center(),options()[i][en] if !options().is_empty() else line[5+en],16)
   return
  if indoors():w.glass.stick(hud,w.origin[0] if w.sticks[0]>=0 else Vector2(176,w.size.y-150),w.axis[0].rotated(w.YAW)*70)
+ if step in [VISIT,WORK,LINK]:
+  w.net.indoor_hud(w)
+  return
  var banner=Rect2(mid-198,82,396,45)
  hud.draw_rect(banner,Color("051320ec"))
  w.label(banner.get_center(),Case.TASKS.get(step,GOALS.get(step))[en],18,w.Y)
