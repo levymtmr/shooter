@@ -147,7 +147,7 @@ func run():
  for i in 180:a._physics_process(1./60)
  assert(a.dungeon.index<0 and a.state=="play")
  for i in range(1,16):assert(!a.actors[i].n.visible and a.actors[i].hp==0)
- a.actors[0].p=a.dungeon.GATES[0]
+ a.actors[0].p=a.net.PORT
  touch.position=a.gear.shop(a).get_center()
  a._input(touch)
  assert(a.state=="services" and a.net.list_ids(a).is_empty())
@@ -177,7 +177,7 @@ func run():
  a.screen("pause")
  touch.position=a.city_exit().get_center()
  a._input(touch)
- assert(a.dungeon.index==-1 and a.actors[0].p==a.dungeon.GATES[0])
+ assert(a.dungeon.index==-1 and a.actors[0].p==a.net.PORT)
  a.actors[0].p=Vector2.ZERO
  touch.position=a.tile(0).get_center()
  a.axis[1]=Vector2.ZERO
@@ -435,7 +435,7 @@ func run():
  g.pack.organize(g)
  # Exercise the real wave transition and both exits, not just direct spawns.
  for room in 2:
-  a.actors[0].p=a.dungeon.GATES[room]
+  a.actors[0].p=a.net.PORT
   touch.position=g.shop(a).get_center()
   a._input(touch)
   assert(a.state=="services")
@@ -470,7 +470,7 @@ func run():
    touch.position=a.tile(0).get_center() if level<10 else a.dungeon.back(mid).get_center()
    a._input(touch)
   assert(a.dungeon.index==-1 and a.state=="play")
-  assert(a.power==1 and a.actors[0].p==a.dungeon.GATES[room])
+  assert(a.power==1 and a.actors[0].p==a.net.PORT)
   for j in range(1,16):assert(!a.actors[j].n.visible)
  # Physical controller input, chest, exclusive drops, trade and reload.
  var fresh=load("res://gear.gd").new()
@@ -479,7 +479,7 @@ func run():
  a.gear=fresh
  g=fresh
  g.apply(a)
- a.actors[0].p=a.dungeon.GATES[0]
+ a.actors[0].p=a.net.PORT
  press(a,JOY_BUTTON_A)
  assert(a.state=="services")
  press(a,JOY_BUTTON_B)
@@ -912,7 +912,7 @@ func run():
  a.loot.tick(a,Vector2(3,0),1.)
  a.loot.tick(a,Vector2.ZERO,1.)
  assert(g.owned.has(item25) and g.credits==money25 and a.loot.total==0)
- # Physical stairwells lead to terminals and never bypass contract selection.
+ # Stairwells open physical evidence sites, never combat.
  for entry30 in 2:
   a.dungeon.switch(a,-1)
   var side30=entry30*2-1
@@ -920,11 +920,11 @@ func run():
   a.axis[0]=Vector2(side30,0.)
   for frame30 in 95:
    a._physics_process(1./60.)
-   if a.net.place(a)=="port":break
-  assert(a.dungeon.index<0 and a.net.place(a)=="port")
-  a.net.open(a,"port")
-  assert(a.net.list_ids(a).is_empty())
-  a.net.close(a)
+   if a.net.place(a)=="tunnel":break
+  assert(a.dungeon.index<0 and a.net.place(a)=="tunnel")
+  a.net.open(a,"tunnel")
+  assert(a.net.trail.zone==entry30 and a.dungeon.index<0)
+  a.net.trail.leave(a)
   a.actors[0].p=a.dungeon.GATES[entry30]
   a.axis[0]=Vector2(-side30,0.)
   for frame30 in 85:a._physics_process(1./60.)
@@ -953,7 +953,7 @@ func run():
  assert(a.dungeon.gate(gate37)==2)
  assert(a.streets.get_point_path(Vector2i.ZERO,Vector2i(gate37)).size()>1)
  a.actors[0].p=gate37
- assert(a.net.place(a)=="port")
+ assert(a.net.place(a)=="tunnel")
  a.dungeon.switch(a,2)
  assert(a.dungeon.index==2 and a.levels.title(a)=="COLÔNIA 09")
  assert(a.actors[1].role=="stalker" and a.actors[3].role=="warden")

@@ -128,8 +128,8 @@ func room(w,k,work):
    k.part(x,1.15,-.88,.19,.23,.19,k.EDGE,1)
    k.part(x,1.27,-.88,.16,.015,.16,k.BLACK,1)
   for i in 2:
-   k.part(-.7+i*.88,.34,-2.8,.82,.68,.72,Color("946342"),3)
-   k.part(-.7+i*.88,.69,-2.8,.09,.02,.69,k.EDGE)
+   k.part(-.98,.34+i*.7,-2.8,.82,.68,.72,Color("946342"),3)
+   k.part(-.98,.69+i*.7,-2.8,.09,.02,.69,k.EDGE)
   k.part(4.19,1.36,2,.4,2.72,2.1,k.STEEL,3)
   for z in [1.14,2.86,2.]:k.part(3.96,1.36,z,.05,2.55,.05,k.ICE)
  k.finish(root,"shift_office" if work else "shift_home")
@@ -256,6 +256,7 @@ func use(w,index=0):
     bills=true
     w.mixer.cue("cash")
     return
+  COFFEE:w.net.life.food=100
   LEAVE:
    w.dungeon.arrival=Vector2(2,-5.23)
    w.spawn()

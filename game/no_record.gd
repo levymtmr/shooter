@@ -57,7 +57,7 @@ func sync(w,step):
  if step==PLAYBACK:play(w)
 func line(step,en):
  if step==REACTION:return ["LYRA   /   8841"]+LEADS[lead]+["Anotar","Save lead"]
- if step==AFTER:return ["02   /   412","Guardei o áudio. Amanhã vou seguir essa pista.","Preciso de trabalho. O mural JOBS fica na calçada.","I saved the recording. Tomorrow I'll follow this lead.","I need work. The JOBS board is on the sidewalk.","Concluir capítulo","Finish chapter"]
+ if step==AFTER:return ["02   /   412","Guardei o áudio. Amanhã vou seguir essa pista.","Os túneis guardam arquivos. Vou investigar a pé.","I saved the recording. Tomorrow I'll follow this lead.","There are records in the tunnels. I’ll go on foot.","Concluir capítulo","Finish chapter"]
  return DIALOG.get(step,[])
 func interact(w,s,i):
  var next=s.step+1
@@ -72,7 +72,9 @@ func interact(w,s,i):
   WRONG:next=FILES
   PLAYBACK:
    if i==0:next=PLAYBACK
-  RETURN_HOME:s.pos=Vector2(3,2)
+  RETURN_HOME:
+   s.pos=Vector2(3,2)
+   w.net.life.advance(maxi(0,19-w.net.life.hour%24))
   DESK:s.pos=Vector2(.64,.1)
   TALK:lead=i
   AFTER:

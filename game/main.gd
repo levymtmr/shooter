@@ -372,7 +372,12 @@ func _physics_process(dt):
  if state=="shop" or (state=="bag" and !gear.pack.tree):
   if pad.active and absf(pad.sticks[1].x)>.2:fitting.rotate(-pad.sticks[1].x*dt*3.)
   fitting.refresh(self)
+ if state=="services":net.life.tick_home(self,dt)
  if state!="play":return
+ if !shift.modal():net.life.tick(dt)
+ if net.trail.zone>=0:
+  net.trail.tick(self,dt)
+  return
  if shift.case.pending and dungeon.index<0:
   shift.case.pending=false
   shift.pos=Vector2(1,0)
@@ -408,7 +413,7 @@ func _physics_process(dt):
   if i==4 and cd[i]>0 and cd[i]<=dt:ammo=gear.capacity()
   cd[i]=maxf(0.,cd[i]-dt)
  var me=actors[0]
- var moved=move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*speed*(1.+.02*gear.growth.stats[1]+.01*gear.bonus[2]))*dt,dt)
+ var moved=move(me,(dash*26 if cd[1]>times[1]-.19 else axis[0]*net.life.pace()*speed*(1.+.02*gear.growth.stats[1]+.01*gear.bonus[2]))*dt,dt)
  var p=me.p
  if dungeon.index<0:axis[1]=Vector2.ZERO
  follow(p,dt)
@@ -667,7 +672,7 @@ func _input(e):
    lang.english=!lang.english
    record.set_value("ui","english",lang.english)
    record.save("user://stats.cfg")
-   for i in frontier.signs.size():frontier.signs[i].text="▼  "+lang.localize(dungeon.NAMES[i])
+   for i in frontier.signs.size():frontier.signs[i].text="▼  "+net.trail.title(i,int(lang.english))
    hud.queue_redraw()
    return
   if state=="map":
@@ -734,6 +739,7 @@ func _input(e):
        net.leave(self)
        return
       if state=="menu":
+       if net.trail.zone>=0:net.trail.leave(self)
        shift.go(self,shift.FREE)
        net.running=-1
        net.resume=0
@@ -779,6 +785,9 @@ func label(p,t,n=20,c=Color.WHITE):
  hud.draw_string(ThemeDB.fallback_font,p+Vector2(-300,n*.34),lang.localize(t),HORIZONTAL_ALIGNMENT_CENTER,600,n,c)
 func paint():
  var mid=size*.5
+ if state=="play" and net.trail.zone>=0:
+  net.trail.paint(self)
+  return
  if state=="services":
   net.paint(self)
   return

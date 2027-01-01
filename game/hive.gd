@@ -30,7 +30,7 @@ func setup(w,k):
  for s in [-1,1]:w.obstacle(GATE+Vector2(2.153*s,0),Vector2(.76,2.2),true)
  var label=Label3D.new()
  label.position=portal.position+Vector3.UP*3.94
- label.text="▼  "+w.lang.localize(w.dungeon.NAMES[ZONE])
+ label.text="▼  "+w.net.trail.title(ZONE,int(w.lang.english))
  label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  label.font_size=52
  label.pixel_size=.012

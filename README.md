@@ -15,7 +15,7 @@ Cada abate rende 10 CR e cada missão concluída rende 100 CR. Perto de uma fach
 O botão abaixo do menu principal e da pausa alterna entre música com efeitos, só efeitos e silêncio. A seleção fica salva no dispositivo. A trilha instrumental e a ambiência de chuva e trânsito tocam em loop. Os efeitos de combate usam dez canais reutilizáveis.
 
 ## Dungeons
-Na cidade, use o mural JOBS para aceitar serviços. Entre em um terminal NEXUS e escolha um contrato aceito. As antigas descidas também dão acesso ao lobby. As missões de limpeza, quarentena e caça à Matriarca pagam 120, 280 e 750 CR ao concluir as ondas 1, 2 e 5 dos respectivos destinos. Use RECEBER ao concluir e escolha voltar à cidade ou prosseguir nas ondas. A desistência mantém o contrato disponível para outra tentativa.
+Na cidade, use o mural JOBS para aceitar serviços. Entre em um terminal NEXUS e escolha um contrato aceito. As descidas físicas levam a arquivos de Lyra. As missões de limpeza, quarentena e caça à Matriarca pagam 120, 280 e 750 CR ao concluir as ondas 1, 2 e 5 dos respectivos destinos. Use RECEBER ao concluir e escolha voltar à cidade ou prosseguir nas ondas. A desistência mantém o contrato disponível para outra tentativa.
 
 A cada quinta onda, Titã e Espectro se alternam. Titã usa uma salva larga e Espectro antecipa o movimento do jogador. Ambos aceleram os ataques abaixo de metade da vida. Cada chefe rende 150 CR. Volte à cidade pela pausa ou entre ondas. Bônus de onda duram só na incursão. Créditos e equipamentos permanecem na mochila.
 
@@ -41,7 +41,7 @@ Nas lojas, abra Armas e avance para as páginas 2 e 3. A Brasa dispara sete frag
 A câmera usa perspectiva com 30° de campo de visão vertical e rotação de 45°. Os analógicos e o toque acompanham a orientação da tela. O minimapa mantém o norte fixo. O modo ECO reduz partículas e desativa vapor, tráfego aéreo, brilho, sombras dinâmicas e luzes locais.
 
 ## Campanha • Primeiro turno
-NOVO JOGO inicia a vida solo no apartamento 412. Aceite o primeiro serviço na Vektor e selecione a ordem 8841 em um terminal público. MODO LIVRE abre a cidade. O equipamento de combate é usado na NEXUS. No Distrito 07, procure 412 perto do terminal para comprar itens com instalação automática. O servidor é decorativo e não conecta à rede.
+NOVO JOGO inicia a vida solo no apartamento 412. Aceite o primeiro serviço na Vektor e selecione a ordem 8841 em um terminal público. MODO LIVRE abre a cidade. O equipamento de combate é usado na NEXUS. No Distrito 07, procure 412 perto do terminal para acessar o apartamento.
 
 Escolha um dos três espaços e use CARREGAR ou, na pausa, SALVAR. O primeiro espaço lê o save legado. No controle, LB alterna o espaço e A confirma a opção. Substituir uma partida já salva pede confirmação.
 
@@ -51,3 +51,10 @@ Para testar o percurso, execute `godot --headless --path game -s ../tests/shift.
 Após recuperar a gravação, volte ao apartamento e escolha na mesa qual pista investigar. O jogo salva a linha de investigação escolhida. Partidas antigas no diálogo final voltam à seleção de pistas.
 
 A fala sintética de Lyra foi preparada offline com eSpeak NG via `python3 tools/cache_voice.py`. Os dois WAV já estão incluídos.
+
+## Economia e moradia
+O relógio avança uma hora a cada dois minutos de exploração ou combate. Contratos consomem de duas a cinco horas. Não há cobrança por tempo offline. Aluguel (350 CR), energia (60 CR) e rede (85 CR) têm vencimentos semanais. Cada pagamento cobre uma semana. Atrasar o aluguel bloqueia novas compras de móveis. Energia ou rede vencidas suspendem a conexão doméstica. Os terminais públicos continuam funcionando.
+
+O apartamento oferece refeições por 20 CR (12 com geladeira) e descanso de oito horas. Fome ou energia zerada reduzem a velocidade. Em Comprar e mover, escolha uma das oito posições, gire e confirme. Só a primeira instalação de cada peça é cobrada. Monte o terminal com monitor, servidor e interface neural para aceitar contratos e acessar a NEXUS em casa. Ao sair do apartamento, use PAUSA → SALVAR para registrar as mudanças.
+
+As descidas oeste, leste e norte têm arquivos sobre Lyra. Aproxime-se de cada arquivo, leia o registro e retorne à escada. Reveja os registros em 412 → Lyra / Evidências.

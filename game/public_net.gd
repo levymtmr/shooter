@@ -6,13 +6,13 @@ const DEST=["FUNDIÇÃO","NÚCLEO","COLÔNIA 09"]
 const JOBS=[["Vektor  /  Limpeza","Vektor  /  Cleanup"],["Helix  /  Quarentena","Helix  /  Quarantine"],["Enxame  /  Matriarca","Swarm  /  Matriarch"]]
 const WAVES=[1,2,5]
 const PAY=[120,280,750]
-const COST=[65,140,260]
-const ITEMS=[["Painel de parede","Wall display"],["Geladeira","Refrigerator"],["Servidor pessoal","Personal server"]]
+var life=preload("res://household.gd").new()
+var trail=preload("res://underpass.gd").new()
+var remote=false
 var accepted=0
 var running=-1
 var resume=0
 var owned=0
-var props=[]
 var sites=[]
 var walker
 var phase=0.
@@ -21,7 +21,7 @@ var cursor=0
 var note=""
 func setup(w,k):
  walker=k.citizen(w,0)
- for p in [BOARD,PORT,FLAT]+w.dungeon.GATES:
+ for p in [BOARD,PORT,FLAT]:
   var node=k.metropolis.prop(w,"panel" if p==FLAT else "terminal",w.at(p),0.,44.)
   if p==FLAT:node.position.y=1.1
   sites.append(node)
@@ -33,23 +33,26 @@ func setup(w,k):
   label.position.y=1.94
   label.modulate=w.Y if p==BOARD else w.C
   node.add_child(label)
- var room=w.shift.home
- props=[k.metropolis.prop(room,"panel",Vector3(.1,1.58,-3.25)),k.metropolis.prop(room,"vendor",Vector3(3.62,0,-2.66)),k.metropolis.prop(room,"cabinet",Vector3(1.88,0,-2.79))]
+ life.setup(w,k)
+ trail.setup(w,k)
  restore({})
  sync(w)
 
-func snapshot():return {accepted=accepted,running=running,resume=resume,owned=owned}
+func snapshot():return {accepted=accepted,running=running,resume=resume,owned=owned,life=life.snapshot(),trail=trail.snapshot()}
 func restore(data):
  accepted=data.get("accepted",0)
  running=data.get("running",-1)
  resume=data.get("resume",0)
  owned=data.get("owned",0)
  mode=""
- for i in 3:props[i].visible=bool(owned & (1<<i))
+ remote=false
+ life.restore(data.get("life",{}),owned)
+ trail.restore(data.get("trail",{}))
 func sync(w):
  var physical=w.dungeon.index<0
  w.actors[0].n.visible=!physical
- walker.visible=physical and !w.shift.indoors()
+ walker.visible=physical and !w.shift.indoors() and trail.zone<0
+ if trail.zone>=0:trail.tick(w,0.)
  walker.transform=w.actors[0].n.transform
  walker.scale=Vector3(.74,1.,.69)
  for node in sites:node.visible=physical and !w.shift.indoors() and (!w.shift.active() or w.shift.step in [w.shift.STREET,w.shift.LINK])
@@ -66,18 +69,27 @@ func place(w):
  if w.shift.active() and w.shift.step not in [w.shift.STREET,w.shift.LINK]:return ""
  var p=w.actors[0].p
  if p.distance_to(BOARD)<1.65:return "board"
- if p.distance_to(PORT)<1.65 or w.dungeon.gate(p)>=0:return "port"
- if !w.shift.active() and p.distance_to(FLAT)<1.35:return "home"
+ if p.distance_to(PORT)<1.65:return "port"
+ if w.dungeon.gate(p)>=0:return "tunnel"
+ if p.distance_to(FLAT)<1.35:return "home"
  return ""
 func open(w,which):
+ if which=="tunnel":
+  trail.enter(w)
+  return
  mode=which
  note=""
  cursor=0
  if which=="home":
   w.shift.pos=Vector2(2.7,1.6)
   w.shift.go(w,w.shift.VISIT)
+  life.camera(w)
  w.screen("services")
 func close(w):
+ if remote:
+  remote=false
+  life.page(w,"rig")
+  return
  if mode=="home":
   w.shift.go(w,resume)
   w.follow(w.actors[0].p,1.)
@@ -86,7 +98,7 @@ func close(w):
 func list_ids(w):
  if mode!="port":return [0,1,2]
  var ids=[]
- if w.shift.step==w.shift.LINK:ids.append(3)
+ if w.shift.step==w.shift.LINK or (remote and resume==w.shift.LINK):ids.append(3)
  for i in 3:
   if accepted & (1<<i):ids.append(i)
  return ids
@@ -101,17 +113,11 @@ func activate(w,row):
  if mode=="board":
   accepted|=1<<i
   note=["Aceito. Escolha no terminal NEXUS.","Accepted. Select at a NEXUS terminal."][en]
- elif mode=="home":
-  if owned & (1<<i):return
-  if w.gear.credits<COST[i]:
-   note=["Créditos insuficientes","Insufficient credits"][en]
-   return
-  owned|=1<<i
-  props[i].show()
-  w.gear.credits-=COST[i]
-  w.gear.dirty=true
-  note=["Instalado no apartamento","Installed in the apartment"][en]
  else:
+  if remote:
+   w.shift.go(w,resume)
+   remote=false
+  life.advance([2,3,5,2][i])
   mode=""
   w.mixer.cue("dash")
   if i==3:
@@ -145,7 +151,13 @@ func handle(w,e):
  if e is InputEventJoypadButton and e.pressed:
   w.pad.active=true
   w.pad.device=e.device
+ if w.state=="play" and trail.zone>=0:
+  trail.handle(w,e)
+  return true
  if w.state=="services":
+  if mode in life.PAGES:
+   life.handle(w,e)
+   return true
   var total=list_ids(w).size()+1
   if e is InputEventScreenTouch and e.pressed:
    for i in total:
@@ -168,6 +180,9 @@ func handle(w,e):
   return true
  return false
 func paint(w):
+ if mode in life.PAGES:
+  life.paint(w)
+  return
  var en=int(w.lang.english)
  var ids=list_ids(w)
  var p=rect(w,0).get_center()
@@ -188,10 +203,7 @@ func paint(w):
   var i=ids[j]
   var name=""
   var desc=""
-  if mode=="home":
-   name=ITEMS[i][en]
-   desc=["Instalado","Installed"][en] if owned & (1<<i) else ["Comprar e instalar","Buy and install"][en]+"   •   %d CR"%COST[i]
-  elif i==3:
+  if i==3:
    name="VEKTOR  8841    •    160 CR"
    desc=["História  /  Fundição   •   Restaurar três terminais","Story  /  Foundry   •   Restore three terminals"][en]
   else:
@@ -207,9 +219,15 @@ func overlay(w):
   if !(accepted & (1<<running)):return
   w.label(Vector2(w.size.x*.5,94),JOBS[running][en]+"    %d / %d"%[w.wave,WAVES[running]],18,w.Y)
   return
+ if w.dungeon.index<0 and !w.shift.active():
+  var warning=life.day()>life.due.min() or life.energy<20 or life.food<20
+  var banner=Rect2(w.size.x*.5-198,73,396,36)
+  w.hud.draw_rect(banner,w.D)
+  w.label(banner.get_center(),life.status(en),16,w.Y if warning else w.C)
+  if life.day()>life.due.min():w.label(banner.get_center()+Vector2(0,34),["Contas vencidas  •  412","Bills overdue  •  412"][en],16,w.R)
  var where=place(w)
  if where=="" or w.state!="play":return
  var box=w.gear.shop(w)
  w.hud.draw_rect(box,w.D)
  w.glass.panel(w.hud,box)
- w.label(box.get_center(),{"port":["TERMINAL NEXUS","NEXUS TERMINAL"],"board":["CONTRATOS","CONTRACTS"],"home":["CASA  /  412","HOME  /  412"]}[where][en],18,w.Y)
+ w.label(box.get_center(),{"tunnel":["EXPLORAR TÚNEL","EXPLORE TUNNEL"],"port":["TERMINAL NEXUS","NEXUS TERMINAL"],"board":["CONTRATOS","CONTRACTS"],"home":["CASA  /  412","HOME  /  412"]}[where][en],18,w.Y)

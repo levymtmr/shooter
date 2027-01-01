@@ -99,7 +99,7 @@ func paint(w):
   for i in GATES.size():
    var center=w.map_center+GATES[i]*w.map_scale()
    w.hud.draw_rect(Rect2(center-Vector2(5,5),Vector2(10,10)),COLORS[i])
-   if w.state=="map":w.label(center+Vector2(0,-22),"NEXUS",18,COLORS[i])
+   if w.state=="map":w.label(center+Vector2(0,-22),w.net.trail.title(i,int(w.lang.english)),18,COLORS[i])
   return
  var center=w.map_center
  var scale=w.map_scale()

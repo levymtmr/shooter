@@ -108,7 +108,7 @@ func build(w,k):
   signboard.billboard=BaseMaterial3D.BILLBOARD_ENABLED
   signboard.position=Vector3(side*67.4,3.3,-1.1)
   signs.append(signboard)
-  signboard.text="▼  "+w.lang.localize(w.dungeon.NAMES[i])
+  signboard.text="▼  "+w.net.trail.title(i,int(w.lang.english))
   signboard.modulate=c
   signboard.font_size=54
   signboard.pixel_size=.012
