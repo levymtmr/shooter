@@ -1,7 +1,8 @@
 extends RefCounted
 # Step 21 was the end of 1.0.40. Its payment was already booked.
 enum {LOG=21,TRACE,EXIT,COWORKER,WITNESS,REGISTRY,EMPTY,SHOP,FILES,WRONG,PLAYBACK,RETURN_HOME,DESK,TALK,REACTION,AFTER,DONE}
-const TARGETS={LOG:Vector2(2,-1.55),EXIT:preload("res://addresses.gd").EXIT,COWORKER:Vector2(13.25,-5.23),REGISTRY:Vector2(9.4,-5.23),SHOP:Vector2(5.65,-5.23),RETURN_HOME:Vector2(3.32,-5.24),DESK:Vector2(1,-1)}
+const Addr=preload("res://addresses.gd")
+const TARGETS={LOG:Vector2(2,-1.55),EXIT:Addr.EXIT,COWORKER:Vector2(13.25,-5.23),REGISTRY:Vector2(9.4,-5.23),SHOP:Vector2(5.65,-5.23),RETURN_HOME:Addr.FLAT,DESK:Vector2(1,-1)}
 const MARKERS={COWORKER:"IVO",REGISTRY:"ID  /  07",SHOP:"FIX  •  24",RETURN_HOME:"07  /  412"}
 const TASKS={
  LOG:["02   /   Consulte o histórico da cadeira","02   /   Check the chair log"],

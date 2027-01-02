@@ -8,7 +8,7 @@ func tap(i=0):
  e.pressed=true
  w._input(e)
 func walk(point):
- for i in 250:
+ for i in 800:
   var p=s.pos if s.indoors() else w.actors[0].p
   if p.distance_to(point)<.15 or s.near(w):break
   w.axis[0]=(point-p).normalized()
@@ -69,7 +69,18 @@ func run():
  tap()
  exit_door()
  assert(s.step==s.STREET)
+ assert(w.actors[0].p==w.net.FLAT)
+ assert(w.net.FLAT.distance_to(w.net.PORT)>45.)
+ for door in [w.net.FLAT,w.net.PORT]:
+  for shop in w.blocks:assert(door.distance_to(shop[1])>12.)
+  for stairs in w.skyline.SPANS:assert(door.distance_to(stairs)>16.)
+  assert(!w.streets.get_point_path(Vector2i.ZERO,Vector2i(door)).is_empty())
+ for i in 2:
+  assert(s.Addr.relocate(s.Addr.OLD[i])==[w.net.FLAT,w.net.PORT][i])
+  assert(s.Addr.relocate([w.net.FLAT,w.net.PORT][i]-Vector2(0,3))==[w.net.FLAT,w.net.PORT][i])
+ await snap("north_home")
  walk(s.STOP)
+ assert(w.actors[0].p.distance_to(s.STOP)<.18)
  await snap("street")
  enter_door(s.STOP)
  await snap("office")
@@ -119,6 +130,8 @@ func run():
  tap()
  tap()
  exit_door()
+ walk(Vector2(4,s.Addr.NORTH))
+ walk(Vector2(4,-5.25))
  for key in [c.COWORKER,c.REGISTRY,c.SHOP]:
   assert(s.step==key)
   walk(s.target())
@@ -137,7 +150,9 @@ func run():
  tap(0)
  assert(s.step==c.PLAYBACK)
  tap(1)
- assert(s.step==c.RETURN_HOME)
+ assert(s.step==c.RETURN_HOME and s.target()==w.net.FLAT)
+ walk(Vector2(4,-5.25))
+ walk(Vector2(4,s.Addr.NORTH))
  enter_door(w.net.FLAT)
  walk(s.target())
  tap()

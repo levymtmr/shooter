@@ -1,6 +1,19 @@
 extends RefCounted
-const FLAT=Vector2(3.32,-5.24)
-const VEKTOR=Vector2(16.,-5.24)
+# Anchors are the walkable landings, not the building centres.
+const NORTH=-32.5
+const FLAT=Vector2(-27.,NORTH)
+const VEKTOR=Vector2(27.,NORTH)
+const FRONT=.95
+const LOT=Vector2(8.,6.)
+const OLD=[Vector2(3.32,-5.24),Vector2(16.,-5.24)]
+
+static func relocate(p):
+ for i in 2:
+  var landing=FLAT if i==0 else VEKTOR
+  if p.distance_to(OLD[i])<.65:return landing
+  var delta=p-landing
+  if absf(delta.x)<LOT.x*.5+.54 and delta.y<-.41 and delta.y>-(FRONT+LOT.y+.54):return landing
+ return p
 const EXIT=Vector2(3.55,2)
 const ENTRY=Vector2(2.12,1.65)
 const SEATS=[Vector2(1,-1.45),Vector2(-1.76,-1.45)]
@@ -28,9 +41,16 @@ func build(w,k):
   var key="vektor" if work else "habitat"
   var frame=Node3D.new()
   w.add_child(frame)
-  frame.position=w.xyz(Vector2(address.x,-6.19))
+  frame.position=w.xyz(address-Vector2(0,FRONT))
   gates.append(frame)
-  # Compact street frontage in the gap beside the existing shop block.
+  # Recess the tower behind the sliding entry and keep the landing unobstructed.
+  var tower=k.metropolis.prop(frame,"spire1" if work else "spire0",Vector3(0,0,-3.31),0.,53.)
+  tower.scale=Vector3(8.,12. if work else 9.,5.38)/tower.mesh.get_aabb().size
+  for side in [-1,1]:
+   k.part(2.74*side,.08,-.26,2.49,.16,1.08,k.STEEL,3)
+   k.part(2.74*side,.17,.22,2.12,.032,.052,color)
+   k.part(3.78*side,1.55,-.39,.17,3.,.21,k.BLACK,3)
+   k.part(3.78*side,1.65,-.27,.06,2.4,.05,color)
   var height=5.65 if work else 4.45
   k.part(0,height*.5,-1.78,3.04,height,3.46,k.BLACK,3)
   for side in [-1,1]:
@@ -60,7 +80,7 @@ func build(w,k):
    var leaf=k.finish(frame,key+"_leaf")
    leaf.position.x=side*.47
    leaves.append(leaf)
-  w.obstacle(Vector2(address.x,-7.97),Vector2(3.04,3.48),true)
+  w.obstacle(address-Vector2(0,FRONT+LOT.y*.5),LOT,true)
 
 func arrive(work):
  # Show the open reverse side, then slide shut behind the player.
@@ -83,7 +103,7 @@ func update(p,dt):
   var near=absf(delta.x)<1.06 and delta.y>-.58 and delta.y<1.53
   if returning==i and (!near or delta.y<-.08):returning=-1
   var gate=gates[i]
-  gate.scale.y=lerpf(gate.scale.y,.11 if delta.y< -1.25 and absf(delta.x-delta.y-2.)<4.4 else 1.,minf(dt*15.,1.))
+  gate.scale.y=lerpf(gate.scale.y,.11 if delta.y< -1.25 and absf(delta.x-delta.y-3.9)<7.4 else 1.,minf(dt*15.,1.))
   var next=move_toward(outside[i],1. if near and returning!=i else 0.,minf(dt,.05)*3.8)
   if outside[i]!=next:
    outside[i]=next

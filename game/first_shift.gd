@@ -17,7 +17,7 @@ const GOALS={
  COFFEE:["Prepare seu café","Make coffee"],
  CHANGE:["Troque de roupa no armário","Get dressed at the locker"],
  LEAVE:["Saia pela porta","Leave through the door"],
- STREET:["Vá à Vektor pela calçada","Walk to Vektor along the sidewalk"],
+ STREET:["Rua Norte  •  Siga para leste até a Vektor","North St  •  Walk east to Vektor"],
  LINK:["Escolha a missão no terminal NEXUS","Select a job at a NEXUS terminal"],
  PURGE:["Elimine os processos corrompidos","Clear the corrupted processes"],
  FIX_A:["Restaure o terminal  1 / 3","Restore terminal  1 / 3"],

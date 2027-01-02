@@ -123,17 +123,23 @@ void fragment(){
  float plaza=step(abs(a.x-27.),6.)*step(abs(a.y-25.),5.6);
  walk=max(plaza,1.-smoothstep(1.48,1.55,dist));
  walk=max(walk,step(0.,curb)*(1.-smoothstep(2.24,2.34,curb))*step(a.x,97.));
+ float north=step(abs(p.y+32.1),1.56)*step(a.x,46.);
+ walk=max(walk,north);
  float joint=max(tile.x,tile.y);
  float slab=1.-smoothstep(.92,.998,joint);
  vec3 concrete=vec3(.235,.29,.32)*(.66+.46*grit)*(.35+.65*slab);
  float trim=1.-smoothstep(.055,.089,abs(curb-.14));
  trim*=step(a.x,97.)*step(.12,fract(a.x*.48));
  concrete=mix(concrete,vec3(.68,.39,.085),trim*(.68+.3*erosion));
+ float guide=north*step(abs(p.y+30.76),.065)*step(.14,fract(a.x*.39));
+ concrete=mix(concrete,vec3(.61,.42,.12),guide);
  base=mix(base,concrete,walk*.88);
  wet*=1.-.61*walk;
  seam*=1.-.8*walk;
  float pole=abs(mod(a.x-4.+8.,16.)-8.);
  vec2 glow=vec2(pole,(a.y-7.91)*1.35);
+ vec2 entry=vec2(a.x-27.,p.y+33.45);
+ lights+=mix(vec3(1.,.41,.08),vec3(.08,.7,1.),step(0.,p.x))*.86/(1.+dot(entry,entry)*.56);
  lights+=step(48.,a.x)*vec3(.10,.37,.49)/(1.+dot(glow,glow));
  ao=.15+.85*smoothstep(0.,.85,min(length(max(abs(delta)-vec2(.54,.34),vec2(0.))),dist+plaza));
  }

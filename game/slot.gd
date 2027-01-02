@@ -31,7 +31,7 @@ func path(w):
 
 func save_run(w):
  var d=w.dungeon
- var data={schema=1,date=Time.get_datetime_string_from_system(false,true),shift=w.shift.snapshot(w),worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
+ var data={schema=1,north_lots=true,date=Time.get_datetime_string_from_system(false,true),shift=w.shift.snapshot(w),worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
   room=capture(d,ROOM),loot=capture(w.loot,LOOT),drop_mask=w.loot.drop_mask,stage=w.city.stage,progress=w.city.progress,
   arena=w.levels.current,duel=capture(w.encounter,w.encounter.STATE),survey=w.wings.snapshot(),expedition=w.dungeon.expedition,bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
  for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
@@ -139,6 +139,12 @@ func load_run(w):
     me.p=Vector2(cell)
     me.n.position=w.at(me.p)
    break
+ if !data.get("north_lots",false):
+  d.arrival=w.net.Addr.relocate(d.arrival)
+  if data.zone<0:
+   var player=w.actors[0]
+   player.p=w.net.Addr.relocate(player.p)
+   player.n.position=w.at(player.p)
  w.focus=w.actors[0].p
  w.follow(w.focus,1.)
  w.screen("play")
