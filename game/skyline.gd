@@ -53,8 +53,11 @@ func setup(w,k):
 		ship.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		flights.append(ship)
 	# Beyond the perimeter, stagger service towers and lit window strips.
-	for i in 28:
-		var key="spire"+str(i%3)
+	var horizon=w.get_node("Distrito07/Horizonte")
+	for lot in horizon.get_children():
+		if !lot.has_meta("module"):continue
+		var key=lot.get_meta("module")
+		var i=int(key[-1])
 		if !k.models.has(key):
 			k.part(0,7,0,9,28,8,k.BLACK)
 			for side in [-1,1]:
@@ -65,13 +68,13 @@ func setup(w,k):
 					k.part(l*1.48-3,j*1.5,4,1.18,.46,.12,k.GOLD if (j*7+l)%6==0 else k.STEEL)
 					k.part(4.5,j*1.5,l*1.48-3,.12,.46,1.18,k.ICE if (j+l)%4==0 else k.STEEL)
 		var spire=k.finish(root,key)
-		# Continue the skyline behind the freight yards and the two turning loops.
-		if i<20:spire.position=Vector3(-104+i*11,-(i*7%8),-49.-(i%3)*2.)
-		else:spire.position=Vector3(-117 if i<24 else 117,-(i*7%8),-33+(i%4)*19)
+		spire.name=lot.name
+		spire.transform=horizon.get_parent().transform*horizon.transform*lot.transform
 		spire.visibility_range_end=48.
 		spire.visibility_range_end_margin=3.
 		spire.lod_bias=.23
 		spire.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	horizon.free()
 
 func allows(p,q):
 	if active>=0:

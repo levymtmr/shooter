@@ -12,8 +12,7 @@ func options():return Case.BUTTONS.get(step,QUESTIONS if step==ASK else [])
 func count_buttons():return maxi(1,options().size())
 func on_street():return step in [STREET,LINK] or Case.MARKERS.has(step)
 const BASE=Vector3(0,135,0)
-const STOP=Addr.VEKTOR
-const POINTS={COFFEE:Vector2(1,-1),CHANGE:Vector2(-3,2),LEAVE:Addr.EXIT,STREET:STOP,LINK:Addr.SEATS[0],FIX_A:Vector2(-5,-3.37),FIX_B:Vector2(5,-3.37),FIX_C:Vector2(5,3.37),CORE:Vector2(0,-6),SCAN:Vector2(-2,-7)}
+const POINTS={COFFEE:Vector2(1,-1),CHANGE:Vector2(-3,2),LEAVE:Addr.EXIT,LINK:Addr.SEATS[0],FIX_A:Vector2(-5,-3.37),FIX_B:Vector2(5,-3.37),FIX_C:Vector2(5,3.37),CORE:Vector2(0,-6),SCAN:Vector2(-2,-7)}
 const GOALS={
 	COFFEE:["Prepare seu café","Make coffee"],
 	CHANGE:["Troque de roupa no armário","Get dressed at the locker"],
@@ -167,9 +166,9 @@ func restore(w,data):
 	if data.size()<6:
 		if step in [Case.REACTION,Case.AFTER]:step=Case.TALK
 		if step==LINK:
-			w.actors[0].p=STOP
+			w.actors[0].p=w.net.PORT
 			w.slide(w.actors[0],Vector2.ZERO)
-			w.follow(STOP,1.)
+			w.follow(w.net.PORT,1.)
 	if step==Case.LOG and data.size()==4:
 		# Legacy completion could be saved mid-expedition. Resume after returning.
 		if w.dungeon.index>=0:

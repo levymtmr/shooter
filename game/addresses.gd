@@ -7,10 +7,10 @@ const FRONT=.95
 const LOT=Vector2(8.,6.)
 const OLD=[Vector2(3.32,-5.24),Vector2(16.,-5.24)]
 
-static func relocate(p):
+func relocate(p,previous):
 	for i in 2:
-		var landing=FLAT if i==0 else VEKTOR
-		if p.distance_to(OLD[i])<.65:return landing
+		var landing=landings[i]
+		if p.distance_to(previous[i])<.65 and previous[i]!=landing:return landing
 		var delta=p-landing
 		if absf(delta.x)<LOT.x*.5+.54 and delta.y<-.41 and delta.y>-(FRONT+LOT.y+.54):return landing
 	return p
@@ -42,7 +42,8 @@ func build(w,k):
 		var frame=street.get_node(title)
 		gates.append(frame)
 		k.metropolis.bind_scene(frame,k.material)
-		var p=Vector2(frame.position.x,frame.position.z)
+		var at=street.get_parent().transform*street.transform*frame.position
+		var p=Vector2(at.x,at.z)
 		landings.append(p+Vector2(0,FRONT))
 		for side in 2:leaves.append(frame.get_node("Fachada"+title+"Porta"+str(side)))
 		w.obstacle(p-Vector2(0,LOT.y*.5),LOT,true)

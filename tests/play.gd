@@ -8,7 +8,7 @@ func run():
  root.add_child(a)
  await process_frame
  var lib=a.lighting.library
- assert(lib.assets.loaded_count==67)
+ assert(lib.assets.loaded_count==68)
  var modules39=a.sector.metropolis.meshes
  assert(modules39.size()==31)
  for model39 in modules39.values():

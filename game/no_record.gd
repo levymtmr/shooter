@@ -37,7 +37,7 @@ func setup(w,k,office,home):
 	w.mixer.add_child(voice)
 	for id in MARKERS:
 		var n=k.citizen(w,2 if id==COWORKER else 0) if id in [COWORKER,SHOP] else k.metropolis.prop(w,"terminal",Vector3.ZERO)
-		n.position=w.xyz(TARGETS[id])
+		n.position=w.xyz(w.shift.destinations.get(id,TARGETS[id]))
 		n.rotation.y=PI if id in [COWORKER,SHOP] else 0.
 		actors[id]=n
 	k.metropolis.prop(office,"panel",Vector3(3.66,1.1,2),-PI*.5)

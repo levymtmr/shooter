@@ -14,7 +14,24 @@ Abra `game/project.godot`. A cena principal [main.tscn](game/main.tscn) contém 
 | [tuneis](game/scenes/tuneis) | DepositoOeste, ClinicaLeste e ReleNorte |
 | [dungeons](game/scenes/dungeons) | Fundicao, Nucleo, ForjaDoTita, CamaraEspectral, Cisterna e Colonia09 |
 
-- **Cidade**. Mova as lojas e as praças pelo nó de cada lote em `Quadras`. Mova os prédios do 412 e da Vektor pelos nós em `RuaNorte`. O jogo lê suas posições no plano XZ para calcular as entradas, colisões e marcadores. Mantenha a orientação das fachadas e deixe a calçada livre. A base das ruas e as faixas são uma malha compartilhada.
+### Mover edifícios no Distrito 07
+
+1. Abra `res://scenes/cidade/Distrito07.tscn` diretamente. Selecione o nó inteiro na árvore e use **F** no painel 3D para enquadrar.
+2. Use **W** e arraste no plano XZ ou edite **Transform > Position** pelo Inspetor. Mantenha Y em zero, escala unitária e rotação original nos lotes jogáveis. Preserve nomes, metadados e filhos.
+3. Confira os avisos no nó Distrito07 para sobreposições entre lotes e limites. Deixe livre a frente das portas (+Z), as rotas de trânsito, escadas e acessos a túneis. Esses trajetos não se deslocam com as lojas.
+4. Salve com **Ctrl+S** e inicie uma nova execução com **F5**. Para atualizar o celular, é preciso publicar outro APK.
+
+| Nó | Efeito no jogo |
+|---|---|
+| `Quadras/IonTech…`, `RiftMed…`, `KaiRamen…` | Move loja, base, interior, atendimento, marcadores e colisões |
+| `Quadras/Praca…` | Move abrigo e máquina |
+| `RuaNorte/HAB412`, `RuaNorte/Vektor` | Move prédio, portas, chegada e objetivos da campanha |
+| `Horizonte/Torre01…28` | Move o cenário distante, sem colisão. Preserve a altura desejada |
+
+Os prédios do horizonte são decorativos. As ruas e faixas continuam em uma malha compartilhada. O teste `godot --path game -s ../tests/city_edit.gd` move lotes em memória, sem salvar a cena.
+
+### Outros ambientes
+
 - **Interiores**. A posição da mesa, da cama e do armário define as áreas de uso e colisão. O notebook e a luminária acompanham a mesa. Em Vektor, os nós LinkSeat e LinkSeat2 posicionam a conexão. Nos túneis, Entrada e Terminal indicam o início e a pista. Preserve os nomes dos nós usados pelos scripts.
 - **Prévia**. Os nós dentro de `Referencia` oferecem câmera, iluminação e elementos de contexto para edição. Em jogo, os sistemas de iluminação, animação, trânsito e geração procedural assumem essas funções. Os corredores aleatórios, os inimigos, as variantes de máquinas por bioma e os móveis comprados aparecem durante a partida. A geometria fixa das paredes e coberturas é agrupada em malhas. Alterar essa geometria exige revisar as colisões em código.
 

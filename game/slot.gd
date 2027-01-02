@@ -31,7 +31,7 @@ func path(w):
 
 func save_run(w):
 	var d=w.dungeon
-	var data={schema=1,north_lots=true,date=Time.get_datetime_string_from_system(false,true),shift=w.shift.snapshot(w),worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
+	var data={schema=1,north_lots=true,landings=w.net.address.landings,date=Time.get_datetime_string_from_system(false,true),shift=w.shift.snapshot(w),worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
 		room=capture(d,ROOM),loot=capture(w.loot,LOOT),drop_mask=w.loot.drop_mask,stage=w.city.stage,progress=w.city.progress,
 		arena=w.levels.current,duel=capture(w.encounter,w.encounter.STATE),survey=w.wings.snapshot(),expedition=w.dungeon.expedition,bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
 	for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
@@ -122,33 +122,31 @@ func load_run(w):
 		if w.encounter.warning>0. or w.encounter.active>0.:w.encounter.draw(w)
 	if w.encounter.kind>=0 and w.actors[15].hp>0:
 		w.encounter.rig.restore(w,w.actors[15])
-	# Old city seeds can place a save inside a relocated industrial module.
-	if data.zone<0 and !data.has("drop_mask"):
-		var me=w.actors[0]
-		for wall in w.walls:
-			if !wall[3].has_point(me.p):continue
-			var cell=null
-			for offset in range(1,8):
-				for dir in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP]:
-					var candidate=Vector2i((me.p+dir*offset).round())
-					if w.streets.is_in_boundsv(candidate) and !w.streets.is_point_solid(candidate):
-						cell=candidate
-						break
-				if cell!=null:break
-			if cell!=null:
-				me.p=Vector2(cell)
-				me.n.position=w.at(me.p)
-			break
-	if !data.get("north_lots",false):
-		d.arrival=w.net.Addr.relocate(d.arrival)
-		if data.zone<0:
-			var player=w.actors[0]
-			player.p=w.net.Addr.relocate(player.p)
-			player.n.position=w.at(player.p)
+	var previous=data.get("landings",[w.net.Addr.FLAT,w.net.Addr.VEKTOR] if data.get("north_lots",false) else w.net.Addr.OLD)
+	d.arrival=city_spawn(w,d.arrival,previous)
+	if data.zone<0:
+		var player=w.actors[0]
+		player.p=city_spawn(w,player.p,previous)
+		player.n.position=w.at(player.p)
 	w.focus=w.actors[0].p
 	w.follow(w.focus,1.)
 	w.screen("play")
 	w.shift.restore(w,data.get("shift",[0,Vector2.ZERO,0,false]))
+
+# A new lot can cover the saved street position or the return from NEXUS.
+func city_spawn(w,point,previous):
+	var p=w.net.address.relocate(point,previous)
+	for wall in w.dungeon.city_walls:
+		if !wall[3].has_point(p):continue
+		var origin=Vector2i(p.round())
+		for radius in range(1,13):
+			for offset in range(-radius,radius+1):
+				for delta in [Vector2i(offset,radius),Vector2i(offset,-radius),Vector2i(radius,offset),Vector2i(-radius,offset)]:
+					var cell=origin+delta
+					var grid=w.dungeon.city_grid
+					if grid.is_in_boundsv(cell) and !grid.is_point_solid(cell):return Vector2(cell)
+		return w.net.FLAT
+	return p
 
 func new_game(w):
 	var old_path=w.gear.path

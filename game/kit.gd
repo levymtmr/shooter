@@ -344,28 +344,43 @@ func plaza(w,x,z):
 		metropolis.prop(w,"vendor",Vector3(x+3.46,0,z+.3))
 		w.obstacle(Vector2(x+3.46,z+.3),Vector2(1.14,1.01),true)
 
+func foundation():
+	if !models.has("foundation"):
+		part(0,.08,0,11.12,.16,10.12,STEEL)
+		part(0,.17,0,10.7,.04,9.7,BLACK)
+		for side in [-1,1]:
+			part(0,.23,side*4.93,10.8,.09,.1,PINK)
+	return bake("foundation")
+
 func district(parent):
 	var city=parent.get_node("Distrito07")
 	# Runtime replaces only the preview of animated bridges, seeded sectors and floor.
 	if city.has_node("Referencia"):city.get_node("Referencia").free()
-	for lot in city.get_node("Quadras").get_children():
+	var lots=city.get_node("Quadras")
+	var bases=[]
+	for lot in lots.get_children():
 		if !lot.has_meta("style"):continue
 		var style=lot.get_meta("style")
-		var at=lot.position
+		var at=city.transform*lots.transform*lot.position
 		if style<0:plaza(parent,at.x,at.z)
-		else:tower(parent,at.x,at.z,style,lot)
+		else:
+			tower(parent,at.x,at.z,style,lot)
+			bases.append(Transform3D(Basis.IDENTITY,Vector3(at.x,0,at.z)))
 		lot.free()
+	# Rebuild a single batch from the edited shop positions at startup.
+	var floors=MultiMesh.new()
+	floors.transform_format=MultiMesh.TRANSFORM_3D
+	floors.mesh=foundation()
+	floors.instance_count=bases.size()
+	for i in bases.size():floors.set_instance_transform(i,bases[i])
+	var pads=MultiMeshInstance3D.new()
+	pads.name="BasesLojas"
+	pads.multimesh=floors
+	parent.add_child(pads)
 	for s in [-1,1]:
 		for t in [-1,1]:
 			for i in 3:parent.obstacle(Vector2(s*(6+16*i),t*4),Vector2(1.06,.68),false)
 	if !models.has("world"):
-		for x in [-97,-43,-27,-11,11,27,43,97]:
-			for z in ([-30,-15,15,30] if abs(x)>90 else [-25,-11,11,25]):
-				if abs(x)==27 and abs(z)==25:continue
-				part(x,.08,z,11.12,.16,10.12,STEEL)
-				part(x,.17,z,10.7,.04,9.7,BLACK)
-				for s in [-1,1]:
-					part(x,.23,z+s*4.93,10.8,.09,.1,PINK)
 		for s in [-1,1]:
 			for t in [-1,1]:
 				for i in 3:
