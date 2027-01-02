@@ -135,6 +135,11 @@ func build(w,k):
        k.part(0,2.75,z,.41,.15,.41,c,1)
      for s in [-1,1]:k.part(s*1.84,.64,0,.1,.12,9.55,c)
     var n=k.finish(w,key)
+    if !k.metropolis.meshes.is_empty():
+     var fixture="coil" if i==0 else "incubator"
+     for end in [-1,1]:
+      k.metropolis.prop(n,fixture,Vector3(0,.68,end*4.36),PI if end<0 else 0.).scale=Vector3.ONE*.71
+      k.metropolis.prop(n,"panel",Vector3(end*1.77,1.36,0),end*PI*.5).scale=Vector3.ONE*.76
     w.obstacle(Vector2.ZERO,Vector2(4,10),true)
     clusters.append([n,w.walls.back(),side,t,j])
  for p in POINTS:
@@ -153,7 +158,7 @@ func generate(w):
  var rng=RandomNumberGenerator.new()
  rng.seed=w.gear.world_seed
  for entry in clusters:
-  var p=Vector2(entry[2]*(55+entry[4]*8+rng.randf_range(-.8,.8)),entry[3]*rng.randf_range(11.,25.))
+  var p=Vector2(entry[2]*(55+entry[4]*8+rng.randf_range(-.8,.8)),entry[3]*rng.randf_range(14.8,25.))
   entry[0].position=w.xyz(p)
   var wall=entry[1]
   wall[0].position=p-Vector2(2,5)

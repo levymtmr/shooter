@@ -421,7 +421,7 @@ func _physics_process(dt):
  follow(p,dt)
  gear.tick(self,dt)
  if dungeon.index<0:
-  if net.trail.try_enter(self,moved):return
+  if net.try_enter(self) or net.trail.try_enter(self,moved):return
   net.walk(self,dt,moved)
   if net.place(self)!="":gear.nearby=""
  gear.growth.alert=maxf(0.,gear.growth.alert-dt)

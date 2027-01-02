@@ -8,7 +8,7 @@ func run():
  root.add_child(a)
  await process_frame
  var lib=a.lighting.library
- assert(lib.assets.loaded_count==66)
+ assert(lib.assets.loaded_count==67)
  var modules39=a.sector.metropolis.meshes
  assert(modules39.size()==31)
  for model39 in modules39.values():
@@ -149,7 +149,7 @@ func run():
  for i in range(1,16):assert(!a.actors[i].n.visible and a.actors[i].hp==0)
  a.actors[0].p=a.net.PORT
  touch.position=a.gear.shop(a).get_center()
- a._input(touch)
+ walk_in(a)
  assert(a.shift.step==a.shift.WORK and a.shift.office.visible)
  a.shift.pos=Vector2(1,0)
  a._input(touch)
@@ -441,7 +441,7 @@ func run():
  for room in 2:
   a.actors[0].p=a.net.PORT
   touch.position=g.shop(a).get_center()
-  a._input(touch)
+  walk_in(a)
   assert(a.shift.office.visible)
   a.net.exit_room(a)
   a.dungeon.switch(a,room)
@@ -484,7 +484,7 @@ func run():
  g=fresh
  g.apply(a)
  a.actors[0].p=a.net.PORT
- press(a,JOY_BUTTON_A)
+ walk_in(a)
  assert(a.shift.office.visible)
  a.shift.pos=Vector2(-1.7,0)
  press(a,JOY_BUTTON_A)
@@ -509,6 +509,16 @@ func run():
  assert(a.state=="pause" and !a.pad.active)
  press(a,JOY_BUTTON_START)
  var loot=a.loot
+ var regular={elite=false,role="sniper",p=Vector2.ZERO}
+ var elite={elite=true,role="smelter",p=Vector2.ZERO}
+ loot.enemy_drop(a,regular,.04)
+ loot.enemy_drop(a,elite,.18)
+ assert(loot.drop_mask==0)
+ for roll47 in 15:
+  loot.enemy_drop(a,regular,.01)
+  loot.enemy_drop(a,elite,.1)
+ assert(loot.drop_mask==3 and loot.drops[0].id==9 and loot.drops[1].id==12 and loot.drops[2].id==-1)
+ loot.reset(a)
  loot.tick(a,loot.pos,.1)
  assert(!loot.opened)
  for i in range(1,4):a.hit(a.actors[i],1000)
@@ -997,6 +1007,13 @@ func run():
  await create_timer(.2).timeout
  print("OK")
  quit()
+
+func walk_in(a):
+ a.axis[0]=Vector2.UP
+ for frame in 40:
+  a._physics_process(1./60.)
+  if a.shift.indoors():break
+ a.axis.fill(Vector2.ZERO)
 
 func press(a,button):
  var e=InputEventJoypadButton.new()

@@ -12,7 +12,7 @@ func count_buttons():return maxi(1,options().size())
 func on_street():return step in [STREET,LINK] or Case.MARKERS.has(step)
 const BASE=Vector3(0,135,0)
 const STOP=Addr.VEKTOR
-const POINTS={COFFEE:Vector2(1,-1),CHANGE:Vector2(-3,2),LEAVE:Vector2(3,2),STREET:STOP,LINK:Addr.SEATS[0],FIX_A:Vector2(-5,-3.37),FIX_B:Vector2(5,-3.37),FIX_C:Vector2(5,3.37),CORE:Vector2(0,-6),SCAN:Vector2(-2,-7)}
+const POINTS={COFFEE:Vector2(1,-1),CHANGE:Vector2(-3,2),LEAVE:Addr.EXIT,STREET:STOP,LINK:Addr.SEATS[0],FIX_A:Vector2(-5,-3.37),FIX_B:Vector2(5,-3.37),FIX_C:Vector2(5,3.37),CORE:Vector2(0,-6),SCAN:Vector2(-2,-7)}
 const GOALS={
  COFFEE:["Prepare seu café","Make coffee"],
  CHANGE:["Troque de roupa no armário","Get dressed at the locker"],
@@ -29,7 +29,7 @@ const GOALS={
 const SCRIPT={
  WAKE:["06:42   /   412","Primeira manhã no meu canto do Distrito 07.","O colchão chegou ontem. O resto pode esperar.","First morning in my own place in District 07.","The mattress came yesterday. The rest can wait.","Levantar","Get up"],
  RENT:["07:05   /   VEKTOR","Meu primeiro turno na Vektor começa às oito.","Vou escolher o serviço na estação de conexão.","My first shift at Vektor starts at eight.","I can pick a job at the neural station.","Ver contas","Check bills"],
- VEKTOR:["VEKTOR    /    NEXUS","Bem-vindo ao seu primeiro turno.","Use uma estação e selecione a ordem 8841.","Welcome to your first shift.","Use either station and select work order 8841.","Entrar","Enter"],
+ VEKTOR:["VEKTOR    /    NEXUS","Bem-vindo ao seu primeiro turno.","Use uma estação e selecione a ordem 8841.","Welcome to your first shift.","Use either station and select work order 8841.","Continuar","Continue"],
  ASK:["NEXUS   /   ID  NULL   •   ORIGEM  NULL","Você consegue me ver?","Faz tanto tempo que ninguém responde.","Can you see me?","It's been so long since anyone answered."],
  HIDE:["LYRA   /   01","Tem alguém atrás de você.","Por favor… não deixa eles me encontrarem.","There's someone behind you.","Please… don't let them find me.","Olhar para trás","Look behind you"],
  SHOCK:["NEXUS   /   8841","PROTOCOLO DE CONTENÇÃO","Sinal neural instável. Desconexão forçada.","CONTAINMENT PROTOCOL","Unstable neural signal. Forced disconnect.","Despertar","Wake up"],
@@ -211,7 +211,11 @@ func interior(w,dt):
    if w.net.life.blocks(q,w.net.owned):continue
   elif q.y< -.58 or (q.x< -2.48 and q.y> -.52):continue
   pos=q
- w.net.address.animate_inside(pos,dt)
+ var can_exit=step in [LEAVE,VISIT,WORK,LINK,Case.EXIT]
+ w.net.address.animate_inside(pos,dt,can_exit)
+ if can_exit and dt>0. and w.net.address.exiting(pos,v):
+  w.net.exit_room(w)
+  return
  var face=Vector2(1,-1.85)-pos
 
  body.rotation.x=0.
@@ -277,7 +281,7 @@ func tick(w,dt):
  return indoors() or modal()
 
 func near(w):
- if step in [VISIT,WORK]:return false
+ if step in [VISIT,WORK,LEAVE,STREET,Case.EXIT,Case.RETURN_HOME]:return false
  if target()==null:return false
  var p=pos if indoors() else w.actors[0].p
  return p.distance_to(target())<1.85
@@ -294,12 +298,6 @@ func use(w,index=0):
     w.mixer.cue("cash")
     return
   COFFEE:w.net.life.food=100
-  LEAVE:
-   w.dungeon.arrival=Addr.FLAT
-   w.spawn()
-  STREET:
-   w.net.street=STREET
-   pos=Addr.ENTRY
   VEKTOR:
    pos=Addr.ENTRY
   LINK:

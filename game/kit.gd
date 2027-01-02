@@ -286,7 +286,7 @@ func tower(parent,x,z,style):
  var node=finish(parent,key)
  node.position=Vector3(x,0,z)
  var signboard=Label3D.new()
- signboard.text=["KAI  RAMEN","RIFT  MED +","ION  TECH"][style]
+ signboard.text=[parent.gear.FOOD,parent.gear.HEALTH,parent.gear.TECH][style]
  signboard.font_size=60
  signboard.pixel_size=.01
  signboard.modulate=neon
@@ -322,16 +322,45 @@ func tower(parent,x,z,style):
   parent.obstacle(pos+Vector2(side*4.75,0),Vector2(1.5,7),true)
   parent.obstacle(pos+Vector2(side*3.48,4.75),Vector2(4.04,.5),true)
   parent.obstacle(pos+Vector2(side*5.32,4),Vector2(.36,1.5),true)
+func plaza(w,x,z):
+ # Sheltered transit islands leave both axes clear for walking.
+ if !models.has("platform"):
+  for side in [-1,1]:
+   part(side*1.84,1.52,0,.19,3.04,.26,STEEL,BEVEL)
+   part(side*1.84,1.77,.14,.06,2.12,.04,ICE)
+   part(side*1.45,.26,.52,.13,.52,.69,STEEL,BEVEL)
+  for j in 4:part(0,.58,.24+j*.18,3.42,.095,.15,EDGE,BEVEL)
+  for j in 3:part(0,.8+j*.19,.13,3.42,.15,.1,STEEL,BEVEL)
+  part(0,3,.28,4.51,.19,2.06,BLACK,BEVEL)
+  part(0,2.94,1.31,4.21,.06,.06,GOLD)
+  for j in 7:part(-1.89+j*.63,3.12,.28,.58,.06,1.87,STEEL,BEVEL)
+ var shelter=finish(w,"platform")
+ w.city.shelters.append(shelter)
+ shelter.position=Vector3(x,0,z)
+ w.obstacle(Vector2(x,z+.41),Vector2(3.9,1.08),true)
+ w.net.address.sign_at(shelter,"07    /    TRANSIT",Vector3(0,2.32,.22),ICE,.004)
+ if !metropolis.meshes.is_empty():
+  metropolis.prop(shelter,"panel",Vector3(0,1.91,0),0.,19.).scale=Vector3(2.3,1.,1.)
+  metropolis.prop(w,"vendor",Vector3(x+3.46,0,z+.3))
+  w.obstacle(Vector2(x+3.46,z+.3),Vector2(1.14,1.01),true)
+
 func district(parent):
  for x in [-97,-43,-27,-11,11,27,43,97]:
   for z in ([-30,-15,15,30] if abs(x)>90 else [-25,-11,11,25]):
-   tower(parent,x,z,posmod(int(x/4)+int(z/7),3))
+   if abs(x)==27 and abs(z)==25:
+    plaza(parent,x,z)
+    continue
+   var style=posmod(int(x/4)+int(z/7),3)
+   if z==-11 and x==-11:style=2
+   if z==-11 and x==-27:style=0
+   tower(parent,x,z,style)
  for s in [-1,1]:
   for t in [-1,1]:
-   for i in 3:parent.obstacle(Vector2(s*(6+16*i),t*4),Vector2(5,1),false)
+   for i in 3:parent.obstacle(Vector2(s*(6+16*i),t*4),Vector2(1.06,.68),false)
  if !models.has("world"):
   for x in [-97,-43,-27,-11,11,27,43,97]:
    for z in ([-30,-15,15,30] if abs(x)>90 else [-25,-11,11,25]):
+    if abs(x)==27 and abs(z)==25:continue
     part(x,.08,z,11.12,.16,10.12,STEEL)
     part(x,.17,z,10.7,.04,9.7,BLACK)
     for s in [-1,1]:
@@ -341,21 +370,24 @@ func district(parent):
     for i in 3:
      var x=s*(6+16*i)
      var z=t*4
-     part(x,.44,z,5,.88,1,BLACK,BEVEL)
-     for j in range(-2,3):
-      part(x+j,.61,z,.92,.68,1.04,STEEL,BEVEL)
-      part(x+j,.98,z,.81,.08,.76,BLACK,BEVEL)
-      part(x+j,1.04,z,.72,.045,.12,ICE)
-      part(x+j,.44,z+.54,.57,.15,.04,Color("ff9234"))
-      for side in [-1,1]:
-       part(x+j+side*.35,.59,z,.07,.85,1.11,BLACK,BEVEL)
-       part(x+j,.74,z+side*.54,.46,.065,.055,EDGE)
+     part(x,.44,z,1.06,.88,.68,BLACK,BEVEL)
+     part(x,.63,z,.95,.69,.61,STEEL,BEVEL)
+     part(x,1.,z,.99,.07,.65,EDGE,BEVEL)
+     for side in [-1,1]:
+      part(x,.78,z+side*.31,.69,.058,.04,ICE)
+      for j in 3:part(x,.35+j*.1,z+side*.31,.63,.05,.04,BLACK)
+   # Broken kerbs leave a level crossing at the mouth of every shop.
+   for j in range(-22,23):
+    var x=j*2
+    if abs(x)%16 in [10,12] or abs(x)<2:continue
+    part(x,.04,s*3.49,1.96,.08,.19,EDGE,BEVEL)
+    part(x,.085,s*3.49,1.58,.016,.083,GOLD if j%3==0 else BLACK)
    for i in range(-13,14):
     part(i*4,.64,s*42,3.94,1.28,1,STEEL)
     part(i*4,1.3,s*42,3.52,.08,.19,GOLD)
-   for x in [19,35]:
+   for x in [11,27,43]:
     for j in range(-4,5):
-     part(s*x,.012,j*.7,3,.02,.33,EDGE)
+     part(s*x,.036,j*.7,2.25,.014,.32,EDGE)
  finish(parent,"world")
  if !metropolis.meshes.is_empty():metropolis.street(parent)
  # One instanced drain cassette per service bay with open slats and exposed bus.

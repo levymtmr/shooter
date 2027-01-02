@@ -32,7 +32,7 @@ func path(w):
 func save_run(w):
  var d=w.dungeon
  var data={schema=1,date=Time.get_datetime_string_from_system(false,true),shift=w.shift.snapshot(w),worn=w.gear.worn,seed=w.gear.world_seed,found=w.gear.found,cleared=w.loot.cleared,growth=w.gear.growth.snapshot(),layout=w.gear.pack.layout,zone=d.index,player=capture(w,PLAYER),bag=capture(w.gear,BAG),
-  room=capture(d,ROOM),loot=capture(w.loot,LOOT),stage=w.city.stage,progress=w.city.progress,
+  room=capture(d,ROOM),loot=capture(w.loot,LOOT),drop_mask=w.loot.drop_mask,stage=w.city.stage,progress=w.city.progress,
   arena=w.levels.current,duel=capture(w.encounter,w.encounter.STATE),survey=w.wings.snapshot(),expedition=w.dungeon.expedition,bridge=w.skyline.active,actors=[],tanks=[],drops=[],fired=w.levels.fired}
  for a in w.actors:data.actors.append([a.p,a.hp,a.wait,a.stun,a.n.rotation.y])
  for t in w.arsenal.tanks:data.tanks.append(t.hp)
@@ -88,6 +88,7 @@ func load_run(w):
  apply(w,data.player,PLAYER)
  apply(d,data.room,ROOM)
  apply(w.loot,data.loot,LOOT)
+ w.loot.drop_mask=data.get("drop_mask",0)
  w.loot.cleared=data.get("cleared",false)
  for i in mini(data.fired.size(),w.levels.fired.size()):w.levels.fired[i]=data.fired[i]
  w.skyline.active=data.bridge
@@ -121,6 +122,23 @@ func load_run(w):
   if w.encounter.warning>0. or w.encounter.active>0.:w.encounter.draw(w)
  if w.encounter.kind>=0 and w.actors[15].hp>0:
   w.encounter.rig.restore(w,w.actors[15])
+ # Old city seeds can place a save inside a relocated industrial module.
+ if data.zone<0 and !data.has("drop_mask"):
+  var me=w.actors[0]
+  for wall in w.walls:
+   if !wall[3].has_point(me.p):continue
+   var cell=null
+   for offset in range(1,8):
+    for dir in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP]:
+     var candidate=Vector2i((me.p+dir*offset).round())
+     if w.streets.is_in_boundsv(candidate) and !w.streets.is_point_solid(candidate):
+      cell=candidate
+      break
+    if cell!=null:break
+   if cell!=null:
+    me.p=Vector2(cell)
+    me.n.position=w.at(me.p)
+   break
  w.focus=w.actors[0].p
  w.follow(w.focus,1.)
  w.screen("play")

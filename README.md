@@ -19,10 +19,13 @@ Entre pela porta VEKTOR no Distrito 07. Caminhe até a estação 01 ou 02 e use 
 
 A cada quinta onda, Titã e Espectro se alternam. Titã usa uma salva larga e Espectro antecipa o movimento do jogador. Ambos aceleram os ataques abaixo de metade da vida. Cada chefe rende 150 CR. Volte à cidade pela pausa ou entre ondas. Bônus de onda duram só na incursão. Créditos e equipamentos permanecem na mochila.
 
-## Saque e venda
-Há um baú por onda. Depois de três abates, aproxime-se dele para abrir. Inimigos comuns têm 24% de chance de deixar um item no chão. Ao vencer a onda, você recebe automaticamente o conteúdo do baú e os itens que sobraram. O Titã concede o Martelo ou a Égide. O Espectro concede o Eco ou o Véu. As peças lendárias são exclusivas desses chefes.
+## Comércio do Distrito 07
+As cores no mapa indicam a especialidade de cada loja. O Kai Ramen (ciano) vende refeições, a Rift Med (rosa) recupera energia e a Ion Tech (âmbar) negocia armas, armaduras e melhorias. As refeições e os tratamentos têm efeito imediato. A loja não cobra quando o atributo já está cheio.
 
-Na mochila, escolha Armas ou Armaduras. Use Próxima para ver o saque comum, raro e épico na página 2 e os lendários na página 3. Toque no item para equipá-lo. Nas lojas, toque em Vender e depois em Confirmar. O jogo protege a última cópia equipada, as peças iniciais e as melhorias permanentes.
+## Saque e venda
+Há um baú por onda. Depois de três abates, aproxime-se dele para abrir. Inimigos comuns têm 4% de chance de deixar equipamento comum e elites têm 18% de chance de deixar equipamento raro. Cada grupo pode soltar uma peça por onda. O tipo de equipamento depende da função do inimigo. Baús e chefes têm recompensas separadas desse limite. Aproxime-se das peças no chão antes de avançar. O Titã concede o Martelo ou a Égide. O Espectro concede o Eco ou o Véu. As peças lendárias são exclusivas desses chefes.
+
+Na mochila, escolha Armas ou Armaduras. Use Próxima para ver o saque comum, raro e épico na página 2 e os lendários na página 3. Toque no item para equipá-lo. Na Ion Tech, toque em Vender e depois em Confirmar. O jogo protege a última cópia equipada, as peças iniciais e as melhorias permanentes.
 
 ## Controle físico
 Use um controle reconhecido pelo Android e pelo Godot. Os comandos seguem o padrão Xbox.
@@ -41,7 +44,7 @@ Nas lojas, abra Armas e avance para as páginas 2 e 3. A Brasa dispara sete frag
 A câmera usa perspectiva com 30° de campo de visão vertical e rotação de 45°. Os analógicos e o toque acompanham a orientação da tela. O minimapa mantém o norte fixo. O modo ECO reduz partículas e desativa vapor, tráfego aéreo, brilho, sombras dinâmicas e luzes locais.
 
 ## Campanha • Primeiro turno
-NOVO JOGO inicia a vida solo no apartamento 412. Na Vektor, selecione a ordem 8841 em qualquer uma das duas estações. MODO LIVRE abre a cidade. O equipamento de combate é usado na NEXUS. No Distrito 07, procure a fachada HAB 412 para acessar o apartamento. Aproxime-se da porta e toque em ENTRAR ou pressione A. No interior, caminhe até a mesa para gerenciar a casa, até a cama para descansar ou até a porta para sair.
+NOVO JOGO inicia a vida solo no apartamento 412. Na Vektor, selecione a ordem 8841 em qualquer uma das duas estações. MODO LIVRE abre a cidade. O equipamento de combate é usado na NEXUS. No Distrito 07, procure a fachada HAB 412 para acessar o apartamento. Caminhe de frente para as portas do 412 e da Vektor. Os painéis abrem e fecham automaticamente. No interior, caminhe até a mesa para gerenciar a casa, até a cama para descansar ou até a porta para sair.
 
 Escolha um dos três espaços e use CARREGAR ou, na pausa, SALVAR. O primeiro espaço lê o save legado. No controle, LB alterna o espaço e A confirma a opção. Substituir uma partida já salva pede confirmação.
 

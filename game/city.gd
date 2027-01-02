@@ -17,6 +17,7 @@ var stage=[0,0,0]
 var avenue=preload("res://avenue.gd").new()
 var terminal
 var people=[]
+var shelters=[]
 var vendors=[]
 var elapsed=0.
 var note=""
@@ -52,19 +53,27 @@ func reset():
 func animate(dt,player,raised=false):
  elapsed+=dt
  avenue.drive(dt,player,raised)
+ for shelter in shelters:
+  var rel=Vector2(shelter.position.x,shelter.position.z)-player
+  var hide_roof=absf(rel.x-rel.y)<2.7 and rel.y>-.6 and rel.y<3.4
+  shelter.scale.y=move_toward(shelter.scale.y,.22 if hide_roof else 1.,dt*4.)
  for i in people.size():
   var person=people[i]
   var speed=1.23+.127*(i%5)
   var t=elapsed*speed+int(i/4)*16.+i%4*3.
-  var x=pingpong(t,96.)-48.
+  # The last eight walkers patrol both sides of the freight approach.
+  var outer=i>=16
+  var length=36. if outer else 96.
+  var x=pingpong(t,length)+((57. if i%4<2 else -93.) if outer else -48.)
   var phase=t*(5.52+.18*(i%3))
   var step=sin(phase)
-  var turn=fposmod(t,96.)
-  var weight=smoothstep(0.,.65,minf(turn,96.-turn))
-  var facing=0. if fposmod(t,192.)<96. else PI
+  var turn=fposmod(t,length)
+  var weight=smoothstep(0.,.65,minf(turn,length-turn))
+  var facing=0. if fposmod(t,2.*length)<length else PI
   var roll=.046*step*weight
   var lane=[-17.45,18.4,-5.32,5.32][i%4]
-  if i%4>=2:
+  if outer:lane=7.1 if i%2 else -7.1
+  elif i%4>=2:
    var stairs=minf(abs(abs(x)-19.),abs(abs(x)-35.))
    if lane<0:stairs=minf(stairs,abs(x))
    lane-=signf(lane)*1.16*clampf(2.6-stairs,0.,1.)
@@ -134,6 +143,11 @@ func paint(world):
  world.map_frame()
  if world.state=="map":
   hud.draw_polyline(Transform2D(0.,Vector2.ONE*scale,0.,center)*avenue.chart,Color("62899d"),2.)
+  var en=int(world.lang.english)
+  for j in 3:
+   var at=center+Vector2((j-1)*196,-world.size.y*.5+76)
+   hud.draw_circle(at-Vector2(75,0),5.,[world.C,Color("ff295b"),world.Y][j])
+   world.label(at,[["Refeições","Meals"],["Clínica","Clinic"],["Equipamento","Equipment"]][j][en],15)
   for car in avenue.cars:hud.draw_circle(center+Vector2(car.position.x,car.position.z)*scale,2.,Color.WHITE)
   for path in world.frontier.routes:
    var points=PackedVector2Array()
@@ -149,7 +163,7 @@ func paint(world):
   hud.draw_line(mid-Vector2(0,10*scale),mid+Vector2(0,10*scale),Color("468ca9"),3.)
   for end in [-1,1]:hud.draw_circle(mid+Vector2(0,10*scale*end),2.6,MINT)
  for block in world.blocks:
-  hud.draw_circle(center+(block[1]+Vector2(0,5))*scale,2.,block[0].get_child(0).modulate)
+  hud.draw_circle(center+(block[1]+Vector2(0,5))*scale,4.8 if world.state=="map" else 2.,block[0].get_child(0).modulate)
  for i in range(1,world.actors.size()):
   var enemy=world.actors[i]
   if enemy.hp>0:hud.draw_circle(center+enemy.p*scale,3.,world.R)

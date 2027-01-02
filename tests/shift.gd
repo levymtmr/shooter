@@ -14,6 +14,32 @@ func walk(point):
   w.axis[0]=(point-p).normalized()
   w._physics_process(1./60.)
  w.axis.fill(Vector2.ZERO)
+func enter_door(door):
+ walk(door)
+ assert(!s.indoors() and w.net.place(w)=="")
+ w.axis[0]=Vector2.UP
+ for frame in 60:
+  w._physics_process(1./60.)
+  if s.indoors():break
+ w.axis.fill(Vector2.ZERO)
+ assert(s.indoors() and w.net.address.inside>.9)
+ for frame in 22:w._physics_process(1./60.)
+ assert(w.net.address.inside==0.)
+
+func exit_door():
+ walk(Vector2(3.11,2))
+ assert(s.indoors())
+ w.axis[0]=Vector2.RIGHT
+ for frame in 60:
+  w._physics_process(1./60.)
+  if !s.indoors():break
+ w.axis.fill(Vector2.ZERO)
+ assert(!s.indoors())
+ var i=int(w.actors[0].p.x>10.)
+ assert(w.net.address.outside[i]>.9)
+ for frame in 22:w._physics_process(1./60.)
+ assert(w.net.address.outside[i]==0.)
+
 func snap(key):
  print(key," ",s.step)
  if DisplayServer.get_name()=="headless":return
@@ -41,15 +67,13 @@ func run():
  walk(s.POINTS[s.CHANGE])
  assert(s.near(w))
  tap()
- walk(s.POINTS[s.LEAVE])
- tap()
+ exit_door()
  assert(s.step==s.STREET)
  walk(s.STOP)
  await snap("street")
- assert(s.near(w))
- tap()
+ enter_door(s.STOP)
  await snap("office")
- tap()
+ for frame in 180:w._physics_process(1./60.)
  assert(s.office.visible and s.step==s.LINK)
  await snap("stations")
  walk(s.POINTS[s.LINK])
@@ -94,8 +118,7 @@ func run():
  assert(s.step==c.LOG and w.gear.credits==money+160)
  tap()
  tap()
- walk(s.target())
- tap()
+ exit_door()
  for key in [c.COWORKER,c.REGISTRY,c.SHOP]:
   assert(s.step==key)
   walk(s.target())
@@ -115,8 +138,7 @@ func run():
  assert(s.step==c.PLAYBACK)
  tap(1)
  assert(s.step==c.RETURN_HOME)
- walk(s.target())
- tap()
+ enter_door(w.net.FLAT)
  walk(s.target())
  tap()
  assert(s.step==c.TALK)
@@ -147,12 +169,10 @@ func run():
  await snap("flat")
  w.net.close(w)
  w.slot.selected=2
- walk(s.Addr.EXIT)
- tap()
+ exit_door()
  assert(!s.indoors() and w.net.walker.visible and s.step==s.DONE)
  await snap("door")
- walk(w.net.PORT)
- tap()
+ enter_door(w.net.PORT)
  assert(s.office.visible)
  for i in [2,1,0]:
   walk(s.Addr.SEATS[i%2])
@@ -179,12 +199,10 @@ func run():
  w.slot.new_game(w)
  w.slot.load_run(w)
  assert(s.office.visible and w.net.place(w)=="port")
- walk(s.Addr.EXIT)
- tap()
+ exit_door()
  assert(!s.indoors() and w.net.walker.visible)
  w.gear.credits=3000
- walk(w.net.FLAT)
- tap()
+ enter_door(w.net.FLAT)
  assert(s.home.visible and w.state=="play")
  await snap("inside")
  walk(Vector2(.85,.1))
@@ -227,9 +245,36 @@ func run():
  for tick in 52:w._physics_process(1./60.)
  assert(w.dungeon.index==0)
  w.net.leave(w)
- walk(s.Addr.EXIT)
- tap()
+ exit_door()
  assert(!s.indoors())
+ for site in [Vector2(-27,-5.25),Vector2(11,-5.25)]:
+  w.actors[0].p=site
+  w.follow(site,1.)
+  w.gear.tick(w,0.)
+  tap()
+  var food=site.x<0.
+  assert(w.state=="services" and w.net.mode==("food" if food else "clinic"))
+  var field="food" if food else "energy"
+  var funds=w.gear.credits
+  life.set(field,95)
+  w.net.activate(w,0)
+  assert(life.get(field)==100 and w.gear.credits==funds-(10 if food else 14))
+  var balance=w.gear.credits
+  w.net.activate(w,0)
+  assert(balance==w.gear.credits)
+  await snap(w.net.mode)
+  w.net.close(w)
+ for spot in [Vector2(28,27),Vector2(-71,8),Vector2(70,8),Vector2(-10,-3)]:
+  w.actors[0].p=spot
+  w.slide(w.actors[0],Vector2.ZERO)
+  w.net.sync(w)
+  w.city.animate(.01,spot)
+  w.gear.tick(w,0.)
+  w.follow(spot,1.)
+  await snap("street"+str(int(spot.x)))
+ w.screen("map")
+ await snap("district")
+ w.screen("play")
  var t=w.net.trail
  for zone in 3:
   var gate=w.dungeon.GATES[zone]

@@ -49,7 +49,7 @@ func prop(parent,key,at,yaw=0.,distance=24.):
  n.mesh=meshes[key]
  n.position=at
  n.rotation.y=yaw
- n.visibility_range_end=maxf(42.,distance)
+ n.visibility_range_end=maxf(24.,distance) if key in ["panel","drain","lantern","coil","incubator"] else maxf(42.,distance)
  n.visibility_range_end_margin=1.4
  n.lod_bias=.26
  n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -65,7 +65,7 @@ func shop(outside,room,style,x,z):
  if roof=="spire1":upper.scale.y=.79
  outside.set_meta("height",h+upper.mesh.get_aabb().size.y*upper.scale.y)
  var console=["vendor","incubator","cabinet"][style]
- prop(outside,console,Vector3(3.85,.19,4.92),0.,21.)
+ prop(room,console,Vector3(4.63,.19,3.64),-.9,21.)
  prop(outside,"panel",Vector3(-3.5,1.48,5.12),0.,18.)
  for side in [-1,1]:
   prop(room,console,Vector3(3.54*side,.24,-2.39),-.35*side,15.)
@@ -84,6 +84,22 @@ func street(w):
     var post=prop(w,"lantern",Vector3(x,1.01,3.87*t),PI if t>0 else 0.,29.)
     post.scale.y=.79
     if j==0:prop(w,"signal",Vector3(x-.36*s,3.16,3.78*t),-s*PI*.5,23.)
+
+ # Follow the actual dual carriageway past the two tunnel mouths.
+ for side in [-1,1]:
+  for bank in [-1,1]:
+   for j in 6:
+    var x=side*(45.+10.*j)
+    var lane=1.92+2.78*smoothstep(44.,59.,absf(x))
+    var angle=-side*bank*atan2(2.78*(smoothstep(44.,59.,absf(x)+5.)-smoothstep(44.,59.,absf(x)-5.)),10.)
+    var strip=prop(w,"pavement",Vector3(x,-.265,bank*lane),angle)
+    strip.scale=Vector3(1.012,1.,.47)
+   for x in [52.,68.,84.,100.]:
+    prop(w,"drain",Vector3(x*side,.026,bank*6.53))
+    prop(w,"lantern",Vector3(x*side,0,bank*7.91),PI if bank>0 else 0.).scale.y=.91
+   for x in [3.,19.,35.,51.,84.,104.]:
+    prop(w,"lantern",Vector3(x*side,0.,bank*34.8),PI if bank<0 else 0.).scale.y=.83
+    prop(w,"drain",Vector3(x*side,.018,bank*33.4))
 
 func machines(sector):
  for i in sector.props.size():

@@ -16,6 +16,10 @@ var chest
 var lid
 var pos=Vector2.ZERO
 var opened=false
+# One ordinary drop and one elite drop at most per wave, independent of chests.
+const COMMON_CHANCE=.04
+const ELITE_CHANCE=.18
+var drop_mask=0
 var kills=0
 var drops=[]
 var notice=""
@@ -54,6 +58,7 @@ func reset(w):
  cleared=false
  confirm=0.
  kills=0
+ drop_mask=0
  total=0
  legendary=""
  last=""
@@ -107,7 +112,23 @@ func death(w,a):
     point=q
     break
   drop(w,Relic.trophy(w.encounter.kind),point)
- elif randf()<.32:drop(w,roll(w,false),a.p)
+ else:
+  enemy_drop(w,a,randf())
+
+func enemy_drop(w,a,chance):
+ var bit=2 if a.elite else 1
+ if drop_mask & bit or chance>=(ELITE_CHANCE if a.elite else COMMON_CHANCE):return
+ # Weapons belong to marksmen, armour to tanks, trinkets to specialists.
+ var tier=1 if a.elite else 0
+ var id
+ match a.role:
+  "sniper","guard":id=9+tier*2
+  "heavy","smelter":id=10+tier*2
+  "left","right":id=Relic.roll(2 if a.role=="left" else 1,tier)
+  "warden":id=Relic.roll(0,tier)
+  "stalker":id=Relic.roll(3,tier)
+  _:id=Relic.roll(4 if a.elite else 1,tier)
+ if drop(w,id,a.p):drop_mask|=bit
 
 func drop(w,id,point,manual=false):
  # Keep 17 places for kills and the cache even when unloading a full bag.

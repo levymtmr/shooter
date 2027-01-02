@@ -4,6 +4,9 @@ const VEKTOR=Vector2(16.,-5.24)
 const EXIT=Vector2(3.55,2)
 const ENTRY=Vector2(2.12,1.65)
 const SEATS=[Vector2(1,-1.45),Vector2(-1.76,-1.45)]
+var outside=[0.,0.]
+var inside=0.
+var returning=-1
 var gates=[]
 var leaves=[]
 var shutters=[]
@@ -59,24 +62,50 @@ func build(w,k):
    leaves.append(leaf)
   w.obstacle(Vector2(address.x,-7.97),Vector2(3.04,3.48),true)
 
+func arrive(work):
+ # Show the open reverse side, then slide shut behind the player.
+ returning=int(work)
+ outside[returning]=1.
+ slide_front(returning)
+
+func slide_front(i):
+ var amount=smoothstep(0.,1.,outside[i])
+ for j in 2:
+  var leaf=leaves[2*i+j]
+  # Retract into the post only once the leading edge reaches its pocket.
+  leaf.scale.x=1.-.57*smoothstep(.42,1.,amount)
+  leaf.position.x=(2*j-1)*(.47*leaf.scale.x+.92*amount)
+
 func update(p,dt):
  for i in 2:
   var center=FLAT if !i else VEKTOR
   var delta=p-center
-  var open=delta.length()<1.85
+  var near=absf(delta.x)<1.06 and delta.y>-.58 and delta.y<1.53
+  if returning==i and (!near or delta.y<-.08):returning=-1
   var gate=gates[i]
   gate.scale.y=lerpf(gate.scale.y,.11 if delta.y< -1.25 and absf(delta.x-delta.y-2.)<4.4 else 1.,minf(dt*15.,1.))
-  for j in 2:
-   var leaf=leaves[2*i+j]
-   leaf.scale.x=move_toward(leaf.scale.x,.15 if open else 1.,dt*5.)
-   leaf.position.x=(2*j-1)*(.94-.47*leaf.scale.x)
+  var next=move_toward(outside[i],1. if near and returning!=i else 0.,minf(dt,.05)*3.8)
+  if outside[i]!=next:
+   outside[i]=next
+   slide_front(i)
 
-func animate_inside(pos,dt):
- var near=pos.distance_to(EXIT)<1.42
+func entering(p,v):
+ if v.y>=-.12 or -v.y<absf(v.x)*.55:return -1
+ for i in 2:
+  var delta=p-(FLAT if !i else VEKTOR)
+  if outside[i]>.9 and absf(delta.x)<.79 and delta.y<=-.10 and delta.y>-.58:return i
+ return -1
+
+func animate_inside(pos,dt,enabled):
+ var near=enabled and pos.distance_to(EXIT)<1.29
+ inside=move_toward(inside,1. if near else 0.,dt*3.8)
+ var amount=smoothstep(0.,1.,inside)
  for i in shutters.size():
   var panel=shutters[i]
-  panel.scale.z=move_toward(panel.scale.z,.06 if near else 1.,dt*5.)
-  panel.position.z=2.+(-1 if i%2==0 else 1)*(.81-.4*panel.scale.z)
+  panel.position.z=EXIT.y+(-1 if i%2==0 else 1)*(.41+.79*amount)
+
+func exiting(pos,v):
+ return inside>.9 and pos.x>=3.48 and absf(pos.y-EXIT.y)<.64 and v.x>.12 and v.x>absf(v.y)*.55
 
 func door(k,root,color,key):
  # A shallow service trench frames the cutaway sides of both interiors.

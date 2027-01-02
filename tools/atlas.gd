@@ -162,6 +162,10 @@ func run():
  w.lighting.setup(w)
  var k=Studio.new(w.lighting,false)
  k.district(w)
+ if "--streets" in OS.get_cmdline_user_args():
+  for key in ["world","platform"]:write(k.models[key],"res://art/district/"+key)
+  release(w)
+  return
  w.city.setup(w,k)
  w.skyline.setup(w,k)
  w.frontier.build(w,k)
@@ -185,11 +189,14 @@ func run():
   if key in ["shadow","shoe","headlights","drop"] or key.begins_with("walker") or key.ends_with("_trim"):continue
   if key in ["car0","car1","car2","air0","air1","spire0","spire1","spire2","terminal"]:continue
   var mesh=k.models[key]
-  var city=key.begins_with("tower") or key.begins_with("store") or key.begins_with("car") and !key.begins_with("cargo") or key.begins_with("air") or key.begins_with("spire") or key.begins_with("trail") or key.begins_with("shutter") or key.begins_with("descent") or key.begins_with("biome") or key.begins_with("holo") or key in ["lane_marks","world","terminal","grate","salvage","skywalk"]
+  var city=key.begins_with("tower") or key.begins_with("store") or key.begins_with("car") and !key.begins_with("cargo") or key.begins_with("air") or key.begins_with("spire") or key.begins_with("trail") or key.begins_with("shutter") or key.begins_with("descent") or key.begins_with("biome") or key.begins_with("holo") or key in ["lane_marks","platform","world","terminal","grate","salvage","skywalk"]
   var path="res://art/"+("district/" if city else "dungeon/")+key
   write(mesh,path)
   if w.detail.pairs.has(mesh):write(w.detail.pairs[mesh],path+"_near")
- for n in [w.cam,w.hud,w.mixer.music,w.mixer.rain,w.mixer,w.impacts.sparks,w.impacts.jet,w.impacts.ring,w.impacts.lamp]:n.free()
+ release(w)
+
+func release(w):
+ for n in [w.cam,w.hud,w.shift.case.voice,w.mixer.music,w.mixer.rain,w.mixer,w.impacts.sparks,w.impacts.jet,w.impacts.ring,w.impacts.lamp]:n.free()
  w.free()
  quit()
 

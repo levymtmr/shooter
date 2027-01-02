@@ -34,6 +34,7 @@ void fragment(){
  vec2 ripple=(sheet.rg-.5)*.28+(grit-.5)*vec2(.11,.21);
  vec3 lights;
  float ao=1.;
+ float walk=0.;
  if(room>=0){
   if(a.x>17.||a.y>12.)discard;
   bool forge=room==0;
@@ -81,8 +82,10 @@ void fragment(){
  if(a.x>61. && a.x<73. && a.y<2.2)discard;
  vec2 block=vec2(clamp(round((a.x-11.)/16.),0.,2.),step(18.,a.y));
  vec2 local=a-vec2(11.)-block*vec2(16.,14.);
+ if(a.x>86.)local=a-vec2(97.,a.y>22.5?30.:15.);
  vec2 edge=max(abs(local)-vec2(5.5,5.),vec2(0.));
  float dist=length(edge);
+ float road=3.46+2.78*smoothstep(44.,59.,a.x);
  float lane=min(a.x,a.y);
  float paint=step(abs(lane-.14),.045)*step(.35,fract(max(a.x,a.y)*.55));
  paint+=step(abs(lane-3.12),.055);
@@ -95,6 +98,8 @@ void fragment(){
  // Match the signed block indices used by the storefront generator.
  vec2 center=(a-local)*sign(p);
  float shop=mod(trunc(center.x/4.)+trunc(center.y/7.),3.);
+ if(center.y==-11. && center.x==-11.)shop=2.;
+ if(center.y==-11. && center.x==-27.)shop=0.;
  vec3 tint=shop<.5?vec3(.047,.48,.64):(shop<1.5?vec3(.54,.114,.16):vec3(1.,.48,.046));
  neon=mix(neon,tint,1.-smoothstep(48.,54.,a.x));
  float streak=abs(fract((local.x+.59*grit+.21*n)/2.1)-.5);
@@ -113,7 +118,24 @@ void fragment(){
  lights=neon*reflection+vec3(.01,.36,.45)*pool;
  float gate=length(max(a-vec2(72.,2.42),vec2(0.)));
  lights+=step(60.,a.x)*mix(vec3(1.,.34,.02),vec3(.02,.75,1.),step(0.,p.x))*.37/(1.+gate*gate);
- ao=.15+.85*smoothstep(0.,.85,min(length(max(abs(delta)-vec2(2.5,.52),vec2(0.))),dist));
+ // Wide concrete pedestrian ribbons, recessed joints and worn safety paint.
+ float curb=a.y-road;
+ float plaza=step(abs(a.x-27.),6.)*step(abs(a.y-25.),5.6);
+ walk=max(plaza,1.-smoothstep(1.48,1.55,dist));
+ walk=max(walk,step(0.,curb)*(1.-smoothstep(2.24,2.34,curb))*step(a.x,97.));
+ float joint=max(tile.x,tile.y);
+ float slab=1.-smoothstep(.92,.998,joint);
+ vec3 concrete=vec3(.235,.29,.32)*(.66+.46*grit)*(.35+.65*slab);
+ float trim=1.-smoothstep(.055,.089,abs(curb-.14));
+ trim*=step(a.x,97.)*step(.12,fract(a.x*.48));
+ concrete=mix(concrete,vec3(.68,.39,.085),trim*(.68+.3*erosion));
+ base=mix(base,concrete,walk*.88);
+ wet*=1.-.61*walk;
+ seam*=1.-.8*walk;
+ float pole=abs(mod(a.x-4.+8.,16.)-8.);
+ vec2 glow=vec2(pole,(a.y-7.91)*1.35);
+ lights+=step(48.,a.x)*vec3(.10,.37,.49)/(1.+dot(glow,glow));
+ ao=.15+.85*smoothstep(0.,.85,min(length(max(abs(delta)-vec2(.54,.34),vec2(0.))),dist+plaza));
  }
  // Worn edges catch light along the grooves; fine debris stays in the seams.
  float lip=(1.-smoothstep(.03,.145,abs(sheet.a-.63)))*exposed;
@@ -137,7 +159,7 @@ void fragment(){
   vec3 biome=p.x<0.?vec3(.24,.065,.018):vec3(.012,.14,.104);
   float roadway=abs(length(vec2(max(a.x-97.,0.),a.y))-mix(1.92,4.7,smoothstep(44.,59.,a.x)));
   float verge=smoothstep(1.35,1.56,roadway);
-  ALBEDO=mix(ALBEDO,biome*(n+grit*.6),smoothstep(51.,55.,a.x)*.74*verge);
+  ALBEDO=mix(ALBEDO,biome*(n+grit*.6),smoothstep(51.,55.,a.x)*.66*verge*(1.-walk));
   ALBEDO*=.56+.44*verge;
   vec2 rim=max(abs(a-vec2(66.75,2.46))-vec2(6.22,.38),vec2(0.));
   float contact=smoothstep(0.,.84,length(rim));

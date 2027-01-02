@@ -102,7 +102,12 @@ var credits=0
 var owned=[0,3]
 var equipped=[0,3]
 var tab=0
+const FOOD="KAI  RAMEN"
+const HEALTH="RIFT  MED +"
+const TECH="ION  TECH"
 var nearby=""
+func arms_dealer():return nearby.replace("  "," ")=="ION TECH"
+
 var notice=""
 var dirty=false
 var delay=0.
@@ -143,7 +148,7 @@ func price(id):
  return Loot.DATA[id-9][1] if id>=9 else int(ITEMS[id][2]/2)
 
 func sell(w,id):
- if w.state!="shop" or nearby.is_empty() or !owned.has(id) or id in [0,3,6,7,8]:return
+ if w.state!="shop" or !arms_dealer() or !owned.has(id) or id in [0,3,6,7,8]:return
  var amount=counts.get(id,1)
  if wearing(id) and amount==1:
   notice="Equipe outra peça antes de vender."
@@ -238,7 +243,7 @@ func tick(w,dt):
  var p=w.actors[0].p
  for block in w.blocks:
   var local=p-block[1]
-  if (abs(local.x)<4. and local.y> -1.5 and local.y<5.) or local.distance_squared_to(Vector2(0,6.25))<6.25:
+  if (abs(local.x)<4. and local.y> -1.5 and local.y<5.) or local.distance_squared_to(Vector2(0,5.75))<1.44:
    nearby=block[3]
    break
 
@@ -325,6 +330,10 @@ func source_label(id):
 func touch(w,p):
  if w.state=="play":
   if !nearby.is_empty() and shop(w).has_point(p):
+   if nearby in [FOOD,HEALTH]:
+    w.net.open(w,"food" if nearby==FOOD else "clinic")
+    return true
+   if !arms_dealer():return false
    w.screen("shop")
   elif bag(w).has_point(p):
    w.screen("bag")
@@ -380,7 +389,7 @@ func select(w,id):
  var previous=equipped[0]
  var cost=cost_of(id)
  if !owned.has(id):
-  if w.state!="shop" or nearby.is_empty():
+  if w.state!="shop" or !arms_dealer():
    notice="Visite uma loja para comprar este item."
    return
   if credits<cost:

@@ -61,7 +61,6 @@ func place(w):
  var s=w.shift
  if w.dungeon.index>=0:return ""
  if s.step in [s.VISIT,s.WORK,s.LINK]:
-  if s.pos.distance_to(Addr.EXIT)<1.18:return "leave"
   if s.step==s.VISIT:
    if s.pos.distance_to(Vector2(1,-.68))<1.68:return "home"
    if s.pos.distance_to(Vector2(-2.6,-.14))<1.48:return "bed"
@@ -72,32 +71,39 @@ func place(w):
      seat=i
      return "port"
   return ""
- if s.indoors() or (s.active() and s.step!=s.STREET):return ""
- var p=w.actors[0].p
- if p.distance_to(PORT)<1.85:return "office"
- if p.distance_to(FLAT)<1.42:return "flat"
  return ""
+func try_enter(w):
+ var s=w.shift
+ var i=address.entering(w.actors[0].p,w.axis[0])
+ if i<0:return false
+ if s.active() and s.step!=s.STREET and !(s.step==s.Case.RETURN_HOME and i==0):return false
+ address.inside=1.
+ w.mixer.cue("dash",-20.,.76)
+ s.pos=Addr.ENTRY
+ if s.step==s.Case.RETURN_HOME:
+  s.case.interact(w,s,0)
+ else:
+  street=s.step
+  if i==0:s.go(w,s.VISIT)
+  else:s.go(w,s.LINK if street==s.STREET else s.WORK)
+ return true
+
 func exit_room(w):
  var s=w.shift
- var door=FLAT if s.step==s.VISIT else PORT
+ var door=FLAT if s.step in [s.VISIT,s.LEAVE] else PORT
  w.dungeon.arrival=door
- w.actors[0].p=door
- w.slide(w.actors[0],Vector2.ZERO)
- s.go(w,street)
+ if s.step in [s.LEAVE,s.Case.EXIT]:
+  w.spawn()
+  s.go(w,s.step+1)
+ else:
+  w.actors[0].p=door
+  w.slide(w.actors[0],Vector2.ZERO)
+  s.go(w,street)
  w.follow(door,1.)
+ address.arrive(door==PORT)
  w.mixer.cue("dash",-20.,.58)
+
 func open(w,which):
- var s=w.shift
- if which=="leave":
-  exit_room(w)
-  return
- if which in ["office","flat"]:
-  street=s.step
-  s.pos=Addr.ENTRY
-  w.mixer.cue("dash",-20.,.76)
-  if which=="flat":s.go(w,s.VISIT)
-  else:s.go(w,s.VEKTOR if street==s.STREET else s.WORK)
-  return
  mode=which
  note=""
  cursor=0
@@ -115,7 +121,24 @@ func close(w):
  mode=""
  w.screen("play")
  if w.shift.indoors():w.shift.interior(w,0.)
+const SERVICES={
+ "food":[["Onigiri","Rice ball",10,20],["Lámen","Ramen",20,50],["Menu completo","Full meal",32,90]],
+ "clinic":[["Eletrólitos","Electrolytes",14,18],["Reposição IV","IV therapy",29,42],["Tratamento","Treatment",52,80]]
+}
+func purchase(w,row):
+ var en=int(w.lang.english)
+ var item=SERVICES[mode][row]
+ var field="food" if mode=="food" else "energy"
+ var gain=mini(item[3],100-life.get(field))
+ if gain<=0:
+  note=["Você já está no máximo","Already full"][en]
+  return
+ if !life.pay(w,item[2]):return
+ life.set(field,life.get(field)+gain)
+ note=item[en]+"   +"+str(gain)+"   •   −"+str(item[2])+" CR"
+
 func list_ids(w):
+ if mode in SERVICES:return [0,1,2]
  if w.shift.step==w.shift.LINK:return [3,0,1,2]
  return [0,1,2]
 func activate(w,row):
@@ -123,6 +146,9 @@ func activate(w,row):
  if row<0 or row>ids.size():return
  if row==ids.size():
   close(w)
+  return
+ if mode in SERVICES:
+  purchase(w,row)
   return
  var i=ids[row]
  mode=""
@@ -157,11 +183,12 @@ func indoor_hud(w):
  var mid=w.size.x*.5
  var line=["Mesa • Casa     Cama • Descanso","Desk • Home     Bed • Rest"][en] if flat else ["Aproxime-se de uma estação NEXUS","Walk up to a NEXUS station"][en]
  if s.step==s.LINK:line=["Escolha 8841 em uma estação NEXUS","Select 8841 at a NEXUS station"][en]
+ if s.step==s.LINK and s.elapsed<3.:line=["Bem-vindo ao seu primeiro turno.","Welcome to your first shift."][en]
  w.hud.draw_rect(Rect2(mid-218,78,436,42),w.D)
  w.label(Vector2(mid,99),line,18,w.Y)
  var action=place(w)
  if action=="":return
- var names={"home":["APARTAMENTO","APARTMENT"],"bed":["DESCANSO","REST"],"rig":["TERMINAL","TERMINAL"],"port":["MISSÕES","MISSIONS"],"leave":["SAIR PARA A RUA","EXIT TO STREET"]}
+ var names={"home":["APARTAMENTO","APARTMENT"],"bed":["DESCANSO","REST"],"rig":["TERMINAL","TERMINAL"],"port":["MISSÕES","MISSIONS"]}
  var rect=w.gear.shop(w)
  w.glass.panel(w.hud,rect)
  w.label(rect.get_center(),names[action][en],18,w.Y)
@@ -216,12 +243,15 @@ func paint(w):
  var ids=list_ids(w)
  var p=rect(w,0).get_center()
  var title=("412" if remote else "VEKTOR  0"+str(seat+1))+"  /  "+["ESCOLHER E CONECTAR","SELECT & CONNECT"][en]
+ var service=mode in SERVICES
+ if service:
+  title=w.gear.nearby+"    /    "+(["Alimentação","Food"][en]+" %d/100"%life.food if mode=="food" else ["Energia","Energy"][en]+" %d/100"%life.energy)
  w.hud.draw_rect(Rect2(Vector2.ZERO,w.size),Color("020817a8"))
  var frame=Rect2(p-Vector2(343,129),Vector2(686,522))
  w.hud.draw_rect(frame,Color("071525f5"))
  w.hud.draw_rect(frame,w.C,false,2.)
  w.label(p-Vector2(0,90),title+"     •     %d CR"%w.gear.credits,22,w.C)
- note=["Escolha a missão para conectar","Select a mission to connect"][en]
+ if !service:note=["Escolha a missão para conectar","Select a mission to connect"][en]
  for j in ids.size()+1:
   var r=rect(w,j)
   w.hud.draw_rect(r,Color("102339f7"))
@@ -232,7 +262,11 @@ func paint(w):
   var i=ids[j]
   var name=""
   var desc=""
-  if i==3:
+  if service:
+   var item=SERVICES[mode][j]
+   name=item[en]+"   •   %d CR"%item[2]
+   desc="+%d "%item[3]+(["alimentação","food"][en] if mode=="food" else ["energia","energy"][en])
+  elif i==3:
    name="VEKTOR  8841    •    160 CR"
    desc=["História  /  Fundição   •   Restaurar três terminais","Story  /  Foundry   •   Restore three terminals"][en]
   else:
@@ -253,9 +287,3 @@ func overlay(w):
   w.hud.draw_rect(banner,w.D)
   w.label(banner.get_center(),life.status(en),16,w.Y if warning else w.C)
   if life.day()>life.due.min():w.label(banner.get_center()+Vector2(0,34),["Contas vencidas  •  412","Bills overdue  •  412"][en],16,w.R)
- var where=place(w)
- if where=="" or w.state!="play":return
- var box=w.gear.shop(w)
- w.hud.draw_rect(box,w.D)
- w.glass.panel(w.hud,box)
- w.label(box.get_center(),{"office":["ENTRAR • VEKTOR","ENTER • VEKTOR"],"flat":["ENTRAR • 412","ENTER • 412"]}[where][en],18,w.Y)

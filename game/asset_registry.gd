@@ -42,7 +42,7 @@ func texture(slot,key):
 
 # Explicit manifest works with remapped Android resources too.
 const BUILT={
- "district":["biome0","biome1","descent0","descent1","grate","holo0","holo1","holo2","lane_marks","salvage","shutter0_-1","shutter0_1","shutter1_-1","shutter1_1","skywalk","store0","store1","store2","tower0","tower0_near","tower1","tower1_near","tower2","tower2_near","trail0","trail1","trail2","trail3","world"],
+ "district":["biome0","biome1","descent0","descent1","grate","holo0","holo1","holo2","lane_marks","platform","salvage","shutter0_-1","shutter0_1","shutter1_-1","shutter1_1","skywalk","store0","store1","store2","tower0","tower0_near","tower1","tower1_near","tower2","tower2_near","trail0","trail1","trail2","trail3","world"],
  "dungeon":["bulkhead0","bulkhead1","bulkhead2","cache","cache_lid","cargo0","cargo1","cargo2","cell","courier","pulse","pulse_sector0","pulse_sector1","pulse_sector2","room0","room1","room2","room3","room4","service_deck","vault_panel","warning0","warning1","warning2","wing_14","wing_5","wing_bridge","wing_case","wing_deck","wing_rim","wing_slab","wing_tower","works","works0","works1","works2","works_near"],
 }
 var loaded_count=0

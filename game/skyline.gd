@@ -53,19 +53,24 @@ func setup(w,k):
   ship.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   flights.append(ship)
  # Beyond the perimeter, stagger service towers and lit window strips.
- for i in 16:
+ for i in 28:
   var key="spire"+str(i%3)
   if !k.models.has(key):
    k.part(0,7,0,9,28,8,k.BLACK)
    for side in [-1,1]:
     k.part(4*side,8,4,.32,27,.5,k.STEEL)
-    k.part(4*side,14,4.31,.11,12,.12,[k.ICE,k.GOLD,k.PINK][i])
+    k.part(4*side,14,4.31,.11,12,.12,[k.ICE,k.GOLD,k.PINK][i%3])
    for j in 13:
     for l in 5:
      k.part(l*1.48-3,j*1.5,4,1.18,.46,.12,k.GOLD if (j*7+l)%6==0 else k.STEEL)
      k.part(4.5,j*1.5,l*1.48-3,.12,.46,1.18,k.ICE if (j+l)%4==0 else k.STEEL)
   var spire=k.finish(root,key)
-  spire.position=Vector3(-50+i*11,-(i*7%10),-52) if i<10 else Vector3(-155,-(i*7%10),-28+(i-10)*11)
+  # Continue the skyline behind the freight yards and the two turning loops.
+  if i<20:spire.position=Vector3(-104+i*11,-(i*7%8),-49.-(i%3)*2.)
+  else:spire.position=Vector3(-117 if i<24 else 117,-(i*7%8),-33+(i%4)*19)
+  spire.visibility_range_end=48.
+  spire.visibility_range_end_margin=3.
+  spire.lod_bias=.23
   spire.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func allows(p,q):
