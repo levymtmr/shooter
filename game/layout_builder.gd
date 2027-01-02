@@ -7,6 +7,14 @@ var batches={}
 func seed_for(w):
  return w.gear.world_seed ^ (w.dungeon.expedition*31+w.wave*7919+w.dungeon.index)
 
+const ROOMS=[
+ preload("res://scenes/dungeons/Fundicao.tscn"),
+ preload("res://scenes/dungeons/Nucleo.tscn"),
+ preload("res://scenes/dungeons/ForjaDoTita.tscn"),
+ preload("res://scenes/dungeons/CamaraEspectral.tscn"),
+ preload("res://scenes/dungeons/Cisterna.tscn")
+]
+
 func rooms(w,kit):
  for i in 5:
   w.walls=[]
@@ -22,7 +30,18 @@ func rooms(w,kit):
      kit.part(j*2,.88,side*12,1.85,.66,1.1,kit.STEEL)
   w.levels.build(w,kit,i,color)
   if !kit.models.has("room"+str(i)):w.dungeon.industrial(kit,color)
-  var node=kit.finish(w,"room"+str(i))
+  var node=ROOMS[i].instantiate()
+  node.get_node("Referencia").free()
+  var shell=node.get_node("Sala").find_children("*","MeshInstance3D",true,false)[0]
+  var works=node.get_node("Industrial").find_children("*","MeshInstance3D",true,false)[0]
+  shell.mesh=kit.bake("room"+str(i))
+  # Sector-specific meshes are pooled. Retain the authored transforms for each room.
+  var mounts=[]
+  for item in node.get_children():
+   if !item.has_meta("module"):continue
+   mounts.append(item.transform)
+   item.free()
+  w.add_child(node)
   node.hide()
   var grid=AStarGrid2D.new()
   grid.region=Rect2i(-25,-11,51,23)
@@ -32,7 +51,7 @@ func rooms(w,kit):
    for y in range(-11,12):
     for wall in w.walls:
      if wall[3].has_point(Vector2(x,y)):grid.set_point_solid(Vector2i(x,y))
-  w.dungeon.rooms.append({node=node,walls=w.walls,grid=grid})
+  w.dungeon.rooms.append({node=node,shell=shell,works=works,mounts=mounts,walls=w.walls,grid=grid})
  w.walls=w.dungeon.city_walls
  build_edge(w,w.lighting.library)
 

@@ -190,7 +190,7 @@ func actor(parent,kind):
   foot.position.z=s*.25
   feet.append(foot)
  return [torso,feet[0],feet[1],weapon]
-func tower(parent,x,z,style):
+func tower(parent,x,z,style,lot):
  var neon=[ICE,PINK,GOLD][style]
  var key="tower"+str(style)
  if !models.has(key):
@@ -295,7 +295,7 @@ func tower(parent,x,z,style):
  var pos=Vector2(x,z)
  var room=interior(parent,style,neon)
  room.position=node.position
- if !metropolis.meshes.is_empty():metropolis.shop(node,room,style,x,z)
+ if !metropolis.meshes.is_empty():metropolis.shop(node,style,lot)
  var holo_key="holo"+str(style)
  if !models.has(holo_key):
   if style==1:
@@ -345,15 +345,16 @@ func plaza(w,x,z):
   w.obstacle(Vector2(x+3.46,z+.3),Vector2(1.14,1.01),true)
 
 func district(parent):
- for x in [-97,-43,-27,-11,11,27,43,97]:
-  for z in ([-30,-15,15,30] if abs(x)>90 else [-25,-11,11,25]):
-   if abs(x)==27 and abs(z)==25:
-    plaza(parent,x,z)
-    continue
-   var style=posmod(int(x/4)+int(z/7),3)
-   if z==-11 and x==-11:style=2
-   if z==-11 and x==-27:style=0
-   tower(parent,x,z,style)
+ var city=parent.get_node("Distrito07")
+ # Runtime replaces only the preview of animated bridges, seeded sectors and floor.
+ if city.has_node("Referencia"):city.get_node("Referencia").free()
+ for lot in city.get_node("Quadras").get_children():
+  if !lot.has_meta("style"):continue
+  var style=lot.get_meta("style")
+  var at=lot.position
+  if style<0:plaza(parent,at.x,at.z)
+  else:tower(parent,at.x,at.z,style,lot)
+  lot.free()
  for s in [-1,1]:
   for t in [-1,1]:
    for i in 3:parent.obstacle(Vector2(s*(6+16*i),t*4),Vector2(1.06,.68),false)
@@ -388,8 +389,11 @@ func district(parent):
    for x in [11,27,43]:
     for j in range(-4,5):
      part(s*x,.036,j*.7,2.25,.014,.32,EDGE)
- finish(parent,"world")
- if !metropolis.meshes.is_empty():metropolis.street(parent)
+ if metropolis.meshes.is_empty():finish(parent,"world")
+ else:
+  var avenue=city.get_node("Avenida")
+  avenue.get_node("Base").find_children("*","MeshInstance3D",true,false)[0].mesh=models.world
+  metropolis.bind_scene(avenue,material)
  # One instanced drain cassette per service bay with open slats and exposed bus.
  if !models.has("grate"):
   part(0,.009,0,1.54,.012,.464,BLACK,BEVEL)
@@ -538,7 +542,23 @@ func upgrades(torso,weapon):
   pieces.append(finish(torso,"carbono" if tier==0 else "titanio"))
  return pieces
 
+const STORES=[preload("res://scenes/interiores/KaiRamen.tscn"),preload("res://scenes/interiores/RiftMed.tscn"),preload("res://scenes/interiores/IonTech.tscn")]
 func interior(parent,style,neon):
+ if !metropolis.meshes.is_empty():
+  var store=STORES[style].instantiate()
+  store.get_node("Referencia").free()
+  parent.add_child(store)
+  store.hide()
+  var counter=store.get_node("Balcao").find_children("*","MeshInstance3D",true,false)[0]
+  counter.mesh=models["store"+str(style)]
+  counter.material_override=shop_material
+  var marker=store.get_node("Atendente")
+  var seller=citizen(store,style)
+  seller.transform=marker.transform
+  marker.free()
+  store.move_child(seller,0)
+  metropolis.bind_scene(store,material)
+  return store
  var key="store"+str(style)
  if !models.has(key):
   part(0,1.9,-4.85,11,3.8,.3,BLACK)

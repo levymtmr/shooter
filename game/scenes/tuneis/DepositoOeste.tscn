@@ -1,0 +1,66 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://art/metropolis/sci-fi-power-generator.glb" id="1_qfwom"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/DepositoOesteEstrutura0.res" id="2_orrc4"]
+[ext_resource type="PackedScene" path="res://art/metropolis/sci-fi-computer-terminal.glb" id="3_mcnup"]
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.012, 0.022, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.77, 1, 1)
+ambient_light_energy = 0.83
+tonemap_mode = 2
+
+[node name="DepositoOeste" type="Node3D"]
+
+[node name="Reactor" parent="." instance=ExtResource("1_qfwom")]
+transform = Transform3D(-3.6717566e-08, 0, 0.84, 0, 0.84, 0, -0.84, 0, -3.6717566e-08, -2.76, 0, -3)
+metadata/module = "reactor"
+
+[node name="Reactor2" parent="." instance=ExtResource("1_qfwom")]
+transform = Transform3D(-3.6717566e-08, 0, 0.84, 0, 0.84, 0, -0.84, 0, -3.6717566e-08, -2.76, 0, 1)
+metadata/module = "reactor"
+
+[node name="Reactor3" parent="." instance=ExtResource("1_qfwom")]
+transform = Transform3D(-3.6717566e-08, 0, 0.84, 0, 0.84, 0, -0.84, 0, -3.6717566e-08, -2.76, 0, 4)
+metadata/module = "reactor"
+
+[node name="Reactor4" parent="." instance=ExtResource("1_qfwom")]
+transform = Transform3D(-3.6717566e-08, 0, -0.84, 0, 0.84, 0, 0.84, 0, -3.6717566e-08, 2.76, 0, -3)
+metadata/module = "reactor"
+
+[node name="Reactor5" parent="." instance=ExtResource("1_qfwom")]
+transform = Transform3D(-3.6717566e-08, 0, -0.84, 0, 0.84, 0, 0.84, 0, -3.6717566e-08, 2.76, 0, 1)
+metadata/module = "reactor"
+
+[node name="Reactor6" parent="." instance=ExtResource("1_qfwom")]
+transform = Transform3D(-3.6717566e-08, 0, -0.84, 0, 0.84, 0, 0.84, 0, -3.6717566e-08, 2.76, 0, 4)
+metadata/module = "reactor"
+
+[node name="DepositoOesteEstrutura0" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2_orrc4")
+metadata/liga = true
+
+[node name="Terminal" parent="." instance=ExtResource("3_mcnup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -5)
+metadata/module = "terminal"
+
+[node name="Entrada" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
+
+[node name="Referencia" type="Node3D" parent="."]
+
+[node name="Ambiente" type="WorldEnvironment" parent="Referencia"]
+environment = SubResource("Environment_preview")
+
+[node name="Sol" type="DirectionalLight3D" parent="Referencia"]
+rotation_degrees = Vector3(-48, 55, 0)
+light_energy = 1.5
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="Referencia"]
+position = Vector3(10, 14.6921, 10)
+rotation_degrees = Vector3(-45, 45, 0)
+fov = 55.0
+current = true

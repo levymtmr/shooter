@@ -1,0 +1,69 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://art/district/store2.glb" id="1_glb"]
+[ext_resource type="PackedScene" path="res://art/cast/man-in-trench-coat.glb" id="2_glb"]
+[ext_resource type="PackedScene" path="res://art/metropolis/sci-fi-server-rack.glb" id="3_glb"]
+[ext_resource type="PackedScene" path="res://art/metropolis/sci-fi-computer-terminal.glb" id="4_glb"]
+[ext_resource type="PackedScene" path="res://art/metropolis/sci-fi-control-panel.glb" id="5_glb"]
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.012, 0.022, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.77, 1, 1)
+ambient_light_energy = 0.83
+tonemap_mode = 2
+
+
+[node name="IonTech" type="Node3D"]
+
+[node name="Balcao" parent="." instance=ExtResource("1_glb")]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0)
+
+[node name="Atendente" parent="." instance=ExtResource("2_glb")]
+position = Vector3(0, 0.2, -3.14)
+rotation = Vector3(0, -1.570796, 0)
+scale = Vector3(0.74, 1, 0.69)
+
+[node name="Equipamento1" parent="." instance=ExtResource("3_glb")]
+position = Vector3(4.63, 0.19, 3.64)
+rotation = Vector3(0, -0.9, 0)
+metadata/module = "cabinet"
+
+[node name="Equipamento2" parent="." instance=ExtResource("3_glb")]
+position = Vector3(-3.54, 0.24, -2.39)
+rotation = Vector3(0, 0.35, 0)
+metadata/module = "cabinet"
+
+[node name="Equipamento3" parent="." instance=ExtResource("3_glb")]
+position = Vector3(3.54, 0.24, -2.39)
+rotation = Vector3(0, -0.35, 0)
+metadata/module = "cabinet"
+
+[node name="Terminal" parent="." instance=ExtResource("4_glb")]
+position = Vector3(-2.12, 1.39, -1.96)
+rotation = Vector3(0, 0.23, 0)
+scale = Vector3(0.61, 0.61, 0.61)
+metadata/module = "terminal"
+
+[node name="Painel" parent="." instance=ExtResource("5_glb")]
+position = Vector3(0.15, 1.83, -3.86)
+rotation = Vector3(0, 0, 0)
+metadata/module = "panel"
+
+[node name="Referencia" type="Node3D" parent="."]
+
+[node name="Ambiente" type="WorldEnvironment" parent="Referencia"]
+environment = SubResource("Environment_preview")
+
+[node name="Sol" type="DirectionalLight3D" parent="Referencia"]
+rotation_degrees = Vector3(-48, 55, 0)
+light_energy = 1.5
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="Referencia"]
+position = Vector3(9, 13.73, 9)
+rotation_degrees = Vector3(-45, 45, 0)
+fov = 48.0
+current = true

@@ -1,7 +1,7 @@
 extends RefCounted
 const Addr=preload("res://addresses.gd")
-const FLAT=Addr.FLAT
-const PORT=Addr.VEKTOR
+var FLAT=Addr.FLAT
+var PORT=Addr.VEKTOR
 var address=Addr.new()
 var seat=0
 var street=0
@@ -62,12 +62,12 @@ func place(w):
  if w.dungeon.index>=0:return ""
  if s.step in [s.VISIT,s.WORK,s.LINK]:
   if s.step==s.VISIT:
-   if s.pos.distance_to(Vector2(1,-.68))<1.68:return "home"
-   if s.pos.distance_to(Vector2(-2.6,-.14))<1.48:return "bed"
+   if s.pos.distance_to(s.desk)<1.68:return "home"
+   if s.pos.distance_to(s.bedside)<1.48:return "bed"
    if life.built and s.pos.distance_to(life.SITES[life.spots[3]])<1.44:return "rig"
   else:
    for i in 2:
-    if s.pos.distance_to(Addr.SEATS[i])<1.95:
+    if s.pos.distance_to(address.seats[i])<1.95:
      seat=i
      return "port"
   return ""
@@ -79,7 +79,8 @@ func try_enter(w):
  if s.active() and s.step!=s.STREET and !(s.step==s.Case.RETURN_HOME and i==0):return false
  address.inside=1.
  w.mixer.cue("dash",-20.,.76)
- s.pos=Addr.ENTRY
+ var entry=(s.home if i==0 else s.office).get_node("Entrada").position
+ s.pos=Vector2(entry.x,entry.z)
  if s.step==s.Case.RETURN_HOME:
   s.case.interact(w,s,0)
  else:

@@ -1,0 +1,66 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://art/metropolis/laboratory-incubator.glb" id="1_egk55"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/ClinicaLesteEstrutura0.res" id="2_bgnmv"]
+[ext_resource type="PackedScene" path="res://art/metropolis/sci-fi-computer-terminal.glb" id="3_v2fnc"]
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.012, 0.022, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.77, 1, 1)
+ambient_light_energy = 0.83
+tonemap_mode = 2
+
+[node name="ClinicaLeste" type="Node3D"]
+
+[node name="Incubator" parent="." instance=ExtResource("1_egk55")]
+transform = Transform3D(-3.6717566e-08, 0, 0.84, 0, 0.84, 0, -0.84, 0, -3.6717566e-08, -2.76, 0, -3)
+metadata/module = "incubator"
+
+[node name="Incubator2" parent="." instance=ExtResource("1_egk55")]
+transform = Transform3D(-3.6717566e-08, 0, 0.84, 0, 0.84, 0, -0.84, 0, -3.6717566e-08, -2.76, 0, 1)
+metadata/module = "incubator"
+
+[node name="Incubator3" parent="." instance=ExtResource("1_egk55")]
+transform = Transform3D(-3.6717566e-08, 0, 0.84, 0, 0.84, 0, -0.84, 0, -3.6717566e-08, -2.76, 0, 4)
+metadata/module = "incubator"
+
+[node name="Incubator4" parent="." instance=ExtResource("1_egk55")]
+transform = Transform3D(-3.6717566e-08, 0, -0.84, 0, 0.84, 0, 0.84, 0, -3.6717566e-08, 2.76, 0, -3)
+metadata/module = "incubator"
+
+[node name="Incubator5" parent="." instance=ExtResource("1_egk55")]
+transform = Transform3D(-3.6717566e-08, 0, -0.84, 0, 0.84, 0, 0.84, 0, -3.6717566e-08, 2.76, 0, 1)
+metadata/module = "incubator"
+
+[node name="Incubator6" parent="." instance=ExtResource("1_egk55")]
+transform = Transform3D(-3.6717566e-08, 0, -0.84, 0, 0.84, 0, 0.84, 0, -3.6717566e-08, 2.76, 0, 4)
+metadata/module = "incubator"
+
+[node name="ClinicaLesteEstrutura0" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2_bgnmv")
+metadata/liga = true
+
+[node name="Terminal" parent="." instance=ExtResource("3_v2fnc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -5)
+metadata/module = "terminal"
+
+[node name="Entrada" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
+
+[node name="Referencia" type="Node3D" parent="."]
+
+[node name="Ambiente" type="WorldEnvironment" parent="Referencia"]
+environment = SubResource("Environment_preview")
+
+[node name="Sol" type="DirectionalLight3D" parent="Referencia"]
+rotation_degrees = Vector3(-48, 55, 0)
+light_energy = 1.5
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="Referencia"]
+position = Vector3(10, 14.6921, 10)
+rotation_degrees = Vector3(-45, 45, 0)
+fov = 55.0
+current = true

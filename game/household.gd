@@ -130,7 +130,7 @@ func choose(w,i):
     advance(8,true)
     sleep_time=1.45
     w.shift.resident.rotation=Vector3(-PI*.5,0,0)
-    w.shift.resident.position=w.shift.BASE+Vector3(-2.57,1.09,-.66)
+    w.shift.resident.position=w.shift.bed_position
     n.note=["Você dormiu 8 horas","You slept 8 hours"][en]
    else:page(w,["bills","decor","rig","journal"][i-2])
   "bills":

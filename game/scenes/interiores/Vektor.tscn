@@ -1,0 +1,182 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="PackedScene" path="res://art/metropolis/sci-fi-server-rack.glb" id="1_ifsks"]
+[ext_resource type="PackedScene" path="res://art/metropolis/sci-fi-control-panel.glb" id="2_nfyvl"]
+[ext_resource type="PackedScene" path="res://art/metropolis/sci-fi-computer-terminal.glb" id="3_uo5b5"]
+[ext_resource type="PackedScene" path="res://art/metropolis/gaming-chair.glb" id="4_ubm73"]
+[ext_resource type="PackedScene" path="res://art/metropolis/standing-desk.glb" id="5_qrt4p"]
+[ext_resource type="PackedScene" path="res://art/metropolis/executive-leather-office-chair.glb" id="6_n4h2r"]
+[ext_resource type="PackedScene" path="res://art/metropolis/desktop-computer-monitor.glb" id="7_6tca4"]
+[ext_resource type="PackedScene" path="res://art/metropolis/mechanical-keyboard.glb" id="8_r7ipk"]
+[ext_resource type="PackedScene" path="res://art/cast/man-in-denim-jacket.glb" id="9_p0qxm"]
+[ext_resource type="PackedScene" path="res://art/metropolis/open-laptop-computer.glb" id="10_v5ula"]
+[ext_resource type="PackedScene" path="res://art/cast/realistic-female-character.glb" id="11_tuogo"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/VektorEstrutura0.res" id="12_eqbjq"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/VektorPorta0.res" id="13_yxl35"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/VektorEstrutura1.res" id="14_ltodq"]
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.012, 0.022, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.77, 1, 1)
+ambient_light_energy = 0.83
+tonemap_mode = 2
+
+[node name="Vektor" type="Node3D"]
+
+[node name="Cabinet" parent="." instance=ExtResource("1_ifsks")]
+transform = Transform3D(0.86, 0, 0, 0, 0.86, 0, 0, 0, 0.86, -3.72, 0, -2.64)
+metadata/module = "cabinet"
+
+[node name="Cabinet2" parent="." instance=ExtResource("1_ifsks")]
+transform = Transform3D(0.86, 0, 0, 0, 0.86, 0, 0, 0, 0.86, 3.62, 0, -2.64)
+metadata/module = "cabinet"
+
+[node name="Letreiro" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.72, -3.23)
+pixel_size = 0.0039
+modulate = Color(0.21176471, 0.9372549, 1, 1)
+text = "V E K T O R    /    N E U R A L    S Y S T E M S"
+font_size = 64
+outline_size = 6
+
+[node name="Panel" parent="." instance=ExtResource("2_nfyvl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.65, -2.98)
+metadata/module = "panel"
+
+[node name="Terminal" parent="." instance=ExtResource("3_uo5b5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.94, 0, -1.55)
+metadata/module = "terminal"
+
+[node name="LinkSeat" parent="." instance=ExtResource("4_ubm73")]
+transform = Transform3D(0.94, 0, 0, 0, 0.77, 0, 0, 0, 0.85, 1, 0, -1.45)
+metadata/module = "link_seat"
+
+[node name="Desk" parent="." instance=ExtResource("5_qrt4p")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 0.8586956, 0, -1, 0, -4.371139e-08, -3.83, 0, 0.62)
+metadata/module = "desk"
+
+[node name="TaskSeat" parent="." instance=ExtResource("6_n4h2r")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 0.82, 0, -1, 0, -4.371139e-08, -3.03, 0, 0.62)
+metadata/module = "task_seat"
+
+[node name="Display" parent="." instance=ExtResource("7_6tca4")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -4, 0.79, 0.62)
+metadata/module = "display"
+
+[node name="Keyboard" parent="." instance=ExtResource("8_r7ipk")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.54, 0.79, 0.62)
+metadata/module = "keyboard"
+
+[node name="Operador0" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.13, 0, 0.62)
+
+[node name="Modelo" parent="Operador0" instance=ExtResource("9_p0qxm")]
+transform = Transform3D(0.74, 0, 0, 0, 1, 0, 0, 0, 0.69, 0, 0, 0)
+
+[node name="Letreiro2" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.94, 1.12, -1.37)
+pixel_size = 0.0011
+modulate = Color(0.21176471, 0.9372549, 1, 1)
+text = "NEXUS   //   01"
+font_size = 64
+outline_size = 6
+
+[node name="Letreiro3" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 2.39, -1.84)
+pixel_size = 0.0047
+billboard = 1
+modulate = Color(0.21176471, 0.9372549, 1, 1)
+text = "NEXUS   01"
+font_size = 64
+outline_size = 6
+
+[node name="Panel2" parent="." instance=ExtResource("2_nfyvl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.76, 1.65, -2.98)
+metadata/module = "panel"
+
+[node name="Terminal2" parent="." instance=ExtResource("3_uo5b5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0, -1.55)
+metadata/module = "terminal"
+
+[node name="LinkSeat2" parent="." instance=ExtResource("4_ubm73")]
+transform = Transform3D(0.94, 0, 0, 0, 0.77, 0, 0, 0, 0.85, -1.76, 0, -1.45)
+metadata/module = "link_seat"
+
+[node name="Desk2" parent="." instance=ExtResource("5_qrt4p")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1.0543479, 0, -1, 0, -4.371139e-08, -3.83, 0, 2.44)
+metadata/module = "desk"
+
+[node name="Laptop" parent="." instance=ExtResource("10_v5ula")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.66, 0.97, 2.44)
+metadata/module = "laptop"
+
+[node name="Operador1" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.13, 0, 2.44)
+
+[node name="Modelo" parent="Operador1" instance=ExtResource("11_tuogo")]
+transform = Transform3D(0.74, 0, 0, 0, 1, 0, 0, 0, 0.69, 0, 0, 0)
+
+[node name="Letreiro4" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 1.12, -1.37)
+pixel_size = 0.0011
+modulate = Color(0.21176471, 0.9372549, 1, 1)
+text = "NEXUS   //   02"
+font_size = 64
+outline_size = 6
+
+[node name="Letreiro5" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.76, 2.39, -1.84)
+pixel_size = 0.0047
+billboard = 1
+modulate = Color(0.21176471, 0.9372549, 1, 1)
+text = "NEXUS   02"
+font_size = 64
+outline_size = 6
+
+[node name="VektorEstrutura0" type="MeshInstance3D" parent="."]
+mesh = ExtResource("12_eqbjq")
+metadata/liga = true
+
+[node name="VektorPorta0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 0, 1.59)
+mesh = ExtResource("13_yxl35")
+metadata/liga = true
+
+[node name="VektorPorta1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 0, 2.41)
+mesh = ExtResource("13_yxl35")
+metadata/liga = true
+
+[node name="Letreiro6" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.08, 2.85, 2)
+pixel_size = 0.0039
+billboard = 1
+modulate = Color(0.21176471, 0.9372549, 1, 1)
+text = "EXIT  ›"
+font_size = 64
+outline_size = 6
+
+[node name="VektorEstrutura1" type="MeshInstance3D" parent="."]
+mesh = ExtResource("14_ltodq")
+metadata/liga = true
+
+[node name="Entrada" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.12, 0, 1.65)
+
+[node name="Referencia" type="Node3D" parent="."]
+
+[node name="Ambiente" type="WorldEnvironment" parent="Referencia"]
+environment = SubResource("Environment_preview")
+
+[node name="Sol" type="DirectionalLight3D" parent="Referencia"]
+rotation_degrees = Vector3(-48, 55, 0)
+light_energy = 1.5
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="Referencia"]
+position = Vector3(6.5, 9.95239, 6.5)
+rotation_degrees = Vector3(-45, 45, 0)
+fov = 48.0
+current = true

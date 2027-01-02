@@ -1,0 +1,82 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" path="res://art/dungeon/room2.glb" id="1_gofql"]
+[ext_resource type="PackedScene" path="res://art/dungeon/works.glb" id="2_pp4mj"]
+[ext_resource type="PackedScene" path="res://art/metropolis/electrical-transformer-model.glb" id="3_giilx"]
+[ext_resource type="PackedScene" path="res://art/metropolis/sci-fi-power-generator.glb" id="4_3tupm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_thcu4"]
+albedo_color = Color(0.17254902, 0.25882354, 0.33333334, 1)
+roughness = 0.37
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_plc0m"]
+material = SubResource("StandardMaterial3D_thcu4")
+size = Vector2(50, 24)
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.012, 0.022, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.77, 1, 1)
+ambient_light_energy = 0.83
+tonemap_mode = 2
+
+[node name="ForjaDoTita" type="Node3D"]
+
+[node name="Sala" parent="." instance=ExtResource("1_gofql")]
+
+[node name="Industrial" parent="." instance=ExtResource("2_pp4mj")]
+
+[node name="Entrada" type="Marker3D" parent="."]
+
+[node name="Referencia" type="Node3D" parent="."]
+
+[node name="Piso" type="MeshInstance3D" parent="Referencia"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
+mesh = SubResource("PlaneMesh_plc0m")
+
+[node name="Coil" parent="." instance=ExtResource("3_giilx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 3.24, -4.85)
+metadata/module = "coil"
+
+[node name="Reactor" parent="." instance=ExtResource("4_3tupm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.36, -11.94)
+metadata/module = "reactor"
+
+[node name="Coil2" parent="." instance=ExtResource("3_giilx")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -10.5, 3.24, 4.85)
+metadata/module = "coil"
+
+[node name="Reactor2" parent="." instance=ExtResource("4_3tupm")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5, 1.36, 11.94)
+metadata/module = "reactor"
+
+[node name="Coil3" parent="." instance=ExtResource("3_giilx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 3.24, -4.85)
+metadata/module = "coil"
+
+[node name="Reactor3" parent="." instance=ExtResource("4_3tupm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1.36, -11.94)
+metadata/module = "reactor"
+
+[node name="Coil4" parent="." instance=ExtResource("3_giilx")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 10.5, 3.24, 4.85)
+metadata/module = "coil"
+
+[node name="Reactor4" parent="." instance=ExtResource("4_3tupm")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5, 1.36, 11.94)
+metadata/module = "reactor"
+
+[node name="Ambiente" type="WorldEnvironment" parent="Referencia"]
+environment = SubResource("Environment_preview")
+
+[node name="Sol" type="DirectionalLight3D" parent="Referencia"]
+rotation_degrees = Vector3(-48, 55, 0)
+light_energy = 1.5
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="Referencia"]
+position = Vector3(25, 36.3553, 25)
+rotation_degrees = Vector3(-45, 45, 0)
+fov = 49.0
+current = true

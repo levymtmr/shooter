@@ -46,23 +46,20 @@ func place(w,key,mat):
  return n
 
 func populate(w,k):
- cordon=place(w,"cordon",k.material)
- cordon.hide()
- nursery=place(w,"nursery",k.material)
- nursery.hide()
+ var colony=preload("res://scenes/dungeons/Colonia09.tscn").instantiate()
+ colony.get_node("Referencia").free()
+ w.add_child(colony)
+ cordon=colony.get_node("Perimetro")
+ nursery=colony.get_node("Incubadora")
+ for item in colony.get_children():
+  item.hide()
+  for n in item.find_children("*","MeshInstance3D",true,false):n.material_override=k.material
+  if item.name.begins_with("Defesa"):ramparts.append(item)
  for i in 15:
   var n=place(w.actors[i+1].n,"razor",carapace[0])
   n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   n.hide()
   swarm.append(n)
- for s in [-1,1]:
-  for t in [-1,1]:
-   for spec in [["brood",6.79,8.98],["bunker",2.6,8.88],["brood",9.87,4.49]]:
-    var n=place(w,spec[0],k.material)
-    n.position=Vector3(s*spec[1],3.29 if spec[1]>9. else 0.,t*spec[2])
-    n.rotation.y=atan2(t*spec[2],-s*spec[1])
-    n.hide()
-    ramparts.append(n)
 
 func select_room(w):
  var active=w.dungeon.index==ZONE

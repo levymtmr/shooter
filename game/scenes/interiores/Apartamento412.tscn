@@ -1,0 +1,86 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://art/metropolis/wooden-platform-bed.glb" id="1_qluju"]
+[ext_resource type="PackedScene" path="res://art/metropolis/sliding-door-wardrobe.glb" id="2_mpu0l"]
+[ext_resource type="PackedScene" path="res://art/metropolis/oak-dining-table.glb" id="3_vdsx0"]
+[ext_resource type="PackedScene" path="res://art/metropolis/open-laptop-computer.glb" id="4_u3fl1"]
+[ext_resource type="PackedScene" path="res://art/metropolis/industrial-pipe-lamp.glb" id="5_esk2u"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/Apartamento412Estrutura0.res" id="6_7hgu4"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/Apartamento412Porta0.res" id="7_aqcg3"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/Apartamento412Estrutura1.res" id="8_13xbd"]
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.012, 0.022, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.77, 1, 1)
+ambient_light_energy = 0.83
+tonemap_mode = 2
+
+[node name="Apartamento412" type="Node3D"]
+
+[node name="Bed" parent="." instance=ExtResource("1_qluju")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -1.66)
+metadata/module = "bed"
+
+[node name="Wardrobe" parent="." instance=ExtResource("2_mpu0l")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.91, 0, 2)
+metadata/module = "wardrobe"
+
+[node name="Table" parent="." instance=ExtResource("3_vdsx0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -0.88)
+metadata/module = "table"
+
+[node name="Laptop" parent="Table" instance=ExtResource("4_u3fl1")]
+transform = Transform3D(0.9820042, 0, -0.1888589, 0, 1, 0, 0.1888589, 0, 0.9820042, 0.29, 1.04, -0.07)
+metadata/module = "laptop"
+
+[node name="Lamp" parent="Table" instance=ExtResource("5_esk2u")]
+transform = Transform3D(0.78, 0, 0, 0, 0.78, 0, 0, 0, 0.78, 0.96, 1.04, -0.08)
+metadata/module = "lamp"
+
+[node name="Apartamento412Estrutura0" type="MeshInstance3D" parent="."]
+mesh = ExtResource("6_7hgu4")
+metadata/liga = true
+
+[node name="Apartamento412Porta0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 0, 1.59)
+mesh = ExtResource("7_aqcg3")
+metadata/liga = true
+
+[node name="Apartamento412Porta1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 0, 2.41)
+mesh = ExtResource("7_aqcg3")
+metadata/liga = true
+
+[node name="Letreiro" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.08, 2.85, 2)
+pixel_size = 0.0039
+billboard = 1
+modulate = Color(1, 0.6431373, 0.21568628, 1)
+text = "EXIT  ›"
+font_size = 64
+outline_size = 6
+
+[node name="Apartamento412Estrutura1" type="MeshInstance3D" parent="."]
+mesh = ExtResource("8_13xbd")
+metadata/liga = true
+
+[node name="Entrada" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.12, 0, 1.65)
+
+[node name="Referencia" type="Node3D" parent="."]
+
+[node name="Ambiente" type="WorldEnvironment" parent="Referencia"]
+environment = SubResource("Environment_preview")
+
+[node name="Sol" type="DirectionalLight3D" parent="Referencia"]
+rotation_degrees = Vector3(-48, 55, 0)
+light_energy = 1.5
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="Referencia"]
+position = Vector3(6.5, 9.95239, 6.5)
+rotation_degrees = Vector3(-45, 45, 0)
+fov = 48.0
+current = true

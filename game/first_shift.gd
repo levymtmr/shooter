@@ -6,7 +6,8 @@ const VISIT=DONE+1
 const WORK=DONE+2
 const Addr=preload("res://addresses.gd")
 var case=Case.new()
-func target():return Case.TARGETS.get(step,POINTS.get(step))
+var destinations={}
+func target():return destinations.get(step,Case.TARGETS.get(step,POINTS.get(step)))
 func options():return Case.BUTTONS.get(step,QUESTIONS if step==ASK else [])
 func count_buttons():return maxi(1,options().size())
 func on_street():return step in [STREET,LINK] or Case.MARKERS.has(step)
@@ -47,6 +48,11 @@ var office
 var lyra
 var resident
 var staff=[]
+var bed_position
+var bedside
+var desk
+var blocked_home=[]
+
 var domestic=false
 var login_yaw=0.
 const LINK_TIME=2.8
@@ -78,65 +84,39 @@ func setup(w,k):
  case.setup(w,k,office,home)
  sync(w)
 
+const INTERIORS=[preload("res://scenes/interiores/Apartamento412.tscn"),preload("res://scenes/interiores/Vektor.tscn")]
 func room(w,k,work):
- var root=Node3D.new()
+ var root=INTERIORS[int(work)].instantiate()
+ root.get_node("Referencia").free()
  w.add_child(root)
  root.position=BASE
- var trim=k.ICE if work else k.GOLD
- var wall=Color("27364a") if work else Color("51414a")
- for i in 9:
-  for j in 7:k.part(i-4,-.1,j-3,.994,.2,.992,wall if (i+j)%3 else k.STEEL)
- for i in 9:
-  k.part(i-4,1.6,-3.5,.98,3.2,.16,k.BLACK,3)
-  k.part(i-4,2.88,-3.38,.94,.07,.06,trim)
-  k.part(i-4,.18,-3.38,.92,.05,.09,k.ICE)
-  for j in 4:k.part(i-4,1.5+.29*j,-3.38,.86,.22,.04,Color("305872") if j!=2 else Color("386f91"))
- for i in 7:
-  k.part(-4.48,1.5,i-3,.14,3,.99,wall)
-  k.part(-4.36,2.68,i-3,.06,.045,.94,trim)
-  k.part(4.45,.16,i-3,.1,.32,.99,k.STEEL)
- for x in [-3,0,3]:
-  k.part(x,.08,3.44,2.96,.14,.08,k.BLACK)
-  k.part(x,.16,3.44,2.6,.03,.05,trim)
- if work:
-  for x in [-3.72,3.62]:
-   k.metropolis.prop(root,"cabinet",Vector3(x,0,-2.64)).scale=Vector3.ONE*.86
-  w.net.address.sign_at(root,"V E K T O R    /    N E U R A L    S Y S T E M S",Vector3(0,2.72,-3.23),k.ICE,.0039)
-  for i in 2:
-   var x=Addr.SEATS[i].x
-   k.metropolis.prop(root,"panel",Vector3(x,1.65,-2.98))
-   k.metropolis.prop(root,"terminal",Vector3(x+.94,0,-1.55))
-   k.metropolis.prop(root,"link_seat",w.xyz(Addr.SEATS[i])).scale=Vector3(.94,.77,.85)
-   var z=.62+i*1.82
-   var height=.79 if i==0 else .97
-   k.metropolis.prop(root,"desk",Vector3(-3.83,0,z),PI*.5).scale.y=height/.92
-   if i==0:
-    k.metropolis.prop(root,"task_seat",Vector3(-3.03,0,z),PI*.5).scale.y=.82
-    k.metropolis.prop(root,"display",Vector3(-4.,height,z),PI*.5)
-    k.metropolis.prop(root,"keyboard",Vector3(-3.54,height,z),PI*.5)
-   else:
-    k.metropolis.prop(root,"laptop",Vector3(-3.66,height,z),PI*.5)
-   var worker=k.citizen(root,i)
-   worker.position=Vector3(-3.13,0,z)
-   worker.rotation.y=PI
+ k.metropolis.bind_scene(root,k.material)
+ for i in 2:
+  w.net.address.shutters.append(root.get_node(str(root.name)+"Porta"+str(i)))
+  if work:
+   var anchor=root.get_node("Operador"+str(i))
+   anchor.get_node("Modelo").free()
+   var worker=k.citizen(anchor,i)
    staff.append(worker.get_node("Skeleton3D"))
-   w.net.address.sign_at(root,"NEXUS   //   0"+str(i+1),Vector3(x+.94,1.12,-1.37),trim,.0011)
-   var tag=w.net.address.sign_at(root,"NEXUS   0"+str(i+1),Vector3(x,2.39,-1.84),trim,.0047)
-   tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+   var chair=root.get_node("LinkSeat" if i==0 else "LinkSeat2").position
+   w.net.address.seats.append(Vector2(chair.x,chair.z))
+ if work:destinations[LINK]=w.net.address.seats[0]
  else:
-  k.metropolis.prop(root,"bed",Vector3(-3,0,-1.66))
-  k.metropolis.prop(root,"wardrobe",Vector3(-3.91,0,2),PI*.5)
-  k.metropolis.prop(root,"table",Vector3(1,0,-.88))
-  k.metropolis.prop(root,"laptop",Vector3(1.29,1.04,-.95),-.19)
-  k.metropolis.prop(root,"lamp",Vector3(1.96,1.04,-.96)).scale=Vector3.ONE*.78
-  for x in [.62]:
-   k.part(x,1.15,-.88,.19,.23,.19,k.EDGE,1)
-   k.part(x,1.27,-.88,.16,.015,.16,k.BLACK,1)
-  for i in 2:
-   k.part(-.98,.34+i*.7,-2.8,.82,.68,.72,Color("946342"),3)
-   k.part(-.98,.69+i*.7,-2.8,.09,.02,.69,k.EDGE)
- w.net.address.door(k,root,trim,"work" if work else "flat")
- k.finish(root,"shift_office" if work else "shift_home")
+  var bed=root.get_node("Bed")
+  var table=root.get_node("Table")
+  var wardrobe=root.get_node("Wardrobe")
+  bed_position=BASE+bed.transform*Vector3(.43,1.09,1.)
+  bedside=Vector2(bed.position.x+.4,bed.position.z+1.52)
+  desk=Vector2(table.position.x,table.position.z+.2)
+  destinations[COFFEE]=desk
+  destinations[Case.DESK]=desk
+  destinations[CHANGE]=Vector2(wardrobe.position.x+.91,wardrobe.position.z)
+  for part in [bed,table,wardrobe]:
+   var shape=part.find_children("*","MeshInstance3D",true,false)[0]
+   var bounds=part.transform*shape.get_aabb()
+   var footprint=Rect2(bounds.position.x,bounds.position.z,bounds.size.x,bounds.size.z)
+   blocked_home.append(footprint.grow(.26))
+  k.metropolis.bind_scene(table,k.material)
  return root
 
 func sync(w):
@@ -206,8 +186,7 @@ func interior(w,dt):
  for d in [Vector2(v.x,0),Vector2(0,v.y)]:
   var q=(pos+d*dt*3.7).clamp(Vector2(-3.87,-2.83),Vector2(3.67,3.05))
   if home.visible:
-   if (q.x< -1.57 and q.y<.24) or (q.x< -3.21 and q.y>.72):continue
-   if (q.x> -.42 and q.x<2.42 and q.y< -.22) or (q.x>2.6 and q.y< -1.64):continue
+   if blocked_home[0].has_point(q) or blocked_home[1].has_point(q) or blocked_home[2].has_point(q):continue
    if w.net.life.blocks(q,w.net.owned):continue
   elif q.y< -.58 or (q.x< -2.48 and q.y> -.52):continue
   pos=q
@@ -224,7 +203,7 @@ func interior(w,dt):
  elif home.visible:body.rotation.y=-face.angle()
  if step==WAKE:
   body.rotation=Vector3(-PI*.5,0,0)
-  body.position=BASE+Vector3(-2.57,1.09,-.66)
+  body.position=bed_position
  if office.visible:
   for i in staff.size():staff[i].console_pose(1.-i,w.clock+i*2.,true)
  var rig=body.get_node("Skeleton3D")
@@ -232,7 +211,7 @@ func interior(w,dt):
  var yaw=0.
  if step==LOGIN:
   var chair=w.net.life.pieces[4] if domestic else null
-  seat=chair.global_position if domestic else BASE+w.xyz(Addr.SEATS[w.net.seat])
+  seat=chair.global_position if domestic else BASE+w.xyz(w.net.address.seats[w.net.seat])
   yaw=chair.rotation.y if domestic else 0.
   var forward=Vector3(sin(yaw),0,cos(yaw))
   var approach=1. if domestic else smoothstep(0.,.85,elapsed)

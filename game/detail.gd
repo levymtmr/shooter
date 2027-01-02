@@ -73,8 +73,7 @@ func setup(w,k):
   combine(k,"works")
  works_base=k.models["works"]
  for room in w.dungeon.rooms:
-  for child in room.node.get_children():
-   if child is MeshInstance3D and child.mesh==k.models["works"]:works.append(child)
+  works.append(room.works)
  for mode in 3:
   if k.models.has("regalia"+str(mode)):
    for s in ([-1,0,1] if mode==2 else [-1,1]):

@@ -1,0 +1,103 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://art/dungeon/room1.glb" id="5_base"]
+[ext_resource type="PackedScene" path="res://art/hive/cordon.glb" id="1_glb"]
+[ext_resource type="PackedScene" path="res://art/hive/nursery.glb" id="2_glb"]
+[ext_resource type="PackedScene" path="res://art/hive/brood.glb" id="3_glb"]
+[ext_resource type="PackedScene" path="res://art/hive/bunker.glb" id="4_glb"]
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.012, 0.022, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.77, 1, 1)
+ambient_light_energy = 0.83
+tonemap_mode = 2
+
+
+[sub_resource type="StandardMaterial3D" id="Deck"]
+albedo_color = Color(0.15, 0.24, 0.21, 1)
+
+[sub_resource type="PlaneMesh" id="Floor"]
+material = SubResource("Deck")
+size = Vector2(50, 24)
+
+[node name="Colonia09" type="Node3D"]
+
+[node name="Perimetro" parent="." instance=ExtResource("1_glb")]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0)
+
+[node name="Incubadora" parent="." instance=ExtResource("2_glb")]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0)
+
+[node name="Defesa1" parent="." instance=ExtResource("3_glb")]
+position = Vector3(-6.79, 0, -8.98)
+rotation = Vector3(0, -0.9233869060485237, 0)
+
+[node name="Defesa2" parent="." instance=ExtResource("4_glb")]
+position = Vector3(-2.6, 0, -8.88)
+rotation = Vector3(0, -1.2859646941822647, 0)
+
+[node name="Defesa3" parent="." instance=ExtResource("3_glb")]
+position = Vector3(-9.87, 3.29, -4.49)
+rotation = Vector3(0, -0.4269327900186274, 0)
+
+[node name="Defesa4" parent="." instance=ExtResource("3_glb")]
+position = Vector3(-6.79, 0, 8.98)
+rotation = Vector3(0, 0.9233869060485237, 0)
+
+[node name="Defesa5" parent="." instance=ExtResource("4_glb")]
+position = Vector3(-2.6, 0, 8.88)
+rotation = Vector3(0, 1.2859646941822647, 0)
+
+[node name="Defesa6" parent="." instance=ExtResource("3_glb")]
+position = Vector3(-9.87, 3.29, 4.49)
+rotation = Vector3(0, 0.4269327900186274, 0)
+
+[node name="Defesa7" parent="." instance=ExtResource("3_glb")]
+position = Vector3(6.79, 0, -8.98)
+rotation = Vector3(0, -2.2182057475412695, 0)
+
+[node name="Defesa8" parent="." instance=ExtResource("4_glb")]
+position = Vector3(2.6, 0, -8.88)
+rotation = Vector3(0, -1.8556279594075284, 0)
+
+[node name="Defesa9" parent="." instance=ExtResource("3_glb")]
+position = Vector3(9.87, 3.29, -4.49)
+rotation = Vector3(0, -2.714659863571166, 0)
+
+[node name="Defesa10" parent="." instance=ExtResource("3_glb")]
+position = Vector3(6.79, 0, 8.98)
+rotation = Vector3(0, 2.2182057475412695, 0)
+
+[node name="Defesa11" parent="." instance=ExtResource("4_glb")]
+position = Vector3(2.6, 0, 8.88)
+rotation = Vector3(0, 1.8556279594075284, 0)
+
+[node name="Defesa12" parent="." instance=ExtResource("3_glb")]
+position = Vector3(9.87, 3.29, 4.49)
+rotation = Vector3(0, 2.714659863571166, 0)
+
+[node name="Referencia" type="Node3D" parent="."]
+
+[node name="Piso" type="MeshInstance3D" parent="Referencia"]
+position = Vector3(0, -0.01, 0)
+mesh = SubResource("Floor")
+
+[node name="Base" parent="Referencia" instance=ExtResource("5_base")]
+
+[node name="Ambiente" type="WorldEnvironment" parent="Referencia"]
+environment = SubResource("Environment_preview")
+
+[node name="Sol" type="DirectionalLight3D" parent="Referencia"]
+rotation_degrees = Vector3(-48, 55, 0)
+light_energy = 1.5
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="Referencia"]
+position = Vector3(25, 36.35, 25)
+rotation_degrees = Vector3(-45, 45, 0)
+fov = 49.0
+current = true

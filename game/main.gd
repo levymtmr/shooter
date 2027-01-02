@@ -91,6 +91,7 @@ var size:Vector2
 func xyz(p,h=0.):
  return Vector3(p.x,h,p.y)
 func _ready():
+ $Distrito07/Referencia.free()
  Input.joy_connection_changed.connect(_joy_connection)
  gear.restore()
  record.load("user://stats.cfg")
@@ -126,6 +127,7 @@ func _ready():
     if streets.is_in_boundsv(Vector2i(x,z)):streets.set_point_solid(Vector2i(x,z))
  frontier.plot(streets)
  dungeon.setup(self,kit,start)
+ dungeon.city_nodes.append($Distrito07)
  wings.setup(self,kit)
  loot.setup(self,kit)
  ordnance.setup(self,kit)

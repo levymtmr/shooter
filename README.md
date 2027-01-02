@@ -3,6 +3,23 @@ Godot 4.5.1 Mobile, Android ARM64. Arraste à esquerda para andar e à direita p
 
 [Baixar APK ARM64](https://github.com/levymtmr/shooter/releases/latest/download/shooter.apk)
 
+## Cenas no Godot
+
+Abra `game/project.godot`. A cena principal [main.tscn](game/main.tscn) contém o Distrito 07. Para editar os prédios, dê dois cliques em [Distrito07.tscn](game/scenes/cidade/Distrito07.tscn) no painel de arquivos. Selecione um objeto na árvore e pressione **F** com o mouse sobre o painel 3D para enquadrá-lo. Use **F6** em uma das cenas abaixo para visualizar o ambiente isolado e **F5** para jogar.
+
+| Pasta do projeto | Cenas |
+| --- | --- |
+| [cidade](game/scenes/cidade) | Distrito07, com Avenida, Quadras e RuaNorte |
+| [interiores](game/scenes/interiores) | Apartamento412, Vektor, KaiRamen, RiftMed e IonTech |
+| [tuneis](game/scenes/tuneis) | DepositoOeste, ClinicaLeste e ReleNorte |
+| [dungeons](game/scenes/dungeons) | Fundicao, Nucleo, ForjaDoTita, CamaraEspectral, Cisterna e Colonia09 |
+
+- **Cidade**. Mova as lojas e as praças pelo nó de cada lote em `Quadras`. Mova os prédios do 412 e da Vektor pelos nós em `RuaNorte`. O jogo lê suas posições no plano XZ para calcular as entradas, colisões e marcadores. Mantenha a orientação das fachadas e deixe a calçada livre. A base das ruas e as faixas são uma malha compartilhada.
+- **Interiores**. A posição da mesa, da cama e do armário define as áreas de uso e colisão. O notebook e a luminária acompanham a mesa. Em Vektor, os nós LinkSeat e LinkSeat2 posicionam a conexão. Nos túneis, Entrada e Terminal indicam o início e a pista. Preserve os nomes dos nós usados pelos scripts.
+- **Prévia**. Os nós dentro de `Referencia` oferecem câmera, iluminação e elementos de contexto para edição. Em jogo, os sistemas de iluminação, animação, trânsito e geração procedural assumem essas funções. Os corredores aleatórios, os inimigos, as variantes de máquinas por bioma e os móveis comprados aparecem durante a partida. A geometria fixa das paredes e coberturas é agrupada em malhas. Alterar essa geometria exige revisar as colisões em código.
+
+Execute `godot --headless --path game -s ../tests/scenes.gd` na raiz do repositório para verificar a abertura das 15 cenas.
+
 ## Publicação
 Nesta máquina o hook .githooks/pre-commit incrementa a versão em main, assina o APK localmente, testa e grava o pacote em partes de até 40 MiB em .release. Use git add, git commit e git push na main. Não edite pelo site nem ignore o hook. O GitHub Actions reúne as partes, verifica o SHA-256 e publica o APK, seu SHA-256 e update.json no Releases. No Android toque em ATUALIZAR e autorize a instalação quando solicitado.
 

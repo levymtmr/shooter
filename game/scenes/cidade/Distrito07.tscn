@@ -1,0 +1,999 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="PackedScene" path="res://art/district/world.glb" id="1_sstw3"]
+[ext_resource type="PackedScene" path="res://art/metropolis/asphalt-road-segment.glb" id="2_5rgap"]
+[ext_resource type="PackedScene" path="res://art/metropolis/cast-iron-manhole-cover.glb" id="3_tfebc"]
+[ext_resource type="PackedScene" path="res://art/metropolis/modern-led-street-light.glb" id="4_r50cj"]
+[ext_resource type="PackedScene" path="res://art/metropolis/three-lamp-traffic-light.glb" id="5_sd1iw"]
+[ext_resource type="PackedScene" path="res://art/district/tower2.glb" id="6_agn68"]
+[ext_resource type="PackedScene" path="res://art/metropolis/cyberpunk-city-building.glb" id="7_p15hq"]
+[ext_resource type="PackedScene" path="res://art/district/tower1.glb" id="8_5ngx7"]
+[ext_resource type="PackedScene" path="res://art/district/tower0.glb" id="9_tjcyf"]
+[ext_resource type="PackedScene" path="res://art/metropolis/industrial-factory-building.glb" id="10_23f5s"]
+[ext_resource type="PackedScene" path="res://art/district/platform.glb" id="11_h7yh1"]
+[ext_resource type="PackedScene" path="res://art/metropolis/japanese-ramen-shop.glb" id="12_g2mlp"]
+[ext_resource type="PackedScene" path="res://art/metropolis/futuristic-skyscraper.glb" id="13_sfcvr"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/FachadaHAB412Estrutura0.res" id="14_lvo30"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/FachadaHAB412Porta0.res" id="15_ws8qm"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/FachadaVektorEstrutura0.res" id="16_ymbde"]
+[ext_resource type="ArrayMesh" path="res://scenes/malhas/FachadaVektorPorta0.res" id="17_ls3tm"]
+[ext_resource type="PackedScene" path="res://art/district/skywalk.glb" id="18_wlc38"]
+[ext_resource type="PackedScene" path="res://art/district/descent0.glb" id="19_ohwuv"]
+[ext_resource type="PackedScene" path="res://art/district/descent1.glb" id="20_2snqw"]
+[ext_resource type="PackedScene" path="res://art/hive/airlock.glb" id="21_gs6mw"]
+[ext_resource type="PackedScene" path="res://art/district/biome0.glb" id="22_emmth"]
+[ext_resource type="PackedScene" path="res://art/district/biome1.glb" id="23_kmcel"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3aomh"]
+albedo_color = Color(0.17254902, 0.25882354, 0.33333334, 1)
+roughness = 0.37
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_h3qlq"]
+material = SubResource("StandardMaterial3D_3aomh")
+size = Vector2(220, 84)
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.012, 0.022, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.77, 1, 1)
+ambient_light_energy = 0.83
+tonemap_mode = 2
+
+[node name="Distrito07" type="Node3D"]
+
+[node name="Avenida" type="Node3D" parent="."]
+
+[node name="Base" parent="Avenida" instance=ExtResource("1_sstw3")]
+
+[node name="Pavement" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, -0.265, 0)
+metadata/module = "pavement"
+
+[node name="Pavement2" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, -0.265, 0)
+metadata/module = "pavement"
+
+[node name="Pavement3" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -0.265, 0)
+metadata/module = "pavement"
+
+[node name="Pavement4" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -0.265, 0)
+metadata/module = "pavement"
+
+[node name="Pavement5" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, -0.265, 0)
+metadata/module = "pavement"
+
+[node name="Pavement6" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.265, 0)
+metadata/module = "pavement"
+
+[node name="Pavement7" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, -0.265, 0)
+metadata/module = "pavement"
+
+[node name="Pavement8" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, -0.265, 0)
+metadata/module = "pavement"
+
+[node name="Drain" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.016, -2.45)
+metadata/module = "drain"
+
+[node name="Lantern" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, -6, 1.01, -3.87)
+metadata/module = "lantern"
+
+[node name="Signal" parent="Avenida" instance=ExtResource("5_sd1iw")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.64, 3.16, -3.78)
+metadata/module = "signal"
+
+[node name="Drain2" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0.016, -2.45)
+metadata/module = "drain"
+
+[node name="Lantern2" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, -22, 1.01, -3.87)
+metadata/module = "lantern"
+
+[node name="Drain3" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0.016, -2.45)
+metadata/module = "drain"
+
+[node name="Lantern3" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, -38, 1.01, -3.87)
+metadata/module = "lantern"
+
+[node name="Drain4" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.016, 2.45)
+metadata/module = "drain"
+
+[node name="Lantern4" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.79, 0, 8.742278e-08, 0, -1, -6, 1.01, 3.87)
+metadata/module = "lantern"
+
+[node name="Signal2" parent="Avenida" instance=ExtResource("5_sd1iw")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.64, 3.16, 3.78)
+metadata/module = "signal"
+
+[node name="Drain5" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0.016, 2.45)
+metadata/module = "drain"
+
+[node name="Lantern5" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.79, 0, 8.742278e-08, 0, -1, -22, 1.01, 3.87)
+metadata/module = "lantern"
+
+[node name="Drain6" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0.016, 2.45)
+metadata/module = "drain"
+
+[node name="Lantern6" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.79, 0, 8.742278e-08, 0, -1, -38, 1.01, 3.87)
+metadata/module = "lantern"
+
+[node name="Drain7" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.016, -2.45)
+metadata/module = "drain"
+
+[node name="Lantern7" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, 6, 1.01, -3.87)
+metadata/module = "lantern"
+
+[node name="Signal3" parent="Avenida" instance=ExtResource("5_sd1iw")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 5.64, 3.16, -3.78)
+metadata/module = "signal"
+
+[node name="Drain8" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.016, -2.45)
+metadata/module = "drain"
+
+[node name="Lantern8" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, 22, 1.01, -3.87)
+metadata/module = "lantern"
+
+[node name="Drain9" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.016, -2.45)
+metadata/module = "drain"
+
+[node name="Lantern9" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, 38, 1.01, -3.87)
+metadata/module = "lantern"
+
+[node name="Drain10" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.016, 2.45)
+metadata/module = "drain"
+
+[node name="Lantern10" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.79, 0, 8.742278e-08, 0, -1, 6, 1.01, 3.87)
+metadata/module = "lantern"
+
+[node name="Signal4" parent="Avenida" instance=ExtResource("5_sd1iw")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 5.64, 3.16, 3.78)
+metadata/module = "signal"
+
+[node name="Drain11" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.016, 2.45)
+metadata/module = "drain"
+
+[node name="Lantern11" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.79, 0, 8.742278e-08, 0, -1, 22, 1.01, 3.87)
+metadata/module = "lantern"
+
+[node name="Drain12" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.016, 2.45)
+metadata/module = "drain"
+
+[node name="Lantern12" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.79, 0, 8.742278e-08, 0, -1, 38, 1.01, 3.87)
+metadata/module = "lantern"
+
+[node name="Pavement9" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.0071892, 0, -0.04577368, 0, 1, 0, 0.09855949, 0, 0.46776572, -45, -0.265, -1.9554193)
+metadata/module = "pavement"
+
+[node name="Pavement10" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(0.9959685, 0, -0.08332643, 0, 1, 0, 0.17941776, 0, 0.46255454, -55, -0.265, -4.2123675)
+metadata/module = "pavement"
+
+[node name="Pavement11" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, -65, -0.265, -4.7)
+metadata/module = "pavement"
+
+[node name="Pavement12" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, -75, -0.265, -4.7)
+metadata/module = "pavement"
+
+[node name="Pavement13" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, -85, -0.265, -4.7)
+metadata/module = "pavement"
+
+[node name="Pavement14" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, -95, -0.265, -4.7)
+metadata/module = "pavement"
+
+[node name="Drain13" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0.026, -6.53)
+metadata/module = "drain"
+
+[node name="Lantern13" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.91, 0, 0, 0, 1, -52, 0, -7.91)
+metadata/module = "lantern"
+
+[node name="Drain14" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68, 0.026, -6.53)
+metadata/module = "drain"
+
+[node name="Lantern14" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.91, 0, 0, 0, 1, -68, 0, -7.91)
+metadata/module = "lantern"
+
+[node name="Drain15" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -84, 0.026, -6.53)
+metadata/module = "drain"
+
+[node name="Lantern15" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.91, 0, 0, 0, 1, -84, 0, -7.91)
+metadata/module = "lantern"
+
+[node name="Drain16" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -100, 0.026, -6.53)
+metadata/module = "drain"
+
+[node name="Lantern16" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.91, 0, 0, 0, 1, -100, 0, -7.91)
+metadata/module = "lantern"
+
+[node name="Lantern17" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, -3, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain17" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Lantern18" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, -19, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain18" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Lantern19" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, -35, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain19" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Lantern20" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, -51, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain20" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -51, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Lantern21" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, -84, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain21" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -84, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Lantern22" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, -104, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain22" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -104, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Pavement15" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.0071892, 0, 0.04577368, 0, 1, 0, -0.09855949, 0, 0.46776572, -45, -0.265, 1.9554193)
+metadata/module = "pavement"
+
+[node name="Pavement16" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(0.9959685, 0, 0.08332643, 0, 1, 0, -0.17941776, 0, 0.46255454, -55, -0.265, 4.2123675)
+metadata/module = "pavement"
+
+[node name="Pavement17" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, -65, -0.265, 4.7)
+metadata/module = "pavement"
+
+[node name="Pavement18" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, -75, -0.265, 4.7)
+metadata/module = "pavement"
+
+[node name="Pavement19" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, -85, -0.265, 4.7)
+metadata/module = "pavement"
+
+[node name="Pavement20" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, -95, -0.265, 4.7)
+metadata/module = "pavement"
+
+[node name="Drain23" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0.026, 6.53)
+metadata/module = "drain"
+
+[node name="Lantern23" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.91, 0, 8.742278e-08, 0, -1, -52, 0, 7.91)
+metadata/module = "lantern"
+
+[node name="Drain24" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68, 0.026, 6.53)
+metadata/module = "drain"
+
+[node name="Lantern24" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.91, 0, 8.742278e-08, 0, -1, -68, 0, 7.91)
+metadata/module = "lantern"
+
+[node name="Drain25" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -84, 0.026, 6.53)
+metadata/module = "drain"
+
+[node name="Lantern25" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.91, 0, 8.742278e-08, 0, -1, -84, 0, 7.91)
+metadata/module = "lantern"
+
+[node name="Drain26" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -100, 0.026, 6.53)
+metadata/module = "drain"
+
+[node name="Lantern26" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.91, 0, 8.742278e-08, 0, -1, -100, 0, 7.91)
+metadata/module = "lantern"
+
+[node name="Lantern27" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, -3, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain27" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Lantern28" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, -19, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain28" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Lantern29" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, -35, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain29" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Lantern30" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, -51, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain30" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -51, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Lantern31" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, -84, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain31" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -84, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Lantern32" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, -104, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain32" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -104, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Pavement21" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.0071892, 0, 0.04577368, 0, 1, 0, -0.09855949, 0, 0.46776572, 45, -0.265, -1.9554193)
+metadata/module = "pavement"
+
+[node name="Pavement22" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(0.9959685, 0, 0.08332643, 0, 1, 0, -0.17941776, 0, 0.46255454, 55, -0.265, -4.2123675)
+metadata/module = "pavement"
+
+[node name="Pavement23" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, 65, -0.265, -4.7)
+metadata/module = "pavement"
+
+[node name="Pavement24" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, 75, -0.265, -4.7)
+metadata/module = "pavement"
+
+[node name="Pavement25" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, 85, -0.265, -4.7)
+metadata/module = "pavement"
+
+[node name="Pavement26" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, 95, -0.265, -4.7)
+metadata/module = "pavement"
+
+[node name="Drain33" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0.026, -6.53)
+metadata/module = "drain"
+
+[node name="Lantern33" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.91, 0, 0, 0, 1, 52, 0, -7.91)
+metadata/module = "lantern"
+
+[node name="Drain34" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0.026, -6.53)
+metadata/module = "drain"
+
+[node name="Lantern34" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.91, 0, 0, 0, 1, 68, 0, -7.91)
+metadata/module = "lantern"
+
+[node name="Drain35" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0.026, -6.53)
+metadata/module = "drain"
+
+[node name="Lantern35" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.91, 0, 0, 0, 1, 84, 0, -7.91)
+metadata/module = "lantern"
+
+[node name="Drain36" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0.026, -6.53)
+metadata/module = "drain"
+
+[node name="Lantern36" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.91, 0, 0, 0, 1, 100, 0, -7.91)
+metadata/module = "lantern"
+
+[node name="Lantern37" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, 3, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain37" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Lantern38" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, 19, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain38" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Lantern39" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, 35, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain39" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Lantern40" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, 51, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain40" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Lantern41" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, 84, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain41" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Lantern42" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.83, 0, 8.742278e-08, 0, -1, 104, 0, -34.8)
+metadata/module = "lantern"
+
+[node name="Drain42" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 0.018, -33.4)
+metadata/module = "drain"
+
+[node name="Pavement27" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.0071892, 0, -0.04577368, 0, 1, 0, 0.09855949, 0, 0.46776572, 45, -0.265, 1.9554193)
+metadata/module = "pavement"
+
+[node name="Pavement28" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(0.9959685, 0, -0.08332643, 0, 1, 0, 0.17941776, 0, 0.46255454, 55, -0.265, 4.2123675)
+metadata/module = "pavement"
+
+[node name="Pavement29" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, 65, -0.265, 4.7)
+metadata/module = "pavement"
+
+[node name="Pavement30" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, 75, -0.265, 4.7)
+metadata/module = "pavement"
+
+[node name="Pavement31" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, 85, -0.265, 4.7)
+metadata/module = "pavement"
+
+[node name="Pavement32" parent="Avenida" instance=ExtResource("2_5rgap")]
+transform = Transform3D(1.012, 0, 0, 0, 1, 0, 0, 0, 0.47, 95, -0.265, 4.7)
+metadata/module = "pavement"
+
+[node name="Drain43" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0.026, 6.53)
+metadata/module = "drain"
+
+[node name="Lantern43" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.91, 0, 8.742278e-08, 0, -1, 52, 0, 7.91)
+metadata/module = "lantern"
+
+[node name="Drain44" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0.026, 6.53)
+metadata/module = "drain"
+
+[node name="Lantern44" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.91, 0, 8.742278e-08, 0, -1, 68, 0, 7.91)
+metadata/module = "lantern"
+
+[node name="Drain45" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0.026, 6.53)
+metadata/module = "drain"
+
+[node name="Lantern45" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.91, 0, 8.742278e-08, 0, -1, 84, 0, 7.91)
+metadata/module = "lantern"
+
+[node name="Drain46" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0.026, 6.53)
+metadata/module = "drain"
+
+[node name="Lantern46" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 0.91, 0, 8.742278e-08, 0, -1, 100, 0, 7.91)
+metadata/module = "lantern"
+
+[node name="Lantern47" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, 3, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain47" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Lantern48" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, 19, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain48" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Lantern49" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, 35, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain49" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Lantern50" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, 51, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain50" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Lantern51" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, 84, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain51" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Lantern52" parent="Avenida" instance=ExtResource("4_r50cj")]
+transform = Transform3D(1, 0, 0, 0, 0.83, 0, 0, 0, 1, 104, 0, 34.8)
+metadata/module = "lantern"
+
+[node name="Drain52" parent="Avenida" instance=ExtResource("3_tfebc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 0.018, 33.4)
+metadata/module = "drain"
+
+[node name="Quadras" type="Node3D" parent="."]
+
+[node name="IonTech" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -97, 0, -30)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="RiftMed" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -97, 0, -15)
+metadata/style = 1
+
+[node name="Spire0" parent="Quadras/RiftMed" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire0"
+
+[node name="IonTech2" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -97, 0, 15)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech2" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="RiftMed2" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -97, 0, 30)
+metadata/style = 1
+
+[node name="Spire0" parent="Quadras/RiftMed2" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire0"
+
+[node name="IonTech3" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43, 0, -25)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech3" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="RiftMed3" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43, 0, -11)
+metadata/style = 1
+
+[node name="Spire0" parent="Quadras/RiftMed3" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire0"
+
+[node name="KaiRamen" parent="Quadras" instance=ExtResource("9_tjcyf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43, 0, 11)
+metadata/style = 0
+
+[node name="Spire2" parent="Quadras/KaiRamen" instance=ExtResource("10_23f5s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.88, -0.42)
+metadata/module = "spire2"
+
+[node name="IonTech4" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43, 0, 25)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech4" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="Praca" parent="Quadras" instance=ExtResource("11_h7yh1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, -25)
+metadata/style = -1
+
+[node name="KaiRamen2" parent="Quadras" instance=ExtResource("9_tjcyf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, -11)
+metadata/style = 0
+
+[node name="Ramen" parent="Quadras/KaiRamen2" instance=ExtResource("12_g2mlp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.88, -0.42)
+metadata/module = "ramen"
+
+[node name="RiftMed4" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, 11)
+metadata/style = 1
+
+[node name="Spire1" parent="Quadras/RiftMed4" instance=ExtResource("13_sfcvr")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire1"
+
+[node name="Praca2" parent="Quadras" instance=ExtResource("11_h7yh1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, 25)
+metadata/style = -1
+
+[node name="RiftMed5" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -25)
+metadata/style = 1
+
+[node name="Spire1" parent="Quadras/RiftMed5" instance=ExtResource("13_sfcvr")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire1"
+
+[node name="IonTech5" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -11)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech5" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="IonTech6" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 11)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech6" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="RiftMed6" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 25)
+metadata/style = 1
+
+[node name="Spire1" parent="Quadras/RiftMed6" instance=ExtResource("13_sfcvr")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire1"
+
+[node name="IonTech7" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -25)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech7" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="RiftMed7" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -11)
+metadata/style = 1
+
+[node name="Spire1" parent="Quadras/RiftMed7" instance=ExtResource("13_sfcvr")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire1"
+
+[node name="KaiRamen3" parent="Quadras" instance=ExtResource("9_tjcyf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 11)
+metadata/style = 0
+
+[node name="Ramen" parent="Quadras/KaiRamen3" instance=ExtResource("12_g2mlp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.88, -0.42)
+metadata/module = "ramen"
+
+[node name="IonTech8" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 25)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech8" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="Praca3" parent="Quadras" instance=ExtResource("11_h7yh1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, -25)
+metadata/style = -1
+
+[node name="IonTech9" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, -11)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech9" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="RiftMed8" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, 11)
+metadata/style = 1
+
+[node name="Spire1" parent="Quadras/RiftMed8" instance=ExtResource("13_sfcvr")]
+transform = Transform3D(1, 0, 0, 0, 0.79, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire1"
+
+[node name="Praca4" parent="Quadras" instance=ExtResource("11_h7yh1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, 25)
+metadata/style = -1
+
+[node name="RiftMed9" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0, -25)
+metadata/style = 1
+
+[node name="Spire0" parent="Quadras/RiftMed9" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire0"
+
+[node name="KaiRamen4" parent="Quadras" instance=ExtResource("9_tjcyf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0, -11)
+metadata/style = 0
+
+[node name="Spire2" parent="Quadras/KaiRamen4" instance=ExtResource("10_23f5s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.88, -0.42)
+metadata/module = "spire2"
+
+[node name="IonTech10" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0, 11)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech10" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="RiftMed10" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0, 25)
+metadata/style = 1
+
+[node name="Spire0" parent="Quadras/RiftMed10" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire0"
+
+[node name="IonTech11" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97, 0, -30)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech11" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="RiftMed11" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97, 0, -15)
+metadata/style = 1
+
+[node name="Spire0" parent="Quadras/RiftMed11" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire0"
+
+[node name="IonTech12" parent="Quadras" instance=ExtResource("6_agn68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97, 0, 15)
+metadata/style = 2
+
+[node name="Spire0" parent="Quadras/IonTech12" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.28, -0.42)
+metadata/module = "spire0"
+
+[node name="RiftMed12" parent="Quadras" instance=ExtResource("8_5ngx7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97, 0, 30)
+metadata/style = 1
+
+[node name="Spire0" parent="Quadras/RiftMed12" instance=ExtResource("7_p15hq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.08, -0.42)
+metadata/module = "spire0"
+
+[node name="RuaNorte" type="Node3D" parent="."]
+
+[node name="HAB412" type="Node3D" parent="RuaNorte"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, -33.45)
+
+[node name="Spire0" parent="RuaNorte/HAB412" instance=ExtResource("7_p15hq")]
+transform = Transform3D(0.98765427, 0, 0, 0, 0.5732484, 0, 0, 0, 0.70789474, 0, 0, -3.31)
+metadata/module = "spire0"
+
+[node name="FachadaHAB412Estrutura0" type="MeshInstance3D" parent="RuaNorte/HAB412"]
+mesh = ExtResource("14_lvo30")
+metadata/liga = true
+
+[node name="Letreiro" type="Label3D" parent="RuaNorte/HAB412"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.98, 0.49)
+pixel_size = 0.0083
+modulate = Color(1, 0.6431373, 0.21568628, 1)
+text = "HAB   412"
+font_size = 64
+outline_size = 6
+
+[node name="FachadaHAB412Porta0" type="MeshInstance3D" parent="RuaNorte/HAB412"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.47, 0, 0)
+mesh = ExtResource("15_ws8qm")
+metadata/liga = true
+
+[node name="FachadaHAB412Porta1" type="MeshInstance3D" parent="RuaNorte/HAB412"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.47, 0, 0)
+mesh = ExtResource("15_ws8qm")
+metadata/liga = true
+
+[node name="Vektor" type="Node3D" parent="RuaNorte"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, -33.45)
+
+[node name="Spire1" parent="RuaNorte/Vektor" instance=ExtResource("13_sfcvr")]
+transform = Transform3D(1.0457516, 0, 0, 0, 0.8823529, 0, 0, 0, 0.74722224, 0, 0, -3.31)
+metadata/module = "spire1"
+
+[node name="FachadaVektorEstrutura0" type="MeshInstance3D" parent="RuaNorte/Vektor"]
+mesh = ExtResource("16_ymbde")
+metadata/liga = true
+
+[node name="Letreiro" type="Label3D" parent="RuaNorte/Vektor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.98, 0.49)
+pixel_size = 0.0083
+modulate = Color(0.21176471, 0.9372549, 1, 1)
+text = "VEKTOR"
+font_size = 64
+outline_size = 6
+
+[node name="FachadaVektorPorta0" type="MeshInstance3D" parent="RuaNorte/Vektor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.47, 0, 0)
+mesh = ExtResource("17_ls3tm")
+metadata/liga = true
+
+[node name="FachadaVektorPorta1" type="MeshInstance3D" parent="RuaNorte/Vektor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.47, 0, 0)
+mesh = ExtResource("17_ls3tm")
+metadata/liga = true
+
+[node name="Referencia" type="Node3D" parent="."]
+
+[node name="Piso" type="MeshInstance3D" parent="Referencia"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
+mesh = SubResource("PlaneMesh_h3qlq")
+
+[node name="Passarela" parent="Referencia" instance=ExtResource("18_wlc38")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -15)
+
+[node name="Passarela2" parent="Referencia" instance=ExtResource("18_wlc38")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, 0)
+
+[node name="Passarela3" parent="Referencia" instance=ExtResource("18_wlc38")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 0)
+
+[node name="Passarela4" parent="Referencia" instance=ExtResource("18_wlc38")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 0)
+
+[node name="Passarela5" parent="Referencia" instance=ExtResource("18_wlc38")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 0)
+
+[node name="Escada" parent="Referencia" instance=ExtResource("19_ohwuv")]
+
+[node name="Escada2" parent="Referencia" instance=ExtResource("20_2snqw")]
+
+[node name="Rele" parent="Referencia" instance=ExtResource("21_gs6mw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -27)
+
+[node name="Setor" parent="Referencia" instance=ExtResource("22_emmth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -79, 0, -20)
+
+[node name="Setor2" parent="Referencia" instance=ExtResource("22_emmth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -79, 0, 20)
+
+[node name="Setor3" parent="Referencia" instance=ExtResource("22_emmth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -71, 0, -20)
+
+[node name="Setor4" parent="Referencia" instance=ExtResource("22_emmth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -71, 0, 20)
+
+[node name="Setor5" parent="Referencia" instance=ExtResource("22_emmth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 0, -20)
+
+[node name="Setor6" parent="Referencia" instance=ExtResource("22_emmth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 0, 20)
+
+[node name="Setor7" parent="Referencia" instance=ExtResource("22_emmth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55, 0, -20)
+
+[node name="Setor8" parent="Referencia" instance=ExtResource("22_emmth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55, 0, 20)
+
+[node name="Setor9" parent="Referencia" instance=ExtResource("23_kmcel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 0, -20)
+
+[node name="Setor10" parent="Referencia" instance=ExtResource("23_kmcel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 0, 20)
+
+[node name="Setor11" parent="Referencia" instance=ExtResource("23_kmcel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0, -20)
+
+[node name="Setor12" parent="Referencia" instance=ExtResource("23_kmcel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 0, 20)
+
+[node name="Setor13" parent="Referencia" instance=ExtResource("23_kmcel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71, 0, -20)
+
+[node name="Setor14" parent="Referencia" instance=ExtResource("23_kmcel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71, 0, 20)
+
+[node name="Setor15" parent="Referencia" instance=ExtResource("23_kmcel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79, 0, -20)
+
+[node name="Setor16" parent="Referencia" instance=ExtResource("23_kmcel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79, 0, 20)
+
+[node name="Ambiente" type="WorldEnvironment" parent="Referencia"]
+environment = SubResource("Environment_preview")
+
+[node name="Sol" type="DirectionalLight3D" parent="Referencia"]
+rotation_degrees = Vector3(-48, 55, 0)
+light_energy = 1.5
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="Referencia"]
+position = Vector3(25.5, 37.0624, 25.5)
+rotation_degrees = Vector3(-45, 45, 0)
+fov = 54.0
+current = true

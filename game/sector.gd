@@ -221,12 +221,17 @@ func select_room(w,id):
  tinted.set_shader_parameter("sector",kind)
  deck.set_shader_parameter("sector",kind)
  for i in w.dungeon.rooms.size():
-  w.dungeon.rooms[i].node.material_override=tinted if i==id and kind>=0 else null
+  w.dungeon.rooms[i].shell.material_override=tinted if i==id and kind>=0 else null
  for n in props:
   n.visible=kind>=0
   n.rotation.y=0.
   if kind>=0:n.mesh=towers[kind]
  if w.dungeon.index!=2:metropolis.machines(self)
+ if id>=0:
+  var mounts=w.dungeon.rooms[id].mounts
+  for i in props.size():
+   props[i].visible=i<mounts.size()
+   if props[i].visible:props[i].transform=mounts[i]
  for n in packs:
   n.visible=id in [0,1]
   if kind>=0:n.mesh=gear[kind]
